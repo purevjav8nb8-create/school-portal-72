@@ -11,6 +11,7 @@ interface Props {
   onSectionChange: (section: string) => void;
   onSubjectChange: (subject: string) => void;
   evaluationSubjects?: boolean;
+  hideSection?: boolean;
 }
 
 const sections = ['А', 'Б', 'В', 'Г', 'Д', 'Е', 'Ё', 'Ж', 'З'];
@@ -61,7 +62,7 @@ export function romanGrade(grade: number) {
 export default function ClassFields({
   unit, subjects, allowedClasses, grade, section, subject,
   onGradeChange, onSectionChange, onSubjectChange,
-  evaluationSubjects = false,
+  evaluationSubjects = false, hideSection = false,
 }: Props) {
   const grades = allowedClasses
     ? [...new Set(allowedClasses.map((item) => item.grade))].sort((first, second) => first - second)
@@ -82,7 +83,7 @@ export default function ClassFields({
       ]),
   ])];
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${hideSection ? 2 : 3}, minmax(0, 1fr))`, gap: 10 }}>
       <label style={{ display: 'grid', gap: 5, color: '#475569', fontSize: 13, fontWeight: 600 }}>
         Анги
         <select required value={grade || ''} onChange={(event) => {
@@ -96,16 +97,18 @@ export default function ClassFields({
           {grades.map((item) => <option key={item} value={item}>{item}-р анги</option>)}
         </select>
       </label>
-      <label style={{ display: 'grid', gap: 5, color: '#475569', fontSize: 13, fontWeight: 600 }}>
-        Бүлэг
-        <select required value={section} onChange={(event) => {
-          onSectionChange(event.target.value);
-          if (allowedClasses) onSubjectChange('');
-        }} style={fieldStyle}>
-          <option value="" disabled>Бүлэг сонгох</option>
-          {availableSections.map((item) => <option key={item}>{item}</option>)}
-        </select>
-      </label>
+      {!hideSection && (
+        <label style={{ display: 'grid', gap: 5, color: '#475569', fontSize: 13, fontWeight: 600 }}>
+          Бүлэг
+          <select required value={section} onChange={(event) => {
+            onSectionChange(event.target.value);
+            if (allowedClasses) onSubjectChange('');
+          }} style={fieldStyle}>
+            <option value="" disabled>Бүлэг сонгох</option>
+            {availableSections.map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </label>
+      )}
       <label style={{ display: 'grid', gap: 5, color: '#475569', fontSize: 13, fontWeight: 600 }}>
         Хичээл
         <select required value={subject} onChange={(event) => onSubjectChange(event.target.value)} style={fieldStyle}>

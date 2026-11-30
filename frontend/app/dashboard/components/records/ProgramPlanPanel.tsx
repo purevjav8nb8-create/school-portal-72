@@ -10,7 +10,7 @@ export type ProgramPlan = {
   documentUrl: string;
   note: string;
   grade: number;
-  section: string;
+  section?: string;
   subject: string;
   approved: boolean;
   returned?: boolean;
@@ -75,7 +75,7 @@ export default function ProgramPlanPanel({ programPlan, unit, subjects, busy: op
       </header>
       <RecordFeedCard
         label="Хөтөлбөр, төлөвлөгөө"
-        title={programPlan ? `${programPlan.grade}-р анги ${programPlan.section} бүлэг · ${programPlan.subject}` : 'Материал илгээгээгүй'}
+        title={programPlan ? `${programPlan.grade}-р анги${programPlan.section ? ` ${programPlan.section} бүлэг` : ''} · ${programPlan.subject}` : 'Материал илгээгээгүй'}
         description={[programPlan?.note, programPlan?.returned || programPlan?.review_status === 'returned' ? 'Материалаа засварлаад дахин илгээнэ үү.' : ''].filter(Boolean).join('\n')}
         date={programPlan?.submittedAt}
         status={programPlan?.approved ? 'Батлагдсан' : (programPlan?.returned || programPlan?.review_status === 'returned') ? 'Засуулахаар буцаасан' : programPlan ? 'Менежерээр хянагдаж байна' : 'Илгээгээгүй'}
@@ -94,7 +94,7 @@ export default function ProgramPlanPanel({ programPlan, unit, subjects, busy: op
         </button>}
       />
       <FloatingComposer title="Хөтөлбөр, төлөвлөгөө оруулах" label="Хөтөлбөр, төлөвлөгөө оруулах">
-      {(close) => <form onSubmit={async (event) => { await submit(event); if (documentUrl && grade && section && subject) close(); }} style={{ display: 'grid', gap: 12, padding: 16, border: '1px solid #e2e8f0', borderRadius: 8 }}>
+      {(close) => <form onSubmit={async (event) => { await submit(event); if (documentUrl && grade && subject) close(); }} style={{ display: 'grid', gap: 12, padding: 16, border: '1px solid #e2e8f0', borderRadius: 8 }}>
         <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, fontFamily: 'Arial, sans-serif' }}>Хөтөлбөр илгээх</h3>
         <ClassFields
           unit={unit}
@@ -105,6 +105,7 @@ export default function ProgramPlanPanel({ programPlan, unit, subjects, busy: op
           onGradeChange={setGrade}
           onSectionChange={setSection}
           onSubjectChange={setSubject}
+          hideSection
         />
           <LosslessCloudinaryUpload
             label="Хөтөлбөр, төлөвлөгөөний файл (зөвхөн PDF)"
