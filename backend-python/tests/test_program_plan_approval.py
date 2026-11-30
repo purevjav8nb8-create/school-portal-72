@@ -36,8 +36,8 @@ class ProgramPlanApprovalTests(unittest.TestCase):
         )
 
         self.assertIsNotNone(rect)
-        self.assertAlmostEqual(rect.width, 4 * 72 / 2.54)
-        self.assertAlmostEqual(rect.height, 2 * 72 / 2.54)
+        self.assertAlmostEqual(rect.width, 8 * 72 / 2.54)
+        self.assertAlmostEqual(rect.height, 4 * 72 / 2.54)
         self.assertAlmostEqual((rect.x0 + rect.x1) / 2, 272.5)
         self.assertAlmostEqual((rect.y0 + rect.y1) / 2, 15)
 

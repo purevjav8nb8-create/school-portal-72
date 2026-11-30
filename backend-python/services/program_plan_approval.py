@@ -13,8 +13,8 @@ _CLOUDINARY_HOST = "res.cloudinary.com"
 _MAX_ASSET_BYTES = 20 * 1024 * 1024
 _MAX_IMAGE_PIXELS = 25_000_000
 _BACKGROUND_ALPHA_CUTOFF = 32
-_APPROVAL_IMAGE_WIDTH = 4 * 72 / 2.54
-_APPROVAL_IMAGE_HEIGHT = 2 * 72 / 2.54
+_APPROVAL_IMAGE_WIDTH = 8 * 72 / 2.54
+_APPROVAL_IMAGE_HEIGHT = 4 * 72 / 2.54
 
 
 def _remove_light_background(image_content: bytes) -> bytes:
