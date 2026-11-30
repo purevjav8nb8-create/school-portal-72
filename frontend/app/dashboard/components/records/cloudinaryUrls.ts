@@ -11,7 +11,8 @@ export function cloudinaryFlag(url: string, flag: string) {
 
 export function cloudinaryDownloadUrl(url: string, name: string) {
   const fileName = name.replace(/\\/g, '/').split('/').pop()?.trim() || 'download';
-  return cloudinaryFlag(url, `fl_attachment:${encodeURIComponent(fileName)}`);
+  const encodedName = encodeURIComponent(fileName).replace(/\./g, '%2E');
+  return cloudinaryFlag(url, `fl_attachment:${encodedName}`);
 }
 
 export function cloudinaryPdfPreview(url: string) {
