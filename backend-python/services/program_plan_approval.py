@@ -20,7 +20,6 @@ _SIGNATURE_WIDTH_CM = 4
 _SIGNATURE_HEIGHT_CM = 2
 _STAMP_WIDTH_CM = 4
 _STAMP_HEIGHT_CM = 2
-_SIGNATURE_OFFSET_Y_RATIO = 112 / 300
 _APPROVAL_IMAGE_WIDTH = _APPROVAL_IMAGE_WIDTH_CM * 72 / 2.54
 _APPROVAL_IMAGE_HEIGHT = _APPROVAL_IMAGE_HEIGHT_CM * 72 / 2.54
 _APPROVAL_IMAGE_WIDTH_PX = round(_APPROVAL_IMAGE_WIDTH_CM * _APPROVAL_IMAGE_DPI / 2.54)
@@ -92,17 +91,12 @@ def create_approval_composite(signature_url: str, stamp_url: str) -> bytes:
                 (_STAMP_WIDTH_PX, _STAMP_HEIGHT_PX),
                 Image.Resampling.LANCZOS,
             ).filter(ImageFilter.UnsharpMask(radius=1, percent=130, threshold=2))
-            approval_image.alpha_composite(
-                signature_image,
-                (
-                    (approval_image.width - signature_image.width) // 2,
-                    round(approval_image.height * _SIGNATURE_OFFSET_Y_RATIO),
-                ),
+            center = (
+                (approval_image.width - signature_image.width) // 2,
+                (approval_image.height - signature_image.height) // 2,
             )
-            approval_image.alpha_composite(
-                stamp_image,
-                ((approval_image.width - stamp_image.width) // 2, round(approval_image.height * 0.15)),
-            )
+            approval_image.alpha_composite(stamp_image, center)
+            approval_image.alpha_composite(signature_image, center)
             output = BytesIO()
             approval_image.save(output, format="PNG", optimize=True)
             return output.getvalue()

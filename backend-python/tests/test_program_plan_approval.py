@@ -159,8 +159,12 @@ class ProgramPlanApprovalTests(unittest.TestCase):
         self.assertEqual(pixels[3][3], 0)
 
     def test_composite_png_is_transparent_and_places_stamp_over_signature(self):
+        signature = Image.new("RGB", (512, 512), "white")
+        ImageDraw.Draw(signature).line((100, 400, 410, 112), fill=(0, 0, 255), width=20)
+        signature_bytes = BytesIO()
+        signature.save(signature_bytes, format="PNG")
         assets = {
-            "signature": _ink_image((0, 0, 255)),
+            "signature": signature_bytes.getvalue(),
             "stamp": _ink_image((255, 0, 0)),
         }
 
@@ -174,9 +178,9 @@ class ProgramPlanApprovalTests(unittest.TestCase):
             self.assertEqual(composite.mode, "RGBA")
             self.assertEqual(composite.size, (945, 472))
             self.assertEqual(composite.getpixel((0, 0))[3], 0)
-            self.assertEqual(composite.getchannel("R").getbbox(), (236, 71, 708, 307))
-            self.assertEqual(composite.getchannel("B").getbbox(), (236, 307, 708, 412))
-            self.assertGreater(composite.getpixel((472, 200))[0], composite.getpixel((472, 200))[2])
+            self.assertEqual(composite.getchannel("A").getbbox(), (236, 118, 708, 354))
+            self.assertGreater(composite.getpixel((472, 236))[2], composite.getpixel((472, 236))[0])
+            self.assertGreater(composite.getpixel((300, 150))[0], composite.getpixel((300, 150))[2])
 
 
 if __name__ == "__main__":
