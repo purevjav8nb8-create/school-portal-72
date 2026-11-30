@@ -135,7 +135,6 @@ export default function AdminReviewPanel({
       }) as ApprovalAssets;
       setApprovalAssets(saved);
       setApprovalAssetsDraft(saved);
-      setApprovalAssetsOpen(false);
       setErrorMessage('');
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Гарын үсэг, тамга хадгалагдсангүй.');
