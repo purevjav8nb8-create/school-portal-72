@@ -172,9 +172,11 @@ class ProgramPlanApprovalTests(unittest.TestCase):
 
         with Image.open(BytesIO(content)) as composite:
             self.assertEqual(composite.mode, "RGBA")
+            self.assertEqual(composite.size, (945, 472))
             self.assertEqual(composite.getpixel((0, 0))[3], 0)
-            self.assertEqual(composite.getchannel("B").getbbox(), (128, 112, 384, 262))
-            self.assertGreater(composite.getpixel((256, 185))[0], composite.getpixel((256, 185))[2])
+            self.assertEqual(composite.getchannel("R").getbbox(), (236, 71, 708, 307))
+            self.assertEqual(composite.getchannel("B").getbbox(), (236, 307, 708, 412))
+            self.assertGreater(composite.getpixel((472, 200))[0], composite.getpixel((472, 200))[2])
 
 
 if __name__ == "__main__":

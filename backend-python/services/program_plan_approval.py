@@ -5,7 +5,7 @@ import httpx
 import numpy as np
 import pymupdf
 from fastapi import HTTPException
-from PIL import Image
+from PIL import Image, ImageFilter
 
 from database import supabase
 
@@ -13,12 +13,22 @@ _CLOUDINARY_HOST = "res.cloudinary.com"
 _MAX_ASSET_BYTES = 20 * 1024 * 1024
 _MAX_IMAGE_PIXELS = 25_000_000
 _BACKGROUND_ALPHA_CUTOFF = 32
+_APPROVAL_IMAGE_DPI = 300
 _APPROVAL_IMAGE_WIDTH_CM = 8
 _APPROVAL_IMAGE_HEIGHT_CM = 4
 _SIGNATURE_WIDTH_CM = 4
 _SIGNATURE_HEIGHT_CM = 2
+_STAMP_WIDTH_CM = 4
+_STAMP_HEIGHT_CM = 2
+_SIGNATURE_OFFSET_Y_RATIO = 112 / 300
 _APPROVAL_IMAGE_WIDTH = _APPROVAL_IMAGE_WIDTH_CM * 72 / 2.54
 _APPROVAL_IMAGE_HEIGHT = _APPROVAL_IMAGE_HEIGHT_CM * 72 / 2.54
+_APPROVAL_IMAGE_WIDTH_PX = round(_APPROVAL_IMAGE_WIDTH_CM * _APPROVAL_IMAGE_DPI / 2.54)
+_APPROVAL_IMAGE_HEIGHT_PX = round(_APPROVAL_IMAGE_HEIGHT_CM * _APPROVAL_IMAGE_DPI / 2.54)
+_SIGNATURE_WIDTH_PX = round(_SIGNATURE_WIDTH_CM * _APPROVAL_IMAGE_DPI / 2.54)
+_SIGNATURE_HEIGHT_PX = round(_SIGNATURE_HEIGHT_CM * _APPROVAL_IMAGE_DPI / 2.54)
+_STAMP_WIDTH_PX = round(_STAMP_WIDTH_CM * _APPROVAL_IMAGE_DPI / 2.54)
+_STAMP_HEIGHT_PX = round(_STAMP_HEIGHT_CM * _APPROVAL_IMAGE_DPI / 2.54)
 
 
 def _remove_light_background(image_content: bytes) -> bytes:
@@ -32,7 +42,7 @@ def _remove_light_background(image_content: bytes) -> bytes:
     except (OSError, Image.DecompressionBombError) as error:
         raise HTTPException(status_code=422, detail="Гарын үсэг, тамганы зураг нээгдсэнгүй.") from error
 
-    image.thumbnail((512, 512), Image.Resampling.LANCZOS)
+    image.thumbnail((_APPROVAL_IMAGE_WIDTH_PX, _APPROVAL_IMAGE_WIDTH_PX), Image.Resampling.LANCZOS)
     pixels = np.asarray(image, dtype=np.uint16)
     colors = pixels[:, :, :3]
     existing_alpha = pixels[:, :, 3]
@@ -65,19 +75,33 @@ def create_approval_composite(signature_url: str, stamp_url: str) -> bytes:
                 raise HTTPException(status_code=422, detail="Гарын үсгийн зураг хоосон байна.")
             signature_image = signature_image.crop(signature_bounds)
             stamp_image = stamp_source.convert("RGBA")
-            approval_image = Image.new("RGBA", (512, 300), (0, 0, 0, 0))
-            signature_image = signature_image.resize((
-                round(approval_image.width * _SIGNATURE_WIDTH_CM / _APPROVAL_IMAGE_WIDTH_CM),
-                round(approval_image.height * _SIGNATURE_HEIGHT_CM / _APPROVAL_IMAGE_HEIGHT_CM),
-            ), Image.Resampling.LANCZOS)
-            stamp_image.thumbnail((240, 240), Image.Resampling.LANCZOS)
+            stamp_bounds = stamp_image.getchannel("A").getbbox()
+            if stamp_bounds is None:
+                raise HTTPException(status_code=422, detail="Тамганы зураг хоосон байна.")
+            stamp_image = stamp_image.crop(stamp_bounds)
+            approval_image = Image.new(
+                "RGBA",
+                (_APPROVAL_IMAGE_WIDTH_PX, _APPROVAL_IMAGE_HEIGHT_PX),
+                (0, 0, 0, 0),
+            )
+            signature_image = signature_image.resize(
+                (_SIGNATURE_WIDTH_PX, _SIGNATURE_HEIGHT_PX),
+                Image.Resampling.LANCZOS,
+            ).filter(ImageFilter.UnsharpMask(radius=1, percent=130, threshold=2))
+            stamp_image = stamp_image.resize(
+                (_STAMP_WIDTH_PX, _STAMP_HEIGHT_PX),
+                Image.Resampling.LANCZOS,
+            ).filter(ImageFilter.UnsharpMask(radius=1, percent=130, threshold=2))
             approval_image.alpha_composite(
                 signature_image,
-                ((approval_image.width - signature_image.width) // 2, 112),
+                (
+                    (approval_image.width - signature_image.width) // 2,
+                    round(approval_image.height * _SIGNATURE_OFFSET_Y_RATIO),
+                ),
             )
             approval_image.alpha_composite(
                 stamp_image,
-                ((approval_image.width - stamp_image.width) // 2, 45),
+                ((approval_image.width - stamp_image.width) // 2, round(approval_image.height * 0.15)),
             )
             output = BytesIO()
             approval_image.save(output, format="PNG", optimize=True)

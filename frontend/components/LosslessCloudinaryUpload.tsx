@@ -16,6 +16,7 @@ export type UploadedFile = {
 interface Props {
   label: string;
   formats: string[];
+  preserveQuality?: boolean;
   multiple?: boolean;
   maxFiles?: number;
   required?: boolean;
@@ -70,7 +71,11 @@ async function compressFile(file: File): Promise<File> {
   return optimizeImage(file);
 }
 
-export async function uploadCloudinaryFile(file: File, formats: string[]): Promise<UploadedFile> {
+export async function uploadCloudinaryFile(
+  file: File,
+  formats: string[],
+  { preserveQuality = false }: { preserveQuality?: boolean } = {},
+): Promise<UploadedFile> {
   const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
   if (!formats.map((format) => format.toLowerCase()).includes(extension)) {
     throw new Error(`${file.name}: зөвшөөрөгдсөн файлын төрөл биш байна.`);
@@ -79,7 +84,7 @@ export async function uploadCloudinaryFile(file: File, formats: string[]): Promi
   const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
   if (!cloudName || !uploadPreset) throw new Error('Cloudinary cloud name эсвэл upload preset тохируулаагүй байна.');
 
-  const optimizedFile = await compressFile(file);
+  const optimizedFile = preserveQuality ? file : await compressFile(file);
   const isPdf = optimizedFile.type === 'application/pdf' || optimizedFile.name.toLowerCase().endsWith('.pdf');
   const resourceType = optimizedFile.type.startsWith('image/') || isPdf ? 'image' : 'raw';
   const formData = new FormData();
@@ -103,6 +108,7 @@ export async function uploadCloudinaryFile(file: File, formats: string[]): Promi
 export default function LosslessCloudinaryUpload({
   label,
   formats,
+  preserveQuality = false,
   multiple = false,
   maxFiles = 1,
   required = false,
@@ -121,7 +127,7 @@ export default function LosslessCloudinaryUpload({
   }, [resetKey]);
 
   const uploadFile = async (file: File) => {
-    const uploadedFile = await uploadCloudinaryFile(file, formats);
+    const uploadedFile = await uploadCloudinaryFile(file, formats, { preserveQuality });
     setUploadedFiles((current) => multiple ? [...current, uploadedFile].slice(-maxFiles) : [uploadedFile]);
     onUploaded(uploadedFile);
     setMessage('');

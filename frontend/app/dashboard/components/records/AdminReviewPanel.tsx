@@ -128,7 +128,7 @@ export default function AdminReviewPanel({
         throw new Error(result.detail ?? 'Тунгалаг гарын үсэг, тамганы зураг үүсгэсэнгүй.');
       }
       const compositeFile = new File([await compositeResponse.blob()], 'approval-signature-stamp.png', { type: 'image/png' });
-      const compositeUrl = (await uploadCloudinaryFile(compositeFile, ['png'])).url;
+      const compositeUrl = (await uploadCloudinaryFile(compositeFile, ['png'], { preserveQuality: true })).url;
       const saved = await request('/api/teachers/review/program-plan/approval-assets', 'PUT', {
         ...approvalAssetsDraft,
         composite_url: compositeUrl,
@@ -165,7 +165,7 @@ export default function AdminReviewPanel({
         }
         const documentName = records.find((record) => record.user_id === userId)?.program_plan?.documentName || 'Хөтөлбөр, төлөвлөгөө.pdf';
         const pdf = new File([await response.blob()], documentName, { type: 'application/pdf' });
-        signedDocumentUrl = (await uploadCloudinaryFile(pdf, ['pdf'])).url;
+        signedDocumentUrl = (await uploadCloudinaryFile(pdf, ['pdf'], { preserveQuality: true })).url;
       }
       await request(`/api/teachers/review/${userId}/program-plan`, 'PATCH', {
         approved,

@@ -42,7 +42,7 @@ export default function ApprovalAssetsDialog({
 function AssetUpload({ label, url, onUploaded }: { label: string; url: string; onUploaded: (url: string) => void }) {
   return (
     <>
-      <LosslessCloudinaryUpload label={label} formats={['png', 'jpg', 'jpeg']} onUploaded={(file) => onUploaded(file.url)} />
+      <LosslessCloudinaryUpload label={label} formats={['png', 'jpg', 'jpeg']} preserveQuality onUploaded={(file) => onUploaded(file.url)} />
       {url && <a href={url} target="_blank" rel="noreferrer">Оруулсан {label.toLowerCase()}-г харах</a>}
     </>
   );
