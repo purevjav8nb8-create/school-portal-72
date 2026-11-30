@@ -11,7 +11,9 @@ export function cloudinaryFlag(url: string, flag: string) {
 
 export function cloudinaryDownloadUrl(url: string, name: string) {
   const fileName = name.replace(/\\/g, '/').split('/').pop()?.trim() || 'download';
-  const encodedName = encodeURIComponent(fileName).replace(/\./g, '%2E');
+  const extensionIndex = fileName.lastIndexOf('.');
+  const attachmentName = extensionIndex > 0 ? fileName.slice(0, extensionIndex) : fileName;
+  const encodedName = encodeURIComponent(attachmentName).replace(/\./g, '%252E');
   return cloudinaryFlag(url, `fl_attachment:${encodedName}`);
 }
 
