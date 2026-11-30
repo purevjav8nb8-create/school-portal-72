@@ -267,11 +267,19 @@ def create_approved_pdf(document_url: str, composite_url: str) -> bytes:
             top_right = pymupdf.Rect(page.rect.width * 0.4, 0, page.rect.width, page.rect.height * 0.4)
             approval_matches = [
                 match
-                for label in ("Батлав", "Баталсан")
+                for label in ("Батлав", "БАТЛАВ", "Баталсан", "БАТАЛСАН")
                 for match in page.search_for(label, clip=top_right)
             ]
-            training_matches = page.search_for("Сургалтын", clip=top_right)
-            manager_matches = page.search_for("менежер", clip=top_right)
+            training_matches = [
+                match
+                for label in ("Сургалтын", "СУРГАЛТЫН")
+                for match in page.search_for(label, clip=top_right)
+            ]
+            manager_matches = [
+                match
+                for label in ("менежер", "МЕНЕЖЕР")
+                for match in page.search_for(label, clip=top_right)
+            ]
             words = page.get_text("words", clip=top_right)
             image_rect = _approval_image_rect(words, approval_matches, training_matches, manager_matches)
             if image_rect is None:

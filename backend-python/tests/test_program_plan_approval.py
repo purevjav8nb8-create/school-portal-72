@@ -78,10 +78,14 @@ class ProgramPlanApprovalTests(unittest.TestCase):
                 if not self.has_header:
                     return []
                 positions = {
-                    "Батлав": pymupdf.Rect(350, 50, 385, 60),
+                    "Батлав": None,
+                    "БАТЛАВ": pymupdf.Rect(350, 50, 385, 60),
                     "Баталсан": None,
-                    "Сургалтын": pymupdf.Rect(390, 50, 440, 60),
-                    "менежер": pymupdf.Rect(445, 50, 485, 60),
+                    "БАТАЛСАН": None,
+                    "Сургалтын": None,
+                    "СУРГАЛТЫН": pymupdf.Rect(390, 50, 440, 60),
+                    "менежер": None,
+                    "МЕНЕЖЕР": pymupdf.Rect(445, 50, 485, 60),
                 }
                 rect = positions[text]
                 return [rect] if rect else []
