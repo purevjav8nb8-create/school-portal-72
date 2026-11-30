@@ -13,6 +13,8 @@ _CLOUDINARY_HOST = "res.cloudinary.com"
 _MAX_ASSET_BYTES = 20 * 1024 * 1024
 _MAX_IMAGE_PIXELS = 25_000_000
 _BACKGROUND_ALPHA_CUTOFF = 32
+_APPROVAL_IMAGE_WIDTH = 4 * 72 / 2.54
+_APPROVAL_IMAGE_HEIGHT = 2 * 72 / 2.54
 
 
 def _remove_light_background(image_content: bytes) -> bytes:
@@ -150,6 +152,58 @@ def save_approval_assets(user, signature_url: str, stamp_url: str, composite_url
     return assets
 
 
+def _approval_image_rect(
+    words: list[tuple],
+    approval_matches: list[pymupdf.Rect],
+    training_matches: list[pymupdf.Rect],
+    manager_matches: list[pymupdf.Rect],
+) -> pymupdf.Rect | None:
+    for manager_rect in manager_matches:
+        manager_center_y = (manager_rect.y0 + manager_rect.y1) / 2
+        training_match = next(
+            (
+                match for match in training_matches
+                if abs((match.y0 + match.y1) / 2 - manager_center_y) <= max(2, manager_rect.height * 0.6)
+                and match.x1 <= manager_rect.x0 + 2
+            ),
+            None,
+        )
+        approval_match = min(
+            approval_matches,
+            key=lambda match: abs((match.y0 + match.y1) / 2 - manager_center_y),
+            default=None,
+        )
+        if training_match is None or approval_match is None:
+            continue
+        if abs((approval_match.y0 + approval_match.y1) / 2 - manager_center_y) > 72:
+            continue
+
+        same_line = [
+            word for word in words
+            if abs((word[1] + word[3]) / 2 - manager_center_y) <= max(2, manager_rect.height * 0.6)
+        ]
+        next_name = next(
+            (
+                word for word in sorted(same_line, key=lambda item: item[0])
+                if word[0] >= manager_rect.x1 and any(character.isalnum() for character in word[4])
+            ),
+            None,
+        )
+        center_x = (
+            (manager_rect.x1 + next_name[0]) / 2
+            if next_name is not None
+            else manager_rect.x1 + _APPROVAL_IMAGE_WIDTH / 2
+        )
+        return pymupdf.Rect(
+            center_x - _APPROVAL_IMAGE_WIDTH / 2,
+            manager_center_y - _APPROVAL_IMAGE_HEIGHT / 2,
+            center_x + _APPROVAL_IMAGE_WIDTH / 2,
+            manager_center_y + _APPROVAL_IMAGE_HEIGHT / 2,
+        )
+
+    return None
+
+
 def _download_cloudinary_asset(url: str, expected_kind: str) -> bytes:
     parsed = urlparse(url)
     if parsed.scheme != "https" or parsed.hostname != _CLOUDINARY_HOST or not parsed.path.startswith("/"):
@@ -208,54 +262,27 @@ def create_approved_pdf(document_url: str, composite_url: str) -> bytes:
         document = pymupdf.open(stream=pdf_content, filetype="pdf")
         if not document.page_count:
             raise HTTPException(status_code=422, detail="PDF хоосон байна.")
-        page = document[0]
-        top_right = pymupdf.Rect(page.rect.width * 0.5, 0, page.rect.width, page.rect.height * 0.4)
-        label_rect = next(
-            (
+        inserted = False
+        for page in document:
+            top_right = pymupdf.Rect(page.rect.width * 0.4, 0, page.rect.width, page.rect.height * 0.4)
+            approval_matches = [
                 match
-                for label in ("Батлав", "БАТЛАВ", "Баталсан", "БАТАЛСАН")
+                for label in ("Батлав", "Баталсан")
                 for match in page.search_for(label, clip=top_right)
-            ),
-            None,
-        )
-        if label_rect is None:
-            raise HTTPException(status_code=422, detail="PDF дотор “Батлав” эсвэл “Баталсан” гэсэн хэсэг олдсонгүй.")
+            ]
+            training_matches = page.search_for("Сургалтын", clip=top_right)
+            manager_matches = page.search_for("менежер", clip=top_right)
+            words = page.get_text("words", clip=top_right)
+            image_rect = _approval_image_rect(words, approval_matches, training_matches, manager_matches)
+            if image_rect is None:
+                continue
+            if composite_image is None:
+                composite_image = pymupdf.open(stream=composite, filetype="image")
+            page.insert_image(image_rect, pixmap=composite_image[0].get_pixmap(alpha=True), keep_proportion=False, overlay=True)
+            inserted = True
+        if not inserted:
+            raise HTTPException(status_code=422, detail="PDF-ийн баруун дээд хэсэгт “Батлав, сургалтын менежер” гэсэн хэсэг олдсонгүй.")
 
-        words = page.get_text("words", clip=top_right)
-        rows: dict[tuple[int, int], list[tuple]] = {}
-        for word in words:
-            if word[1] >= label_rect.y1 - 1:
-                rows.setdefault((word[5], word[6]), []).append(word)
-        name_row = next(
-            (
-                sorted(row, key=lambda word: word[0])
-                for row in sorted(rows.values(), key=lambda row: min(word[1] for word in row))
-                if any(word[0] > label_rect.x0 for word in row)
-            ),
-            None,
-        )
-        if not name_row:
-            raise HTTPException(status_code=422, detail="“Батлав” хэсгийн доор нэрийн хажууд гарын үсэг, тамга байрлуулах зай олдсонгүй.")
-        row_top = min(word[1] for word in name_row)
-        position_row = [word for word in name_row if abs(word[1] - row_top) <= 2]
-        center_x = (label_rect.x0 + label_rect.x1) / 2
-        name_x0 = next((word[0] for word in sorted(position_row, key=lambda word: word[0]) if word[0] > center_x), None)
-        if name_x0 is None:
-            raise HTTPException(status_code=422, detail="“Батлав” хэсгийн доор нэрийн хажууд гарын үсэг, тамга байрлуулах зай олдсонгүй.")
-        left_text_end = max((word[2] for word in position_row if word[2] <= center_x), default=label_rect.x0)
-        center_y = (min(word[1] for word in position_row) + max(word[3] for word in position_row)) / 2
-        available_width = name_x0 - left_text_end
-        if available_width < 1:
-            raise HTTPException(status_code=422, detail="“Батлав” хэсгийн доор гарын үсэг, тамга байрлуулах зай олдсонгүй.")
-        image_width, image_height = min(150, available_width), 72
-        image_rect = pymupdf.Rect(
-            (left_text_end + name_x0 - image_width) / 2,
-            center_y - image_height / 2,
-            (left_text_end + name_x0 + image_width) / 2,
-            center_y + image_height / 2,
-        )
-        composite_image = pymupdf.open(stream=composite, filetype="image")
-        page.insert_image(image_rect, pixmap=composite_image[0].get_pixmap(alpha=True), keep_proportion=True, overlay=True)
         output = BytesIO()
         document.save(output, garbage=0, deflate=True, clean=False)
         return output.getvalue()

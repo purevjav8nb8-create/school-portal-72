@@ -2,9 +2,15 @@ import unittest
 from io import BytesIO
 from unittest.mock import patch
 
+import pymupdf
 from PIL import Image, ImageDraw
 
-from services.program_plan_approval import _remove_light_background, create_approval_composite
+from services.program_plan_approval import (
+    _approval_image_rect,
+    _remove_light_background,
+    create_approval_composite,
+    create_approved_pdf,
+)
 
 
 def _ink_image(color: tuple[int, int, int]) -> bytes:
@@ -16,6 +22,119 @@ def _ink_image(color: tuple[int, int, int]) -> bytes:
 
 
 class ProgramPlanApprovalTests(unittest.TestCase):
+    def test_approval_image_covers_dotted_line_at_four_by_two_centimeters(self):
+        words = [
+            (235, 10, 310, 20, "................", 0, 0, 0),
+            (315, 10, 365, 20, "Б.Одончимэг", 0, 0, 1),
+        ]
+
+        rect = _approval_image_rect(
+            words,
+            [pymupdf.Rect(100, 10, 140, 20)],
+            [pymupdf.Rect(145, 10, 190, 20)],
+            [pymupdf.Rect(195, 10, 230, 20)],
+        )
+
+        self.assertIsNotNone(rect)
+        self.assertAlmostEqual(rect.width, 4 * 72 / 2.54)
+        self.assertAlmostEqual(rect.height, 2 * 72 / 2.54)
+        self.assertAlmostEqual((rect.x0 + rect.x1) / 2, 272.5)
+        self.assertAlmostEqual((rect.y0 + rect.y1) / 2, 15)
+
+    def test_approval_image_uses_gap_before_manager_name_when_no_dotted_line(self):
+        words = [
+            (270, 10, 320, 20, "Г.Бат", 0, 0, 0),
+        ]
+
+        rect = _approval_image_rect(
+            words,
+            [pymupdf.Rect(100, 10, 140, 20)],
+            [pymupdf.Rect(145, 10, 190, 20)],
+            [pymupdf.Rect(195, 10, 230, 20)],
+        )
+
+        self.assertIsNotNone(rect)
+        self.assertAlmostEqual((rect.x0 + rect.x1) / 2, 250)
+
+    def test_approval_image_is_skipped_when_manager_header_is_absent(self):
+        rect = _approval_image_rect(
+            [],
+            [pymupdf.Rect(100, 10, 140, 20)],
+            [],
+            [],
+        )
+
+        self.assertIsNone(rect)
+
+    def test_approved_pdf_marks_each_page_with_a_manager_approval_header(self):
+        class Page:
+            rect = pymupdf.Rect(0, 0, 600, 800)
+
+            def __init__(self, has_header):
+                self.has_header = has_header
+                self.inserted_rects = []
+
+            def search_for(self, text, clip):
+                if not self.has_header:
+                    return []
+                positions = {
+                    "Батлав": pymupdf.Rect(350, 50, 385, 60),
+                    "Баталсан": None,
+                    "Сургалтын": pymupdf.Rect(390, 50, 440, 60),
+                    "менежер": pymupdf.Rect(445, 50, 485, 60),
+                }
+                rect = positions[text]
+                return [rect] if rect else []
+
+            def get_text(self, _kind, clip):
+                return [
+                    (486, 50, 510, 60, "..........", 0, 0, 0),
+                    (515, 50, 550, 60, "Г.Бат", 0, 0, 1),
+                ]
+
+            def insert_image(self, rect, **_kwargs):
+                self.inserted_rects.append(rect)
+
+        class PdfDocument:
+            def __init__(self):
+                self.pages = [Page(True), Page(False), Page(True)]
+                self.page_count = len(self.pages)
+
+            def __iter__(self):
+                return iter(self.pages)
+
+            def save(self, output, **_kwargs):
+                output.write(b"approved pdf")
+
+            def close(self):
+                pass
+
+        class CompositeDocument:
+            def __getitem__(self, _index):
+                return self
+
+            def get_pixmap(self, **_kwargs):
+                return object()
+
+            def close(self):
+                pass
+
+        pdf_document = PdfDocument()
+        with (
+            patch(
+                "services.program_plan_approval._download_cloudinary_asset",
+                side_effect=[b"pdf", b"composite"],
+            ),
+            patch(
+                "services.program_plan_approval.pymupdf.open",
+                side_effect=[pdf_document, CompositeDocument()],
+            ),
+        ):
+            result = create_approved_pdf("document", "composite")
+
+        self.assertEqual(result, b"approved pdf")
+        self.assertEqual([len(page.inserted_rects) for page in pdf_document.pages], [1, 0, 1])
+
     def test_background_removal_is_vectorized_and_respects_alpha_cutoff(self):
         image = Image.new("RGBA", (4, 1))
         image.putdata([
