@@ -8,6 +8,7 @@ import RecordFeedCard from './RecordFeedCard';
 
 export type ProgramPlan = {
   documentUrl: string;
+  documentName?: string;
   note: string;
   grade: number;
   section?: string;
@@ -25,12 +26,13 @@ interface Props {
   subjects: string[];
   busy: boolean;
   notificationUnread?: boolean;
-  onSubmit: (documentUrl: string, note: string, grade: number, section: string, subject: string) => Promise<void>;
+  onSubmit: (documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => Promise<void>;
   onDelete: () => Promise<void>;
 }
 
 export default function ProgramPlanPanel({ programPlan, unit, subjects, busy: operationBusy, notificationUnread = false, onSubmit, onDelete }: Props) {
   const [documentUrl, setDocumentUrl] = useState('');
+  const [documentName, setDocumentName] = useState('');
   const [note, setNote] = useState('');
   const [grade, setGrade] = useState(0);
   const [section, setSection] = useState('');
@@ -58,8 +60,9 @@ export default function ProgramPlanPanel({ programPlan, unit, subjects, busy: op
     setUploadError('');
     setBusy(true);
     try {
-      await onSubmit(documentUrl, note, grade, section, subject);
+      await onSubmit(documentUrl, documentName, note, grade, section, subject);
       setDocumentUrl('');
+      setDocumentName('');
       setNote('');
       setUploadResetKey((current) => current + 1);
     } finally {
@@ -79,7 +82,7 @@ export default function ProgramPlanPanel({ programPlan, unit, subjects, busy: op
         description={[programPlan?.note, programPlan?.returned || programPlan?.review_status === 'returned' ? 'Материалаа засварлаад дахин илгээнэ үү.' : ''].filter(Boolean).join('\n')}
         date={programPlan?.submittedAt}
         status={programPlan?.approved ? 'Батлагдсан' : (programPlan?.returned || programPlan?.review_status === 'returned') ? 'Засуулахаар буцаасан' : programPlan ? 'Менежерээр хянагдаж байна' : 'Илгээгээгүй'}
-        attachments={programPlan?.documentUrl ? [{ name: 'Хөтөлбөр, төлөвлөгөө.pdf', url: programPlan.documentUrl, file_type: 'document' }] : []}
+        attachments={programPlan?.documentUrl ? [{ name: programPlan.documentName || 'Хөтөлбөр, төлөвлөгөө.pdf', url: programPlan.documentUrl, file_type: 'document' }] : []}
         unread={notificationUnread}
         action={programPlan && <button
           type="button"
@@ -112,8 +115,8 @@ export default function ProgramPlanPanel({ programPlan, unit, subjects, busy: op
             formats={['pdf']}
             required
             resetKey={uploadResetKey}
-            onUploaded={(file) => { setDocumentUrl(file.url); setUploadError(''); }}
-            onRemoved={() => setDocumentUrl('')}
+            onUploaded={(file) => { setDocumentUrl(file.url); setDocumentName(file.name); setUploadError(''); }}
+            onRemoved={() => { setDocumentUrl(''); setDocumentName(''); }}
           />
           {uploadError && <small role="alert" style={{ color: '#b91c1c' }}>{uploadError}</small>}
         <textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Тайлбар (заавал биш)" style={fieldStyle} />

@@ -75,6 +75,7 @@ class ActivityCreate(BaseModel):
 
 class ProgramPlanSubmit(BaseModel):
     documentUrl: str = Field(min_length=1)
+    documentName: str = ""
     grade: int = Field(ge=1, le=12)
     section: str = ""
     subject: str = Field(min_length=1)

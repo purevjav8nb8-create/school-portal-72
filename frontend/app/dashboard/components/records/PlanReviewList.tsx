@@ -36,7 +36,7 @@ export default function PlanReviewList({
         return (
           <article key={record.user_id} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: 9, border: '1px solid #e2e8f0', borderRadius: 8, background: '#fff', fontWeight: isUnread ? 600 : 400 }}>
             <div style={{ flex: '0 0 112px', minWidth: 0 }}>
-              <FileAttachmentActions attachment={{ name: 'Хөтөлбөр, төлөвлөгөө.pdf', url: plan.documentUrl, file_type: 'document' }} inlinePreview previewWidth={112} previewHeight={104} onViewed={markViewed} />
+              <FileAttachmentActions attachment={{ name: plan.documentName || 'Хөтөлбөр, төлөвлөгөө.pdf', url: plan.documentUrl, file_type: 'document' }} inlinePreview previewWidth={112} previewHeight={104} onViewed={markViewed} />
             </div>
             <div style={{ minWidth: 0, flex: 1 }}>
               <small style={{ color: '#047857' }}>Хянах · Хөтөлбөр, төлөвлөгөө</small>

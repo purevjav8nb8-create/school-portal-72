@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Download, Eye, FileText, X } from 'lucide-react';
 import { AnnouncementAttachment, isPdfAttachment } from './AnnouncementAttachments';
-import { cloudinaryFlag, cloudinaryPdfPreview, normalizeCloudinaryUrl } from './cloudinaryUrls';
+import { cloudinaryDownloadUrl, cloudinaryPdfPreview, normalizeCloudinaryUrl } from './cloudinaryUrls';
 
 interface Props {
   attachment: AnnouncementAttachment;
@@ -66,7 +66,7 @@ export default function FileAttachmentActions({
   const originalPreviewUrl = normalizeCloudinaryUrl(attachment.url);
   const cloudinaryPreviewUrl = isPdf ? cloudinaryPdfPreview(originalPreviewUrl) : originalPreviewUrl;
   const previewUrl = isPdf && previewFailed ? originalPreviewUrl : cloudinaryPreviewUrl;
-  const downloadUrl = cloudinaryFlag(attachment.url, 'fl_attachment');
+  const downloadUrl = cloudinaryDownloadUrl(attachment.url, attachment.name);
   const isPdfPreviewImage = isPdf && !previewFailed && cloudinaryPreviewUrl.includes('/pg_1,f_jpg/');
   const previewDialog = open && canPreview && <AttachmentPreviewDialog
     attachment={attachment}

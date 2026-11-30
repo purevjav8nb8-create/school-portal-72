@@ -93,8 +93,8 @@ export default function useTeacherRecordActions(state: ActionsState) {
     state.setSuccessMessage('Үнэлгээ устгагдлаа.');
   }, 'Үнэлгээ устгагдсангүй.');
 
-  const submitProgramPlan = (documentUrl: string, note: string, grade: number, section: string, subject: string) => perform(async () => {
-    const result = await saveRecord('/api/teachers/me/program-plan', { documentUrl, note, grade, section, subject }, 'PUT');
+  const submitProgramPlan = (documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => perform(async () => {
+    const result = await saveRecord('/api/teachers/me/program-plan', { documentUrl, documentName, note, grade, section, subject }, 'PUT');
     state.setProgramPlan(result.program_plan as ProgramPlan);
     state.setSuccessMessage('Хөтөлбөр, төлөвлөгөөг админд илгээлээ.');
   }, 'Хөтөлбөр хадгалагдсангүй.');

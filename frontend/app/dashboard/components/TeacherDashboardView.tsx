@@ -53,7 +53,7 @@ interface Props {
   onCategoryChange: (category: DashboardCategory) => void;
   onLogout: () => void;
   onTraining: (training: Omit<TeacherTraining, 'id' | 'createdAt'>) => Promise<void>;
-  onProgramPlan: (documentUrl: string, note: string, grade: number, section: string, subject: string) => Promise<void>;
+  onProgramPlan: (documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => Promise<void>;
   onDeleteProgramPlan: () => Promise<void>;
   onActivity: (activity: ActivityInput) => Promise<void>;
   onEvaluation: (evaluation: Omit<EvaluationRecord, 'id' | 'createdAt'>) => Promise<void>;

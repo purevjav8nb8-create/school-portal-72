@@ -163,7 +163,8 @@ export default function AdminReviewPanel({
           const result = await response.json();
           throw new Error(result.detail ?? 'PDF-д гарын үсэг, тамга нэгтгэсэнгүй.');
         }
-        const pdf = new File([await response.blob()], `approved-program-plan-${userId}.pdf`, { type: 'application/pdf' });
+        const documentName = records.find((record) => record.user_id === userId)?.program_plan?.documentName || 'Хөтөлбөр, төлөвлөгөө.pdf';
+        const pdf = new File([await response.blob()], documentName, { type: 'application/pdf' });
         signedDocumentUrl = (await uploadCloudinaryFile(pdf, ['pdf'])).url;
       }
       await request(`/api/teachers/review/${userId}/program-plan`, 'PATCH', {

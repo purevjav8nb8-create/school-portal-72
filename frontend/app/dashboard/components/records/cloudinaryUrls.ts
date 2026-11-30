@@ -9,6 +9,11 @@ export function cloudinaryFlag(url: string, flag: string) {
   return normalizedUrl.includes('/upload/') ? normalizedUrl.replace('/upload/', `/upload/${flag}/`) : normalizedUrl;
 }
 
+export function cloudinaryDownloadUrl(url: string, name: string) {
+  const fileName = name.replace(/\\/g, '/').split('/').pop()?.trim() || 'download';
+  return cloudinaryFlag(url, `fl_attachment:${encodeURIComponent(fileName)}`);
+}
+
 export function cloudinaryPdfPreview(url: string) {
   const normalizedUrl = normalizeCloudinaryUrl(url);
   return normalizedUrl.includes('/image/upload/')

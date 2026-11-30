@@ -27,6 +27,7 @@ export type TeacherRecords = {
   teacher: { name: string; email: string; unit: string; subject: string };
   program_plan?: {
     documentUrl: string;
+    documentName?: string;
     note: string;
     grade?: number;
     section?: string;

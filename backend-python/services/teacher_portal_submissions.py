@@ -84,6 +84,7 @@ def submit_program_plan(user, submission: ProgramPlanSubmit) -> dict[str, Any]:
     program_plan = {
         "id": str(uuid4()),
         "documentUrl": submission.documentUrl,
+        "documentName": submission.documentName,
         "grade": submission.grade,
         "section": submission.section,
         "subject": submission.subject,
