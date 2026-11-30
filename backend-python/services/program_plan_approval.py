@@ -95,8 +95,8 @@ def create_approval_composite(signature_url: str, stamp_url: str) -> bytes:
                 (approval_image.width - signature_image.width) // 2,
                 (approval_image.height - signature_image.height) // 2,
             )
-            approval_image.alpha_composite(stamp_image, center)
             approval_image.alpha_composite(signature_image, center)
+            approval_image.alpha_composite(stamp_image, center)
             output = BytesIO()
             approval_image.save(output, format="PNG", optimize=True)
             return output.getvalue()

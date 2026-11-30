@@ -163,9 +163,15 @@ class ProgramPlanApprovalTests(unittest.TestCase):
         ImageDraw.Draw(signature).line((100, 400, 410, 112), fill=(0, 0, 255), width=20)
         signature_bytes = BytesIO()
         signature.save(signature_bytes, format="PNG")
+        stamp = Image.new("RGB", (512, 512), "white")
+        stamp_draw = ImageDraw.Draw(stamp)
+        stamp_draw.rectangle((100, 100, 410, 410), outline=(255, 0, 0), width=16)
+        stamp_draw.line((100, 256, 410, 256), fill=(255, 0, 0), width=10)
+        stamp_bytes = BytesIO()
+        stamp.save(stamp_bytes, format="PNG")
         assets = {
             "signature": signature_bytes.getvalue(),
-            "stamp": _ink_image((255, 0, 0)),
+            "stamp": stamp_bytes.getvalue(),
         }
 
         with patch(
@@ -179,8 +185,8 @@ class ProgramPlanApprovalTests(unittest.TestCase):
             self.assertEqual(composite.size, (945, 472))
             self.assertEqual(composite.getpixel((0, 0))[3], 0)
             self.assertEqual(composite.getchannel("A").getbbox(), (236, 118, 708, 354))
-            self.assertGreater(composite.getpixel((472, 236))[2], composite.getpixel((472, 236))[0])
-            self.assertGreater(composite.getpixel((300, 150))[0], composite.getpixel((300, 150))[2])
+            self.assertGreater(composite.getpixel((472, 236))[0], composite.getpixel((472, 236))[2])
+            self.assertGreater(composite.getpixel((300, 320))[2], composite.getpixel((300, 320))[0])
 
 
 if __name__ == "__main__":
