@@ -5,6 +5,7 @@ import { schoolToday } from '../../../lib/schoolDate';
 import type { TeachingScheduleAssignment } from '../types';
 
 const weekdays = ['Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан'];
+const periodsPerShift = 7;
 
 function utcDay(value: string) {
   const [year, month, day] = value.split('-').map(Number);
@@ -46,6 +47,12 @@ export default function TeachingSchedulePanel({
       || first.grade - second.grade
       || first.section.localeCompare(second.section)
     ));
+  const lessonsBySlot = new Map<string, TeachingScheduleAssignment[]>();
+  for (const lesson of lessons) {
+    const key = `${lesson.weekday}-${lesson.lesson_number}`;
+    lessonsBySlot.set(key, [...(lessonsBySlot.get(key) ?? []), lesson]);
+  }
+  const shiftCount = lessons.some((lesson) => (lesson.lesson_number ?? 0) > periodsPerShift) ? 2 : 1;
 
   return (
     <section style={{ display: 'grid', gap: 12 }}>
@@ -57,40 +64,70 @@ export default function TeachingSchedulePanel({
       </header>
       {!lessons.length ? (
         <p role="status" style={{ margin: 0, color: '#64748b' }}>
-          Өнөөдөр хүчинтэй хуваарь олдсонгүй. Хуваарь оруулсан эсэх болон улирлын хугацааг шалгана уу.
+          Энэ долоо хоногт хүчинтэй хуваарь олдсонгүй. Хуваарь оруулсан эсэх болон улирлын хугацааг шалгана уу.
         </p>
       ) : (
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 520 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640, tableLayout: 'fixed' }}>
             <thead>
               <tr>
-                {['Гараг', 'Цаг', 'Анги', 'Хичээл'].map((title) => (
-                  <th key={title} style={cellStyle}>{title}</th>
+                <th style={{ ...cellStyle, width: 70 }}>Ээлж</th>
+                <th style={{ ...cellStyle, width: 54 }}>Цаг</th>
+                {weekdays.map((day, index) => (
+                  <th
+                    key={day}
+                    style={{
+                      ...cellStyle,
+                      background: weekday === index + 1 ? '#dbeafe' : '#f8fafc',
+                    }}
+                  >
+                    {day}
+                    {weekday === index + 1 && <div style={{ fontSize: 11, fontWeight: 400 }}>Өнөөдөр</div>}
+                  </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {lessons.map((lesson, index) => (
-                <tr
-                  key={`${lesson.academic_year}-${lesson.weekday}-${lesson.lesson_number}-${lesson.grade}-${lesson.section}-${lesson.subject}-${index}`}
-                  style={{
-                    borderTop: '1px solid #e2e8f0',
-                    background: lesson.weekday === weekday ? '#eff6ff' : '#fff',
-                  }}
-                >
-                  <td style={cellStyle}>
-                    {weekdays[(lesson.weekday ?? 1) - 1]}
-                    {lesson.weekday === weekday && <strong> · Өнөөдөр</strong>}
-                  </td>
-                  <td style={cellStyle}>{lesson.lesson_number}</td>
-                  <td style={cellStyle}>{lesson.grade}-{lesson.section}</td>
-                  <td style={cellStyle}>
-                    {lesson.subject}
-                    {lesson.week_type && lesson.week_type !== 'all'
-                      ? ` · ${lesson.week_type === 'odd' ? 'Сондгой' : 'Тэгш'}`
-                      : ''}
-                  </td>
-                </tr>
+              {Array.from({ length: shiftCount }, (_, shiftIndex) => (
+                Array.from({ length: periodsPerShift }, (_, periodIndex) => {
+                  const period = periodIndex + 1;
+                  const lessonNumber = shiftIndex * periodsPerShift + period;
+                  return (
+                    <tr key={`${shiftIndex}-${period}`}>
+                      {periodIndex === 0 && (
+                        <th
+                          scope="rowgroup"
+                          rowSpan={periodsPerShift}
+                          style={{ ...cellStyle, textAlign: 'center', background: '#f8fafc' }}
+                        >
+                          {shiftIndex === 0 ? 'I' : 'II'}
+                        </th>
+                      )}
+                      <th scope="row" style={{ ...cellStyle, textAlign: 'center', background: '#f8fafc' }}>{period}</th>
+                      {weekdays.map((day, dayIndex) => {
+                        const slotLessons = lessonsBySlot.get(`${dayIndex + 1}-${lessonNumber}`) ?? [];
+                        return (
+                          <td
+                            key={day}
+                            style={{
+                              ...cellStyle,
+                              whiteSpace: 'normal',
+                              verticalAlign: 'middle',
+                              background: dayIndex + 1 === weekday ? '#eff6ff' : '#fff',
+                            }}
+                          >
+                            {slotLessons.map((lesson) => (
+                              <div key={`${lesson.grade}-${lesson.section}-${lesson.subject}`}>
+                                <strong>{`${lesson.grade}${lesson.section.toLocaleLowerCase()}`}</strong>
+                                <div style={{ color: '#64748b', fontSize: 11 }}>{lesson.subject}</div>
+                              </div>
+                            ))}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })
               ))}
             </tbody>
           </table>
@@ -101,8 +138,9 @@ export default function TeachingSchedulePanel({
 }
 
 const cellStyle = {
-  padding: '9px 10px',
+  padding: '6px 8px',
   textAlign: 'left' as const,
   fontSize: 13,
   whiteSpace: 'nowrap' as const,
+  border: '1px solid #cbd5e1',
 };
