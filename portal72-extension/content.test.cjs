@@ -96,7 +96,7 @@ function createPage(hostname, credential) {
   return { page, context };
 }
 
-test('advances Google username step and submits the matching password', async () => {
+test('fills Google credentials without advancing or submitting the sign-in form', async () => {
   const { page, context } = createPage('accounts.google.com', {
     username: 'teacher@example.test',
     password: '123456',
@@ -108,7 +108,7 @@ test('advances Google username step and submits the matching password', async ()
 
   await new Promise(setImmediate);
   assert.equal(username.value, 'teacher@example.test');
-  assert.equal(next.clicks, 1);
+  assert.equal(next.clicks, 0);
 
   const password = new MockInput('password');
   const signIn = new MockButton('Sign in');
@@ -117,10 +117,10 @@ test('advances Google username step and submits the matching password', async ()
   context.fillCredentials();
 
   assert.equal(password.value, '123456');
-  assert.equal(signIn.clicks, 1);
+  assert.equal(signIn.clicks, 0);
 });
 
-test('submits a direct Mozaik login form after both fields match', async () => {
+test('fills a direct Mozaik login form without submitting it', async () => {
   const { page } = createPage('www.mozaweb.mn', {
     username: 'teacher',
     password: '123456',
@@ -136,5 +136,5 @@ test('submits a direct Mozaik login form after both fields match', async () => {
 
   assert.equal(username.value, 'teacher');
   assert.equal(password.value, '123456');
-  assert.equal(signIn.clicks, 1);
+  assert.equal(signIn.clicks, 0);
 });

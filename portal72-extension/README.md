@@ -6,9 +6,9 @@ The extension autofills three credential sets on a fixed list of HTTPS sign-in s
 - Medle (`medle_id`, `medle_pass`): Outlook / Microsoft sign-in pages
 - ESIS (`esis_id`, `esis_pass`): `ub72.nuudelms.mn`
 
-The Portal72 LMS shortcut opens the class list directly; an existing LMS browser session works without this extension. Install the extension if you want encrypted credential autofill and automatic sign-in submission.
+The Portal72 LMS shortcut opens the class list directly; an existing LMS browser session works without this extension. Install the extension if you want encrypted credential autofill.
 
-When the vault is unlocked, the extension fills matching credentials and clicks the recognized **Next** or **Sign in** control. CAPTCHA, MFA, account recovery, and any unrecognized steps remain manual; the extension does not bypass them.
+When the vault is unlocked, the extension fills matching credentials but does not advance or submit login forms. Teachers click **Next** or **Sign in** themselves. CAPTCHA, MFA, and account-recovery steps remain manual.
 
 ## Credential storage and security
 
@@ -17,7 +17,7 @@ When the vault is unlocked, the extension fills matching credentials and clicks 
 - The vault passphrase is kept only in `chrome.storage.session` while unlocked. It is cleared when the browser session ends or the teacher locks the vault.
 - Credentials are not sent to Portal72, Supabase, or any extension server. There is no sync between devices; configure each browser profile separately.
 - Anyone who knows the vault master passphrase and can use the unlocked browser profile can access the saved accounts. Use a unique master passphrase, lock the vault before leaving a shared computer, and do not share master passwords.
-- The extension injects only on the explicit HTTPS domains in `manifest.json` and inspects login input fields there. It may advance a recognized username-only step after the saved username matches, then submits a recognized sign-in control only after both saved fields match. It does not transmit page content.
+- The extension injects only on the explicit HTTPS domains in `manifest.json` and inspects login input fields there. It fills fields only; it does not click login controls or submit forms, and it does not transmit page content.
 
 ## Teacher setup (Chrome or Edge)
 
@@ -26,7 +26,7 @@ When the vault is unlocked, the extension fills matching credentials and clicks 
 3. Turn on **Developer mode**, select **Load unpacked**, and choose the `portal72-extension` folder.
 4. Open the extension's **Details → Extension options** page.
 5. Create a unique master passphrase with at least 12 characters. Enter the MOES, Medle, and ESIS usernames and passwords in their sections, then select **Шифрлэж хадгалах**.
-6. Use the extension icon and **Vault нээх** once after starting the browser. The extension fills matching sign-in forms and submits the recognized sign-in step while the vault is unlocked. Complete CAPTCHA or MFA prompts yourself.
+6. Use the extension icon and **Vault нээх** once after starting the browser. The extension fills matching sign-in forms while the vault is unlocked. Click the site's sign-in button yourself and complete any CAPTCHA or MFA prompts.
 7. Select **Vault түгжих** before leaving a shared or unattended computer.
 
 Existing vaults remain compatible when opened: the previous Gmail entry is used for MOES (or the Mozaik entry if Gmail is empty), the Medle entry is retained, and the LMS entry is used for ESIS. Saving the vault writes the new credential-field names.
