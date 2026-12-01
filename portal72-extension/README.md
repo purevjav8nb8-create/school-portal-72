@@ -39,4 +39,4 @@ Replace the extension folder with a reviewed release, then select **Reload** on 
 
 ## Supabase
 
-No Supabase columns, tables, or SQL migration are needed for this extension. Do not add Gmail, Mozaik, Medle, ESIS, or LMS passwords to teacher records or Auth metadata.
+The extension does not read or write Supabase login fields; credentials remain in the encrypted browser vault. The optional [schema migration](../backend-python/migrations/20261201_external_login_credentials.sql) adds nullable `teacher_profiles` columns for future test integration only. Do not store real passwords in these fields, teacher records, or Auth metadata.
