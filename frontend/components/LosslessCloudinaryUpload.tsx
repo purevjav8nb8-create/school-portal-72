@@ -2,7 +2,7 @@
 
 import { ChangeEvent, useEffect, useId, useState } from 'react';
 import { Download, Eye, Paperclip, Trash2 } from 'lucide-react';
-import { backendBaseUrl } from '../lib/backendApi';
+import { backendBaseUrl, fetchWithAuth } from '../lib/backendApi';
 
 const MAX_IMAGE_DIMENSION = 2560;
 const IMAGE_QUALITY = 0.8;
@@ -12,6 +12,24 @@ export type UploadedFile = {
   url: string;
   file_type: 'image' | 'document';
 };
+
+type CloudinaryUploadSignature = {
+  api_key: string;
+  cloud_name: string;
+  folder: string;
+  signature: string;
+  timestamp: number;
+};
+
+function isCloudinaryUploadSignature(value: unknown): value is CloudinaryUploadSignature {
+  if (typeof value !== 'object' || value === null) return false;
+  const signature = value as Record<string, unknown>;
+  return typeof signature.api_key === 'string'
+    && typeof signature.cloud_name === 'string'
+    && typeof signature.folder === 'string'
+    && typeof signature.signature === 'string'
+    && typeof signature.timestamp === 'number';
+}
 
 interface Props {
   label: string;
@@ -80,17 +98,27 @@ export async function uploadCloudinaryFile(
   if (!formats.map((format) => format.toLowerCase()).includes(extension)) {
     throw new Error(`${file.name}: зөвшөөрөгдсөн файлын төрөл биш байна.`);
   }
-  const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-  const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-  if (!cloudName || !uploadPreset) throw new Error('Cloudinary cloud name эсвэл upload preset тохируулаагүй байна.');
 
   const optimizedFile = preserveQuality ? file : await compressFile(file);
   const isPdf = optimizedFile.type === 'application/pdf' || optimizedFile.name.toLowerCase().endsWith('.pdf');
   const resourceType = optimizedFile.type.startsWith('image/') || isPdf ? 'image' : 'raw';
+  const signatureResponse = await fetchWithAuth(`${backendBaseUrl}/api/files/upload-signature`, { method: 'POST' });
+  const signatureResult: unknown = await signatureResponse.json();
+  if (!signatureResponse.ok) {
+    const detail = typeof signatureResult === 'object' && signatureResult !== null && 'detail' in signatureResult
+      ? String(signatureResult.detail)
+      : 'Cloudinary upload тохиргоо авагдсангүй.';
+    throw new Error(detail);
+  }
+  if (!isCloudinaryUploadSignature(signatureResult)) throw new Error('Cloudinary upload тохиргооны хариу буруу байна.');
+
   const formData = new FormData();
   formData.append('file', optimizedFile);
-  formData.append('upload_preset', uploadPreset);
-  const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`, {
+  formData.append('api_key', signatureResult.api_key);
+  formData.append('timestamp', String(signatureResult.timestamp));
+  formData.append('folder', signatureResult.folder);
+  formData.append('signature', signatureResult.signature);
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${signatureResult.cloud_name}/${resourceType}/upload`, {
     method: 'POST',
     body: formData,
   });
