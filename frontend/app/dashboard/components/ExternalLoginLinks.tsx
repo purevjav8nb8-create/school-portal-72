@@ -30,7 +30,7 @@ export default function ExternalLoginLinks() {
         <button
           key={link.label}
           style={buttonStyle(link.color)}
-          title="Vault нээлттэй үед хэрэглэгчийн нэр, нууц үг бөглөгдөнө."
+          title="Vault нээлттэй үед хэрэглэгчийн нэр, нууц үг бөглөгдөж нэвтрэхийг оролдоно."
           onClick={() => window.open(link.url, '_blank')}
         >
           {link.label}

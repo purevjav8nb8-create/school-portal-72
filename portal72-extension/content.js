@@ -1,12 +1,20 @@
 let credential = null;
 let attempts = 0;
+let usernameVerified = false;
+let submitted = false;
 const filledInputs = new WeakSet();
+const advancedInputs = new WeakSet();
+
+function visibleElement(element) {
+  return element instanceof HTMLElement
+    && !element.matches(':disabled')
+    && element.getClientRects().length > 0;
+}
 
 function visible(input) {
   return input instanceof HTMLInputElement
     && input.type !== 'hidden'
-    && !input.disabled
-    && input.getClientRects().length > 0;
+    && visibleElement(input);
 }
 
 function usernameInput(hasPasswordField) {
@@ -29,6 +37,27 @@ function passwordInput() {
   return [...document.querySelectorAll('input[type="password"]')].find(visible);
 }
 
+function actionButton(usernameField, passwordField) {
+  const hostname = window.location.hostname.toLowerCase();
+  if (hostname === 'accounts.google.com') {
+    return document.querySelector(passwordField ? '#passwordNext' : '#identifierNext');
+  }
+  if (hostname === 'login.microsoftonline.com' || hostname === 'login.live.com') {
+    return document.querySelector('#idSIButton9');
+  }
+
+  const form = passwordField?.form;
+  if (!form || !usernameField || usernameField.form !== form) return null;
+  const buttons = [...form.querySelectorAll('button, input[type="submit"]')].filter(visibleElement);
+  return buttons.find((button) => {
+    const label = button instanceof HTMLInputElement ? button.value : button.textContent ?? '';
+    return /sign\s*in|log\s*in|login|нэвтрэх|орох/i.test(label);
+  }) ?? buttons.find((button) => (
+    button.getAttribute('type')?.toLowerCase() === 'submit'
+    || (button instanceof HTMLButtonElement && !button.hasAttribute('type'))
+  )) ?? null;
+}
+
 function setValue(input, value) {
   if (!input || !value || input.value || filledInputs.has(input)) return false;
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
@@ -40,12 +69,30 @@ function setValue(input, value) {
 }
 
 function fillCredentials() {
-  if (!credential || attempts >= 120) return;
+  if (!credential || submitted || attempts >= 120) return;
   attempts += 1;
   const passwordField = passwordInput();
   const usernameField = usernameInput(Boolean(passwordField));
   setValue(usernameField, credential.username);
-  if (setValue(passwordField, credential.password)) {
+  if (usernameField?.value === credential.username) usernameVerified = true;
+
+  if (!passwordField) {
+    if (usernameVerified && usernameField && !advancedInputs.has(usernameField)) {
+      const nextButton = actionButton(usernameField, null);
+      if (nextButton && visibleElement(nextButton)) {
+        advancedInputs.add(usernameField);
+        nextButton.click();
+      }
+    }
+    return;
+  }
+
+  setValue(passwordField, credential.password);
+  if (usernameVerified && passwordField.value === credential.password) {
+    const signInButton = actionButton(usernameField, passwordField);
+    if (!signInButton || !visibleElement(signInButton)) return;
+    submitted = true;
+    signInButton.click();
     credential = null;
     window.clearInterval(timer);
     observer.disconnect();
