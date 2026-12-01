@@ -1,6 +1,9 @@
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const ITERATIONS = 310_000;
+const DEVICE_KEY_DATABASE = 'portal72-login-helper';
+const DEVICE_KEY_STORE = 'device-keys';
+const DEVICE_KEY_ID = 'auto-unlock';
 
 export function normalizeCredentialRecords(records) {
   const saved = records && typeof records === 'object' ? records : {};
@@ -72,4 +75,95 @@ export async function decryptVault(passphrase, vault) {
     fromBase64(vault.ciphertext),
   );
   return JSON.parse(decoder.decode(plaintext));
+}
+
+function openDeviceKeyDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DEVICE_KEY_DATABASE, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(DEVICE_KEY_STORE)) {
+        request.result.createObjectStore(DEVICE_KEY_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error('Төхөөрөмжийн түлхүүрийн сан нээгдсэнгүй.'));
+    request.onblocked = () => reject(new Error('Төхөөрөмжийн түлхүүрийн сан түгжигдсэн байна.'));
+  });
+}
+
+async function deviceKeyRequest(mode, operation) {
+  const database = await openDeviceKeyDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(DEVICE_KEY_STORE, mode);
+    let result;
+    const request = operation(transaction.objectStore(DEVICE_KEY_STORE));
+    request.onsuccess = () => {
+      result = request.result;
+    };
+    request.onerror = () => reject(request.error ?? new Error('Төхөөрөмжийн түлхүүрийн үйлдэл амжилтгүй.'));
+    transaction.oncomplete = () => {
+      database.close();
+      resolve(result);
+    };
+    transaction.onerror = () => {
+      database.close();
+      reject(transaction.error ?? new Error('Төхөөрөмжийн түлхүүрийн үйлдэл амжилтгүй.'));
+    };
+    transaction.onabort = () => {
+      database.close();
+      reject(transaction.error ?? new Error('Төхөөрөмжийн түлхүүрийн үйлдэл цуцлагдлаа.'));
+    };
+  });
+}
+
+async function getOrCreateDeviceKey() {
+  const existingKey = await deviceKeyRequest('readonly', (store) => store.get(DEVICE_KEY_ID));
+  if (existingKey) return existingKey;
+
+  const deviceKey = await crypto.subtle.generateKey(
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
+  try {
+    await deviceKeyRequest('readwrite', (store) => store.add(deviceKey, DEVICE_KEY_ID));
+    return deviceKey;
+  } catch (error) {
+    if (error?.name !== 'ConstraintError') throw error;
+    const racedKey = await deviceKeyRequest('readonly', (store) => store.get(DEVICE_KEY_ID));
+    if (!racedKey) throw error;
+    return racedKey;
+  }
+}
+
+export async function encryptDevicePassphrase(passphrase) {
+  if (typeof passphrase !== 'string' || !passphrase) {
+    throw new Error('Мастер нууц үг хоосон байна.');
+  }
+  const key = await getOrCreateDeviceKey();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    encoder.encode(passphrase),
+  );
+  return { version: 1, iv: toBase64(iv), ciphertext: toBase64(new Uint8Array(ciphertext)) };
+}
+
+export async function decryptDevicePassphrase(encryptedPassphrase) {
+  if (!encryptedPassphrase || encryptedPassphrase.version !== 1) {
+    throw new Error('Автоматаар нээх тохиргооны формат буруу байна.');
+  }
+  const key = await deviceKeyRequest('readonly', (store) => store.get(DEVICE_KEY_ID));
+  if (!key) throw new Error('Автоматаар нээх төхөөрөмжийн түлхүүр олдсонгүй.');
+  const plaintext = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: fromBase64(encryptedPassphrase.iv) },
+    key,
+    fromBase64(encryptedPassphrase.ciphertext),
+  );
+  return decoder.decode(plaintext);
+}
+
+export async function deleteDeviceUnlockKey() {
+  await deviceKeyRequest('readwrite', (store) => store.delete(DEVICE_KEY_ID));
 }

@@ -99,6 +99,31 @@ button.secondary {
   font-size: 13px;
 }
 
+.remember-device-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-weight: 400;
+}
+
+.remember-device-option input {
+  width: 18px;
+  min-height: 18px;
+  flex: 0 0 18px;
+  margin: 2px 0 0;
+  padding: 0;
+  accent-color: #2563eb;
+}
+
+.remember-device-option span {
+  line-height: 1.45;
+}
+
+.remember-device-warning {
+  margin-top: -6px;
+  font-size: 12px;
+}
+
 #status {
   margin: 8px 0 0;
   color: #b91c1c;

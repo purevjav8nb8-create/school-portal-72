@@ -66,7 +66,7 @@ class MockObserver {
   disconnect() {}
 }
 
-function createPage(hostname, credential) {
+function createPage(hostname, credential, allowSubmit = true) {
   const page = {
     selectors: {},
     textInputs: [],
@@ -89,14 +89,20 @@ function createPage(hostname, credential) {
     Event: class {},
     document: page,
     window: { location: { hostname }, setInterval: () => 1, clearInterval() {} },
-    chrome: { runtime: { sendMessage: async () => ({ ok: true, credential }) } },
+    chrome: {
+      runtime: {
+        sendMessage: async (message) => message.type === 'portal72-get-credential'
+          ? { ok: true, credential }
+          : { ok: allowSubmit },
+      },
+    },
   };
   vm.createContext(context);
   vm.runInContext(contentScript, context);
   return { page, context };
 }
 
-test('fills Google credentials without advancing or submitting the sign-in form', async () => {
+test('advances Google username step and submits the matching password', async () => {
   const { page, context } = createPage('accounts.google.com', {
     username: 'teacher@example.test',
     password: '123456',
@@ -108,7 +114,7 @@ test('fills Google credentials without advancing or submitting the sign-in form'
 
   await new Promise(setImmediate);
   assert.equal(username.value, 'teacher@example.test');
-  assert.equal(next.clicks, 0);
+  assert.equal(next.clicks, 1);
 
   const password = new MockInput('password');
   const signIn = new MockButton('Sign in');
@@ -116,15 +122,52 @@ test('fills Google credentials without advancing or submitting the sign-in form'
   page.selectors['#passwordNext'] = signIn;
   context.fillCredentials();
 
+  await new Promise(setImmediate);
   assert.equal(password.value, '123456');
-  assert.equal(signIn.clicks, 0);
+  assert.equal(signIn.clicks, 1);
 });
 
-test('fills a direct Mozaik login form without submitting it', async () => {
+test('submits a direct Mozaik login form after both fields match', async () => {
   const { page } = createPage('www.mozaweb.mn', {
     username: 'teacher',
     password: '123456',
   });
+  const form = { querySelectorAll: () => [signIn] };
+  const username = new MockInput('text', form);
+  const password = new MockInput('password', form);
+  const signIn = new MockButton('Нэвтрэх');
+  page.selectors['input[autocomplete="username"]'] = username;
+  page.passwordInputs = [password];
+
+  await new Promise(setImmediate);
+
+  assert.equal(username.value, 'teacher');
+  assert.equal(password.value, '123456');
+  assert.equal(signIn.clicks, 1);
+});
+
+test('does not submit a direct login form without a matching sign-in button', async () => {
+  const { page } = createPage('www.mozaweb.mn', {
+    username: 'teacher',
+    password: '123456',
+  });
+  const form = { querySelectorAll: () => [] };
+  const username = new MockInput('text', form);
+  const password = new MockInput('password', form);
+  page.selectors['input[autocomplete="username"]'] = username;
+  page.passwordInputs = [password];
+
+  await new Promise(setImmediate);
+
+  assert.equal(username.value, 'teacher');
+  assert.equal(password.value, '123456');
+});
+
+test('does not submit after the vault is locked', async () => {
+  const { page } = createPage('www.mozaweb.mn', {
+    username: 'teacher',
+    password: '123456',
+  }, false);
   const form = { querySelectorAll: () => [signIn] };
   const username = new MockInput('text', form);
   const password = new MockInput('password', form);

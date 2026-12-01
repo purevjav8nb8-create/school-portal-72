@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Portal72 Login Helper",
-  "version": "1.2.1",
-  "description": "Autofills teacher credentials on approved school service sign-in pages.",
+  "version": "1.2.3",
+  "description": "Autofills and submits teacher credentials on approved school service sign-in pages.",
   "permissions": [
     "storage"
   ],

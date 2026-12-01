@@ -59,3 +59,8 @@ button.secondary {
 #message {
   color: #b91c1c;
 }
+
+#remember-status {
+  color: #92400e;
+  font-size: 12px;
+}

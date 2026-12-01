@@ -8,16 +8,17 @@ The extension autofills three credential sets on a fixed list of HTTPS sign-in s
 
 The Portal72 LMS shortcut opens the class list directly; an existing LMS browser session works without this extension. Install the extension if you want encrypted credential autofill.
 
-When the vault is unlocked, the extension fills matching credentials but does not advance or submit login forms. Teachers click **Next** or **Sign in** themselves. CAPTCHA, MFA, and account-recovery steps remain manual.
+When the vault is unlocked, the extension fills credentials on supported sign-in pages and clicks the site's recognized **Next** or **Sign in** control. CAPTCHA, MFA, and account-recovery steps remain manual.
 
 ## Credential storage and security
 
 - Passwords are encrypted in the browser's extension storage using AES-GCM-256.
 - A vault key is derived from the teacher's master passphrase with PBKDF2-SHA-256 (310,000 iterations and a random salt).
-- The vault passphrase is kept only in `chrome.storage.session` while unlocked. It is cleared when the browser session ends or the teacher locks the vault.
+- By default, the vault passphrase is kept only in `chrome.storage.session` while unlocked. To auto-unlock after restarting the browser, teachers can opt in to remember this device; the passphrase is encrypted with a non-extractable device key stored in extension IndexedDB.
+- Remembering a device means anyone who can use that browser profile can access the saved accounts. Do not enable it on shared computers. **Vault түгжих** removes the remembered unlock data as well as locking the current session.
 - Credentials are not sent to Portal72, Supabase, or any extension server. There is no sync between devices; configure each browser profile separately.
 - Anyone who knows the vault master passphrase and can use the unlocked browser profile can access the saved accounts. Use a unique master passphrase, lock the vault before leaving a shared computer, and do not share master passwords.
-- The extension injects only on the explicit HTTPS domains in `manifest.json` and inspects login input fields there. It fills fields only; it does not click login controls or submit forms, and it does not transmit page content.
+- The extension injects only on the explicit HTTPS domains in `manifest.json`. After the vault is unlocked, it fills matching login fields and advances only through the supported site's recognized sign-in control; it does not transmit page content.
 
 ## Teacher setup (Chrome or Edge)
 
@@ -25,9 +26,10 @@ When the vault is unlocked, the extension fills matching credentials but does no
 2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
 3. Turn on **Developer mode**, select **Load unpacked**, and choose the `portal72-extension` folder.
 4. Open the extension's **Details → Extension options** page.
-5. Create a unique master passphrase with at least 12 characters. Enter the MOES, Medle, and ESIS usernames and passwords in their sections, then select **Шифрлэж хадгалах**.
-6. Use the extension icon and **Vault нээх** once after starting the browser. The extension fills matching sign-in forms while the vault is unlocked. Click the site's sign-in button yourself and complete any CAPTCHA or MFA prompts.
-7. Select **Vault түгжих** before leaving a shared or unattended computer.
+5. Create a unique master passphrase with at least 12 characters. Enter the MOES, Medle, and ESIS usernames and passwords in their sections.
+6. In the extension options, choose whether to remember this device, then select **Шифрлэж хадгалах**. This option is not suitable for shared computers.
+7. If device remembering is off, use the extension icon and **Vault нээх** once after starting the browser. If it is on, the extension unlocks automatically. It then fills matching sign-in forms and clicks the recognized sign-in button. Complete any CAPTCHA or MFA prompts yourself.
+8. Select **Vault түгжих** before leaving a shared or unattended computer; this also disables automatic unlock.
 
 Existing vaults remain compatible when opened: the previous Gmail entry is used for MOES (or the Mozaik entry if Gmail is empty), the Medle entry is retained, and the LMS entry is used for ESIS. Saving the vault writes the new credential-field names.
 

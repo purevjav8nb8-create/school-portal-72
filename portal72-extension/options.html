@@ -24,7 +24,12 @@
       </section>
       <form id="credentials-form" class="card" hidden>
         <h2>Сайтын нэвтрэх мэдээлэл</h2>
-        <p class="hint">Vault нээлттэй үед мэдээллийг тохирох sign-in хуудсанд бөглөнө. Нэвтрэх товчийг өөрөө дарна; CAPTCHA болон MFA-г гараар гүйцэтгэнэ.</p>
+        <p class="hint">Vault нээлттэй үед мэдээллийг тохирох sign-in хуудсанд бөглөж, нэвтрэх үйлдлийг эхлүүлнэ. CAPTCHA болон MFA-г гараар гүйцэтгэнэ.</p>
+        <label class="remember-device-option">
+          <input id="remember-device" type="checkbox">
+          <span>Энэ төхөөрөмжид санаж, хөтөч дахин нээгдэхэд vault-ыг автоматаар нээх</span>
+        </label>
+        <p class="remember-device-warning">Идэвхжүүлбэл энэ browser profile-д хандах хүн хадгалсан бүртгэлээр нэвтрэх боломжтой. Дундаа ашигладаг компьютер дээр бүү сонго. Сонголтоо хадгалахын тулд доорх "Шифрлэж хадгалах" товчийг дарна.</p>
         <fieldset>
           <legend>MOES ID (Gmail, Mozaik)</legend>
           <label for="moes-username">MOES ID / хэрэглэгчийн нэр</label>
