@@ -532,16 +532,15 @@
 .xstyle-07d1641724 {
   display: inline-flex !important;
   align-items: center !important;
-  justify-self: start !important;
+  justify-self: stretch !important;
   gap: 8px !important;
-  width: fit-content !important;
+  width: 100% !important;
   max-width: 100% !important;
-  min-height: 36px !important;
-  padding: 8px 12px !important;
+  padding: 7px 12px !important;
   border: none !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  text-align: left !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  text-align: center !important;
   cursor: pointer !important;
   white-space: normal !important;
   justify-content: center !important;

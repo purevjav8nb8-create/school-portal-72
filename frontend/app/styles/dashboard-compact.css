@@ -33,6 +33,18 @@
   font-size: 12px;
 }
 
+.dashboard-compact > .dashboard-grid > aside {
+  width: 150px;
+  max-width: 100%;
+}
+
+.dashboard-category-list,
+.dashboard-category-button,
+.dashboard-data-usage-button,
+.dashboard-teacher-button {
+  width: 100% !important;
+}
+
 .dashboard-compact > .dashboard-grid {
   grid-template-columns: 150px minmax(0, 1fr) 180px !important;
 }

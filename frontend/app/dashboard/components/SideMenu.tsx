@@ -15,7 +15,7 @@ const defaultCategories: DashboardCategory[] = ['Ирц', 'Сургалт', 'Ү�
 
 export default function SideMenu({ activeCategory, setActiveCategory, categories = defaultCategories, notificationCounts = {}, notificationError = '' }: Props) {
   return (
-    <div className="xstyle-fa9279ae4c">
+    <div className="xstyle-fa9279ae4c dashboard-category-list">
       {categories.map((category) => {
         const unreadCount = notificationCounts[category] ?? 0;
         const isUnread = unreadCount > 0;
@@ -24,7 +24,7 @@ export default function SideMenu({ activeCategory, setActiveCategory, categories
           <button
             key={category}
             onClick={() => setActiveCategory(category)}
-            className="xstyle-8feb46cb2d" style={{ "backgroundColor": (isActive ? 'var(--school-accent-active)' : 'var(--school-accent)'), "fontWeight": (isUnread ? 700 : 400), "boxShadow": (isActive ? '0 4px 10px rgba(234, 88, 12, 0.4)' : 'none'), "outline": (isUnread ? '2px solid rgba(220, 38, 38, 0.3)' : 'none'), "transform": (isActive ? 'scale(1.05)' : 'none') }}
+            className="xstyle-8feb46cb2d dashboard-category-button" style={{ "backgroundColor": (isActive ? 'var(--school-accent-active)' : 'var(--school-accent)'), "fontWeight": (isUnread ? 700 : 400), "boxShadow": (isActive ? '0 4px 10px rgba(234, 88, 12, 0.4)' : 'none'), "outline": (isUnread ? '2px solid rgba(220, 38, 38, 0.3)' : 'none'), "transform": (isActive ? 'scale(1.05)' : 'none') }}
           >
             <span>{category}</span>
             {isUnread && <span className="xstyle-9bf80e980b">{unreadCount}</span>}

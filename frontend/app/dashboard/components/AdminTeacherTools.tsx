@@ -33,7 +33,7 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
       title={panelTitle}
       label="Багшийн үйлдлүүд"
       onOpen={() => setPanel('menu')}
-      trigger={<button type="button" className="xstyle-07d1641724" disabled={tools.busy}>Багш</button>}
+      trigger={<button type="button" className="xstyle-07d1641724 dashboard-teacher-button" disabled={tools.busy}>Багш</button>}
     >
       {(close) => <>
         {panel === 'menu' ? <div className="xstyle-527b1a1e27">

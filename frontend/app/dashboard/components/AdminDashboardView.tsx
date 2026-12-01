@@ -75,7 +75,7 @@ export default function AdminDashboardView({
           <button
             type="button"
             onClick={() => (onCategoryChange ?? setActiveCategory)('Data ашиглалт')}
-            className="xstyle-e5c2479092" style={{ "background": (activeCategory === 'Data ашиглалт' ? 'var(--school-accent-active)' : 'var(--school-accent)') }}
+            className="xstyle-e5c2479092 dashboard-data-usage-button" style={{ "background": (activeCategory === 'Data ашиглалт' ? 'var(--school-accent-active)' : 'var(--school-accent)') }}
           >
             Дата ашиглалт
           </button>
