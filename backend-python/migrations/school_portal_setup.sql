@@ -1,3 +1,284 @@
+-- Source: 20261109_school_chat.sql
+create table if not exists public.school_chat_messages (
+    id uuid primary key default gen_random_uuid(),
+    conversation_id text not null,
+    conversation_type text not null check (conversation_type in ('private', 'broadcast')),
+    sender_id text not null,
+    sender_name text not null,
+    recipient_id text,
+    target_units text[] not null default '{}',
+    body text not null check (char_length(btrim(body)) between 1 and 5000),
+    created_at timestamptz not null default now(),
+    constraint school_chat_private_recipient check (
+        (conversation_type = 'private' and recipient_id is not null and cardinality(target_units) = 0)
+        or (conversation_type = 'broadcast' and recipient_id is null)
+    ),
+    constraint school_chat_target_units check (
+        target_units <@ array['БАЗАН', 'БУЗАН', 'НУЗАН']::text[]
+    )
+);
+
+create index if not exists school_chat_messages_conversation_created
+    on public.school_chat_messages (conversation_id, created_at desc);
+
+create table if not exists public.school_chat_reads (
+    message_id uuid not null references public.school_chat_messages (id) on delete cascade,
+    user_id text not null,
+    read_at timestamptz not null default now(),
+    primary key (message_id, user_id)
+);
+
+create index if not exists school_chat_reads_user
+    on public.school_chat_reads (user_id, message_id);
+
+alter table public.school_chat_messages enable row level security;
+alter table public.school_chat_reads enable row level security;
+
+-- Source: 20261113_school_chat_retention.sql
+CREATE TABLE IF NOT EXISTS public.school_chat_retention_state (
+    id smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    last_pruned_size_bytes bigint NOT NULL DEFAULT 0 CHECK (last_pruned_size_bytes >= 0),
+    last_pruned_at timestamptz,
+    last_deleted_messages bigint NOT NULL DEFAULT 0 CHECK (last_deleted_messages >= 0)
+);
+
+ALTER TABLE public.school_chat_retention_state ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.school_chat_retention_state FROM PUBLIC, anon, authenticated;
+
+INSERT INTO public.school_chat_retention_state (id)
+VALUES (1)
+ON CONFLICT (id) DO NOTHING;
+
+CREATE INDEX IF NOT EXISTS school_chat_messages_created_id
+    ON public.school_chat_messages (created_at, id);
+
+CREATE OR REPLACE FUNCTION public.prune_old_school_chat_messages()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+    database_size_bytes bigint;
+    last_pruned_size_bytes bigint;
+    deleted_messages bigint;
+    cleanup_threshold_bytes bigint := 450 * 1024 * 1024;
+    cleanup_growth_bytes bigint := 25 * 1024 * 1024;
+    cleanup_batch_bytes bigint := 50 * 1024 * 1024;
+BEGIN
+    database_size_bytes := pg_catalog.pg_database_size(pg_catalog.current_database());
+
+    IF database_size_bytes < cleanup_threshold_bytes THEN
+        UPDATE public.school_chat_retention_state
+        SET last_pruned_size_bytes = 0
+        WHERE id = 1;
+        RETURN NEW;
+    END IF;
+
+    PERFORM pg_catalog.pg_advisory_xact_lock(721560, 13);
+
+    database_size_bytes := pg_catalog.pg_database_size(pg_catalog.current_database());
+    SELECT state.last_pruned_size_bytes
+    INTO last_pruned_size_bytes
+    FROM public.school_chat_retention_state AS state
+    WHERE state.id = 1
+    FOR UPDATE;
+
+    -- Deleted pages can be reused without immediately shrinking pg_database_size.
+    IF database_size_bytes < last_pruned_size_bytes + cleanup_growth_bytes THEN
+        RETURN NEW;
+    END IF;
+
+    WITH ordered_messages AS (
+        SELECT
+            message.id,
+            pg_catalog.pg_column_size(message) AS row_bytes,
+            sum(pg_catalog.pg_column_size(message)) OVER (
+                ORDER BY message.created_at, message.id
+            ) AS cumulative_bytes
+        FROM public.school_chat_messages AS message
+    ),
+    oldest_messages AS (
+        SELECT ordered_messages.id
+        FROM ordered_messages
+        WHERE ordered_messages.cumulative_bytes - ordered_messages.row_bytes < cleanup_batch_bytes
+    )
+    DELETE FROM public.school_chat_messages AS message
+    USING oldest_messages
+    WHERE message.id = oldest_messages.id;
+
+    GET DIAGNOSTICS deleted_messages = ROW_COUNT;
+
+    UPDATE public.school_chat_retention_state
+    SET
+        last_pruned_size_bytes = database_size_bytes,
+        last_pruned_at = pg_catalog.now(),
+        last_deleted_messages = deleted_messages
+    WHERE id = 1;
+
+    RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.prune_old_school_chat_messages() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.prune_old_school_chat_messages() TO service_role;
+
+DROP TRIGGER IF EXISTS prune_old_school_chat_messages_before_insert
+    ON public.school_chat_messages;
+
+CREATE TRIGGER prune_old_school_chat_messages_before_insert
+BEFORE INSERT ON public.school_chat_messages
+FOR EACH ROW
+EXECUTE FUNCTION public.prune_old_school_chat_messages();
+
+-- Source: 20261113_usage_sizes.sql
+CREATE OR REPLACE FUNCTION public.get_usage_sizes()
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, storage
+AS $$
+    SELECT jsonb_build_object(
+        'database_size_mb',
+        round(pg_catalog.pg_database_size(pg_catalog.current_database())::numeric / 1048576, 2),
+        'storage_size_mb',
+        round(
+            COALESCE(
+                (
+                    SELECT SUM(
+                        CASE
+                            WHEN objects.metadata->>'size' ~ '^[0-9]+([.][0-9]+)?$'
+                            THEN (objects.metadata->>'size')::numeric
+                            ELSE 0
+                        END
+                    )
+                    FROM storage.objects AS objects
+                ),
+                0
+            ) / 1048576,
+            2
+        )
+    );
+$$;
+
+REVOKE ALL ON FUNCTION public.get_usage_sizes() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_usage_sizes() TO service_role;
+
+-- Source: 20261114_vercel_monthly_usage.sql
+CREATE TABLE IF NOT EXISTS public.vercel_monthly_usage (
+    id smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    month text NOT NULL CHECK (month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+    fast_data_transfer_gb numeric(16, 8) NOT NULL DEFAULT 0 CHECK (fast_data_transfer_gb >= 0),
+    fast_origin_transfer_gb numeric(16, 8) NOT NULL DEFAULT 0 CHECK (fast_origin_transfer_gb >= 0),
+    cdn_requests bigint NOT NULL DEFAULT 0 CHECK (cdn_requests >= 0),
+    isr_reads bigint NOT NULL DEFAULT 0 CHECK (isr_reads >= 0),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.vercel_monthly_usage ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.vercel_monthly_usage FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.vercel_monthly_usage TO service_role;
+
+ALTER TABLE public.vercel_monthly_usage
+    ALTER COLUMN fast_data_transfer_gb TYPE numeric(16, 8),
+    ALTER COLUMN fast_origin_transfer_gb TYPE numeric(16, 8);
+
+INSERT INTO public.vercel_monthly_usage (
+    id,
+    month,
+    fast_data_transfer_gb,
+    fast_origin_transfer_gb,
+    cdn_requests,
+    isr_reads,
+    updated_at
+)
+VALUES (
+    1,
+    to_char(now() AT TIME ZONE 'Asia/Ulaanbaatar', 'YYYY-MM'),
+    0.04577,
+    0.00088709,
+    1400,
+    190,
+    now()
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- Source: 20261119_school_public_holidays.sql
+create table if not exists public.school_public_holidays (
+    holiday_date date primary key,
+    name text not null default 'Бүх нийтийн амралт',
+    created_by uuid references auth.users (id) on delete set null,
+    updated_at timestamptz not null default now()
+);
+
+alter table public.school_public_holidays enable row level security;
+
+revoke all on public.school_public_holidays from public, anon, authenticated;
+grant all on public.school_public_holidays to service_role;
+
+-- Source: 20261120_program_plan_approval_assets.sql
+create table if not exists public.program_plan_approval_assets (
+    user_id uuid primary key references auth.users (id) on delete cascade,
+    signature_url text not null,
+    stamp_url text not null,
+    composite_url text,
+    updated_at timestamptz not null default now()
+);
+
+alter table public.program_plan_approval_assets enable row level security;
+
+revoke all on public.program_plan_approval_assets from public, anon, authenticated;
+grant all on public.program_plan_approval_assets to service_role;
+
+insert into public.program_plan_approval_assets (user_id, signature_url, stamp_url)
+select
+    id,
+    raw_app_meta_data -> 'program_plan_approval_assets' ->> 'signature_url',
+    raw_app_meta_data -> 'program_plan_approval_assets' ->> 'stamp_url'
+from auth.users
+where nullif(raw_app_meta_data -> 'program_plan_approval_assets' ->> 'signature_url', '') is not null
+  and nullif(raw_app_meta_data -> 'program_plan_approval_assets' ->> 'stamp_url', '') is not null
+on conflict (user_id) do nothing;
+
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) - 'program_plan_approval_assets'
+where raw_app_meta_data ? 'program_plan_approval_assets';
+
+-- Source: 20261120_teacher_attendance.sql
+create table if not exists public.teacher_attendance (
+    teacher_id uuid not null references auth.users (id) on delete cascade,
+    attendance_date date not null,
+    status text not null,
+    primary key (teacher_id, attendance_date)
+);
+
+alter table public.teacher_attendance enable row level security;
+
+revoke all on public.teacher_attendance from public, anon, authenticated;
+grant all on public.teacher_attendance to service_role;
+
+insert into public.teacher_attendance (teacher_id, attendance_date, status)
+select
+    users.id,
+    nullif(record ->> 'date', '')::date,
+    record ->> 'status'
+from auth.users as users
+cross join lateral jsonb_array_elements(
+    case
+        when jsonb_typeof(users.raw_app_meta_data -> 'teacher_attendance') = 'array'
+            then users.raw_app_meta_data -> 'teacher_attendance'
+        else '[]'::jsonb
+    end
+) as records(record)
+where nullif(record ->> 'date', '') is not null
+  and nullif(record ->> 'status', '') is not null
+on conflict (teacher_id, attendance_date) do nothing;
+
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) - 'teacher_attendance'
+where raw_app_meta_data ? 'teacher_attendance';
+
+-- Source: 20261121_teacher_portal_records.sql
 create table if not exists public.teacher_profiles (
     user_id uuid primary key references auth.users (id) on delete cascade,
     email text not null default '',
@@ -363,3 +644,84 @@ update auth.users
 set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) - 'school_announcements' - 'school_surveys'
 where raw_app_meta_data ? 'school_announcements'
    or raw_app_meta_data ? 'school_surveys';
+
+-- Source: 20261122_school_schedule_and_years.sql
+create table if not exists public.school_academic_years (
+    academic_year text primary key
+        check (academic_year ~ '^[0-9]{4}-[0-9]{4}$'),
+    start_date date not null,
+    end_date date not null,
+    terms jsonb not null default '[]'::jsonb
+        check (jsonb_typeof(terms) = 'array'),
+    created_by uuid references auth.users (id) on delete set null,
+    updated_at timestamptz not null default now(),
+    constraint school_academic_year_dates check (start_date <= end_date)
+);
+
+create table if not exists public.school_teacher_schedules (
+    academic_year text primary key
+        references public.school_academic_years (academic_year) on delete cascade,
+    lessons jsonb not null default '[]'::jsonb
+        check (jsonb_typeof(lessons) = 'array'),
+    uploaded_by uuid references auth.users (id) on delete set null,
+    updated_at timestamptz not null default now()
+);
+
+create table if not exists public.school_substitute_hours (
+    academic_year text not null
+        references public.school_academic_years (academic_year) on delete cascade,
+    work_month date not null,
+    teacher_id uuid not null references auth.users (id) on delete cascade,
+    hours numeric(6,2) not null default 0
+        check (hours >= 0 and hours <= 400),
+    updated_by uuid references auth.users (id) on delete set null,
+    updated_at timestamptz not null default now(),
+    primary key (academic_year, work_month, teacher_id),
+    constraint school_substitute_month_start check (extract(day from work_month) = 1)
+);
+
+create index if not exists school_substitute_hours_month
+    on public.school_substitute_hours (academic_year, work_month);
+
+alter table public.school_academic_years enable row level security;
+alter table public.school_teacher_schedules enable row level security;
+alter table public.school_substitute_hours enable row level security;
+
+revoke all on public.school_academic_years from public, anon, authenticated;
+revoke all on public.school_teacher_schedules from public, anon, authenticated;
+revoke all on public.school_substitute_hours from public, anon, authenticated;
+grant all on public.school_academic_years to service_role;
+grant all on public.school_teacher_schedules to service_role;
+grant all on public.school_substitute_hours to service_role;
+
+-- Source: 20261201_external_login_credentials.sql
+alter table public.teacher_profiles
+    add column if not exists medle_id text,
+    add column if not exists medle_pass text,
+    add column if not exists esis_id text,
+    add column if not exists esis_pass text;
+
+comment on column public.teacher_profiles.medle_id is
+    'Optional Medle login identifier.';
+comment on column public.teacher_profiles.medle_pass is
+    'Fernet-encrypted Medle login password; decrypt only in the authenticated teacher endpoint.';
+comment on column public.teacher_profiles.esis_id is
+    'Optional ESIS login identifier for Ikh Nuudel.';
+comment on column public.teacher_profiles.esis_pass is
+    'Fernet-encrypted ESIS login password; decrypt only in the authenticated teacher endpoint.';
+-- Source: 20261201_external_login_credential_encryption.sql
+alter table public.teacher_profiles
+    add column if not exists shared_login_pass text,
+    add column if not exists moes_id text,
+    add column if not exists moes_pass text;
+
+comment on column public.teacher_profiles.shared_login_pass is
+    'Fernet-encrypted password shared by the Gmail and Mozaik login flows.';
+comment on column public.teacher_profiles.moes_id is
+    'Optional MOES login identifier; visible only to the authenticated teacher.';
+comment on column public.teacher_profiles.moes_pass is
+    'Fernet-encrypted MOES login password; decrypt only in the authenticated teacher endpoint.';
+comment on column public.teacher_profiles.medle_pass is
+    'Fernet-encrypted Medle login password; decrypt only in the authenticated teacher endpoint.';
+comment on column public.teacher_profiles.esis_pass is
+    'Fernet-encrypted ESIS login password; decrypt only in the authenticated teacher endpoint.';

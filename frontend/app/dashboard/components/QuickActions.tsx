@@ -26,6 +26,7 @@ interface Props {
   category: DashboardCategory;
   month: string;
   showReports?: boolean;
+  enableCredentialCopy?: boolean;
   gradeBand?: ReportGradeBand;
   subject?: string;
 }
@@ -43,6 +44,7 @@ export default function QuickActions({
   category,
   month,
   showReports = true,
+  enableCredentialCopy = false,
   gradeBand = 'all',
   subject = '',
 }: Props) {
@@ -125,7 +127,7 @@ export default function QuickActions({
 
       {showReports && <button style={buttonStyle('#dc2626')} onClick={() => void previewPdf()}>📄 PDF Тайлан татах</button>}
       {showReports && errorMessage && <small role="alert" style={{ color: '#b91c1c' }}>{errorMessage}</small>}
-      <ExternalLoginLinks />
+      <ExternalLoginLinks enableCredentialCopy={enableCredentialCopy} />
       <ReportPreviewDialog
         report={preview}
         pdfUrl={pdfUrl}

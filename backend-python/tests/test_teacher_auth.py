@@ -38,6 +38,15 @@ class TeacherAuthTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "production"):
                 mock_data_enabled()
 
+    def test_mock_data_requires_explicit_development_or_test_environment(self):
+        with patch.dict(os.environ, {"USE_MOCK_DATA": "true"}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "development эсвэл test"):
+                mock_data_enabled()
+
+    def test_mock_data_is_enabled_in_explicit_development_environment(self):
+        with patch.dict(os.environ, {"ENVIRONMENT": "development", "USE_MOCK_DATA": "true"}):
+            self.assertTrue(mock_data_enabled())
+
     def test_invalid_jwt_remains_unauthorized(self):
         auth = SimpleNamespace(
             get_user=Mock(side_effect=AuthApiError("Invalid JWT", 401, "invalid_jwt"))

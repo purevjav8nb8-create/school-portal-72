@@ -13,6 +13,8 @@ def mock_data_enabled() -> bool:
     environment = os.getenv("ENVIRONMENT", "").strip().lower()
     if enabled and environment in {"prod", "production"}:
         raise RuntimeError("USE_MOCK_DATA-г production орчинд идэвхжүүлэх боломжгүй.")
+    if enabled and environment not in {"dev", "development", "test", "testing"}:
+        raise RuntimeError("USE_MOCK_DATA-г зөвхөн development эсвэл test орчинд идэвхжүүлнэ.")
     return enabled
 
 

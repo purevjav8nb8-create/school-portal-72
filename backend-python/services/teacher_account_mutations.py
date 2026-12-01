@@ -3,6 +3,7 @@ from fastapi import HTTPException
 from supabase_auth.types import AdminUserAttributes
 from database import supabase
 from schemas.teachers import TeacherCreate, TeacherUpdate, VALID_UNITS
+from services.external_login_credentials import encrypt_teacher_external_passwords
 from services.teacher_portal_storage import save_teacher_profile
 
 def create_teacher_account(teacher: TeacherCreate) -> dict[str, Any]:
@@ -14,6 +15,7 @@ def create_teacher_account(teacher: TeacherCreate) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail=f"Нэгж буруу байна: {teacher.unit}")
     if supabase is None:
         raise HTTPException(status_code=503, detail="Supabase backend тохируулагдаагүй байна.")
+    encrypted_credentials = encrypt_teacher_external_passwords(teacher)
 
     metadata = {
         "first_name": teacher.first_name.strip(),
@@ -46,7 +48,7 @@ def create_teacher_account(teacher: TeacherCreate) -> dict[str, Any]:
         if getattr(error, "code", None) == "email_exists":
             raise HTTPException(status_code=409, detail=f"{email} хаягтай хэрэглэгч аль хэдийн байна.") from error
         raise HTTPException(status_code=409, detail=f"{email} хэрэглэгч үүссэнгүй.") from error
-    save_teacher_profile(created_user)
+    save_teacher_profile(created_user, encrypted_credentials)
     return {
         **metadata,
         "auth_id": created_user.id,

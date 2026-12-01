@@ -28,9 +28,9 @@ def list_teacher_profiles() -> list[dict[str, Any]]:
     return _profiles.list_teacher_profiles()
 
 
-def save_teacher_profile(user) -> None:
+def save_teacher_profile(user, external_credentials: dict[str, str | None] | None = None) -> None:
     _sync_dependencies()
-    return _profiles.save_teacher_profile(user)
+    return _profiles.save_teacher_profile(user, external_credentials)
 
 
 def get_portal_collection(user_id: str, collection: str) -> Any:

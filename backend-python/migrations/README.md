@@ -1,23 +1,45 @@
-# Backend database migrations
+# Supabase database setup
 
-Run each SQL migration in the Supabase project's SQL Editor before deploying the matching backend changes. The chat API accesses these tables through the backend service-role client; do not expose service-role credentials to the frontend.
+The individual SQL migrations have been consolidated into [`school_portal_setup.sql`](./school_portal_setup.sql). It contains all database setup steps in their original dependency order, including data backfills from legacy Auth metadata.
 
-`20261113_usage_sizes.sql` adds the service-role-only RPC used by the data usage panel to read database and Storage sizes.
+## Existing Supabase project
 
-`20261120_teacher_attendance.sql` moves attendance records from Auth `app_metadata` to a service-role-only table and copies existing records.
+Do not run the whole setup file if this project has already had the earlier migrations applied. The legacy data-migration sections can remove old metadata after copying it to the new tables.
 
-`20261119_school_public_holidays.sql` creates the service-role-only annual public-holiday calendar. Authenticated users can view holiday markers; only the primary admin can add or remove dates.
+For the current project, where `teacher_profiles` already has `esis_id`, `esis_pass`, `medle_id`, and `medle_pass`:
 
-`20261120_program_plan_approval_assets.sql` moves each manager's program-plan signature and stamp URLs out of Auth metadata into a service-role-only table. Existing image URLs are copied; each manager must reopen the signature/stamp settings and save once to create the transparent composite PNG before approving a plan.
+1. In Supabase Dashboard, select the same project used by the Render backend's `SUPABASE_URL`.
+2. Open **SQL Editor** → **New query**.
+3. Open `school_portal_setup.sql`, find the section starting with `-- Source: 20261201_external_login_credential_encryption.sql`, and run that section through the end of the file. It adds `shared_login_pass`, `moes_id`, and `moes_pass`, and documents the encrypted password columns.
+4. Verify the seven columns:
 
-`20261121_teacher_portal_records.sql` moves program plans, training, evaluations, activities, awards, professional degrees, teaching classes, survey responses, announcements, surveys, and teacher directory profiles into separate service-role-only PostgreSQL tables. Existing data is backfilled before the large Auth metadata keys are removed.
+   ```sql
+   select column_name, data_type
+   from information_schema.columns
+   where table_schema = 'public'
+     and table_name = 'teacher_profiles'
+     and column_name in ('esis_id', 'esis_pass', 'medle_id', 'medle_pass', 'shared_login_pass', 'moes_id', 'moes_pass')
+   order by column_name;
+   ```
 
-`20261122_school_schedule_and_years.sql` stores editable school-year terms, manager-imported teacher schedules, and monthly substitute-hour totals in service-role-only tables.
+   The result should contain all seven columns. If any of the first four is missing, run both external-credential sections in `school_portal_setup.sql`, starting with `-- Source: 20261201_external_login_credentials.sql`.
 
-Back up the Supabase project first. Pause writes briefly, then run `20261119_school_public_holidays.sql`, `20261120_teacher_attendance.sql`, `20261120_program_plan_approval_assets.sql`, `20261121_teacher_portal_records.sql`, and `20261122_school_schedule_and_years.sql` in the Supabase SQL Editor, in that order. Deploy/restart the matching backend only after all scripts succeed, then verify public holidays, teacher lists, attendance, plans, announcements, surveys, and schedules before resuming normal use.
+## New Supabase project
 
-For new teachers created without an explicitly supplied password, configure the Supabase Auth Site URL and allowed redirect URLs so `invite_user_by_email` links return to the portal. The API no longer returns generated passwords.
+Back up the project first if it contains data. In **SQL Editor** → **New query**, paste and run the entire `school_portal_setup.sql` file once. It creates the tables and service-role-only RPCs and moves supported legacy Auth metadata into the new tables. Run it before deploying the matching backend.
 
-The Render Free service can sleep, so its midnight scheduler is not guaranteed to run on time. The attendance listing still fills any missing record when the service wakes; use an always-on plan or an external scheduled job if exact midnight execution is required.
+## Encryption key and deployment
 
-Portal72 browser-extension credentials stay in the user's browser, encrypted with a vault master password. Do not create Supabase columns or tables for Gmail, Mozaik, Medle, ESIS, or LMS passwords. The extension requires no database migration.
+Before creating or importing teacher external-login passwords, set `EXTERNAL_CREDENTIALS_ENCRYPTION_KEY` as a backend-only secret in Render. Generate a Fernet key locally:
+
+```powershell
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Paste the generated output as the value of `EXTERNAL_CREDENTIALS_ENCRYPTION_KEY` in the Render backend service's **Environment** settings, then save and deploy/restart the backend. This is not the Supabase `SUPABASE_SERVICE_ROLE_KEY`; do not put either key in SQL, Vercel, or source control. Keep the Fernet key stable: losing or changing it without re-encrypting existing credentials makes saved ciphertext unrecoverable.
+
+External passwords previously kept in browser-extension storage or entered directly into the database are not migrated or encrypted automatically; re-enter them through the teacher creation form/import. External passwords are only returned to the authenticated teacher, never in the admin teacher list or its Excel export.
+
+For teacher invitations, configure the Supabase Auth Site URL and allowed redirect URLs to return to the portal. The API does not return generated passwords.
+
+The Render Free service can sleep, so its midnight scheduler is not guaranteed to run on time. Attendance listing fills missing records when the service wakes; use an always-on plan or an external scheduled job if exact midnight execution is required.

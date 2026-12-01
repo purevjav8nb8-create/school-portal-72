@@ -54,9 +54,7 @@ latin_names as (
 update public.teacher_profiles as profiles
 set
     medle_id = latin_names.first_name || '.' || latin_names.last_name,
-    medle_pass = '123456',
-    esis_id = latin_names.first_name || '.' || latin_names.last_name,
-    esis_pass = '123456'
+    esis_id = latin_names.first_name || '.' || latin_names.last_name
 from latin_names
 where profiles.user_id = latin_names.user_id
   and profiles.role = 'teacher'

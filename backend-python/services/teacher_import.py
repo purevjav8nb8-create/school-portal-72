@@ -13,9 +13,16 @@ COLUMN_ALIASES = {
     "last_name": ("last name", "family name", "овог"),
     "email": ("moes", "moes email", "moes address", "moes хаяг"),
     "password": ("pass", "moes pass", "moes password", "moes нууц үг"),
+    "esis_id": ("esis id", "их нүүдэл id"),
+    "esis_pass": ("esis pass", "их нүүдэл pass", "их нүүдэл нууц үг"),
+    "medle_id": ("medle id", "medle office id"),
+    "medle_pass": ("medle pass", "medle office pass", "medle office нууц үг"),
+    "moes_id": ("moes id", "moes user", "moes username", "moes хэрэглэгчийн нэр"),
+    "moes_pass": ("moes pass", "moes password", "moes нууц үг"),
     "unit": ("нэгж",),
     "subject": ("мэргэжил", "заах хичээл"),
 }
+OPTIONAL_COLUMNS = ("password", "esis_id", "esis_pass", "medle_id", "medle_pass", "moes_id", "moes_pass")
 
 
 def _normalize_columns(frame: pd.DataFrame) -> pd.DataFrame:
@@ -56,9 +63,10 @@ def import_teacher_file(file: UploadFile) -> dict[str, list[dict[str, Any]]]:
                 key: "" if pd.isna(row.get(key)) else str(row.get(key)).strip()
                 for key in REQUIRED_COLUMNS
             }
-            password = row.get("password")
-            if password is not None and not pd.isna(password) and str(password).strip():
-                values["password"] = str(password).strip()
+            for key in OPTIONAL_COLUMNS:
+                value = row.get(key)
+                if value is not None and not pd.isna(value) and str(value).strip():
+                    values[key] = str(value).strip()
             created.append(create_teacher_account(TeacherCreate(**values)))
         except Exception as error:
             detail = error.detail if isinstance(error, HTTPException) else "Мөрийн мэдээлэл хүчинтэй биш."

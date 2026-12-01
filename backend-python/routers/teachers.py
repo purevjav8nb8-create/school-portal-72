@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Header
+from fastapi.responses import StreamingResponse
 from routers.teachers_admin import MockLoginRequest, add_manager, bulk_add_teachers, edit_teacher, get_manageable_users, get_teacher_records_for_review, mock_login, remove_teacher, set_activity_review, set_program_plan_review, set_teacher_attendance, update_user_password
 from routers.teachers_admin import router as admin_router
 from routers.teachers_communication import download_survey_xlsx, get_announcements, get_chat_conversations, get_chat_messages, get_chat_users, get_surveys, post_chat_message, publish_announcement, publish_survey, read_chat_messages, submit_survey_answers, submit_survey_response
@@ -9,6 +10,7 @@ from routers.teachers_profile import router as profile_router
 from schemas.teachers import TeacherCreate
 from services.teacher_accounts import create_teacher_account, list_teacher_accounts
 from services.teacher_auth import require_admin
+from services.teacher_directory_export import create_teacher_directory_workbook
 
 __all__ = [
     "MockLoginRequest",
@@ -22,6 +24,7 @@ __all__ = [
     "create_my_training",
     "download_survey_xlsx",
     "edit_teacher",
+    "export_teacher_directory",
     "get_announcements",
     "get_chat_conversations",
     "get_chat_messages",
@@ -59,6 +62,20 @@ def get_teachers(
 ):
     require_admin(authorization)
     return list_teacher_accounts(include_records=include == "records")
+
+
+@router.get("/export/excel")
+def export_teacher_directory(
+    authorization: str | None = Header(default=None),
+):
+    require_admin(authorization)
+    workbook = create_teacher_directory_workbook(list_teacher_accounts())
+    return StreamingResponse(
+        workbook,
+        headers={"Content-Disposition": 'attachment; filename="teacher-directory.xlsx"'},
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+
 
 @router.post("")
 def add_teacher(

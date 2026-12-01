@@ -4,6 +4,7 @@ pandas
 numpy
 openpyxl
 supabase
+cryptography
 python-dotenv
 reportlab
 pydantic

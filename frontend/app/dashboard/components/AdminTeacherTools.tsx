@@ -1,5 +1,6 @@
 'use client';
 
+import { Download } from 'lucide-react';
 import { Teacher } from '../types';
 import AdminTeacherAccountTools from './AdminTeacherAccountTools';
 import AdminTeacherCreationTools from './AdminTeacherCreationTools';
@@ -33,6 +34,15 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
       onImport={tools.importTeachers}
       onNeedUsers={tools.loadUsers}
     />
+    <button
+      type="button"
+      disabled={tools.busy}
+      onClick={() => void tools.downloadTeacherDirectory()}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, width: '100%', padding: '9px 10px', border: 0, borderRadius: 24, background: '#0f766e', color: '#fff', fontSize: 12, fontWeight: 700, cursor: tools.busy ? 'wait' : 'pointer', opacity: tools.busy ? 0.7 : 1 }}
+    >
+      <Download size={15} aria-hidden="true" />
+      {tools.busy ? 'Боловсруулж байна...' : 'Багшийн жагсаалт татах'}
+    </button>
     <AdminTeacherAccountTools
       teachers={teachers}
       busy={tools.busy}

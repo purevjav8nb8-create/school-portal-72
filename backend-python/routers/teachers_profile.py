@@ -1,5 +1,6 @@
 from datetime import date
-from fastapi import APIRouter, Header
+from typing import Literal
+from fastapi import APIRouter, Header, Response
 from schemas.teacher_records import ActivityCreate, AwardCreate, EvaluationCreate, ProfessionalDegreeCreate, ProgramPlanSubmit
 from schemas.teachers import HomeroomClassesUpdate, TrainingCreate
 from services.teacher_auth import require_teacher
@@ -7,6 +8,7 @@ from services.teacher_portal import add_evaluation, add_my_activity, add_my_awar
 from services.teacher_portal_common import teacher_attendance_records
 from services.teacher_portal_profile import get_my_profile_summary, homeroom_evaluations
 from services.teacher_portal_storage import get_portal_collection
+from services.external_login_credentials import get_my_external_login_credentials
 from services.school_schedule import calculate_my_monthly_overtime, get_teacher_schedule_assignments
 
 router = APIRouter()
@@ -26,6 +28,16 @@ def get_my_profile(authorization: str | None = Header(default=None)):
 def get_my_profile_only(authorization: str | None = Header(default=None)):
     user = require_teacher(authorization)
     return get_my_profile_summary(user)
+
+@router.get("/me/external-logins/{provider}")
+def get_my_external_logins(
+    provider: Literal["gmail", "mozaik", "nuudel", "medle", "moes"],
+    response: Response,
+    authorization: str | None = Header(default=None),
+):
+    user = require_teacher(authorization)
+    response.headers["Cache-Control"] = "no-store"
+    return get_my_external_login_credentials(user, provider)
 
 @router.get("/me/attendance")
 def get_my_attendance(

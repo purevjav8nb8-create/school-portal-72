@@ -23,6 +23,12 @@ class TeacherCreate(BaseModel):
     unit: str
     subject: str = Field(min_length=1)
     password: str | None = Field(default=None, min_length=8)
+    esis_id: str | None = None
+    esis_pass: str | None = None
+    medle_id: str | None = None
+    medle_pass: str | None = None
+    moes_id: str | None = None
+    moes_pass: str | None = None
 
     @field_validator("first_name", "last_name", "email", "subject")
     @classmethod
@@ -41,6 +47,17 @@ class TeacherCreate(BaseModel):
         if len(value) < 8:
             raise ValueError("Нууц үг дор хаяж 8 тэмдэгт байна.")
         return value
+
+    @field_validator("esis_id", "medle_id", "moes_id")
+    @classmethod
+    def normalize_external_login_ids(cls, value: str | None) -> str | None:
+        normalized = value.strip() if value else ""
+        return normalized or None
+
+    @field_validator("esis_pass", "medle_pass", "moes_pass")
+    @classmethod
+    def normalize_external_login_passwords(cls, value: str | None) -> str | None:
+        return value if value and value.strip() else None
 
 
 class TeacherUpdate(BaseModel):

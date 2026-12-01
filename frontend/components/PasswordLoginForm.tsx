@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { BookOpen, Download, Eye, EyeOff, LockKeyhole, UserRound } from 'lucide-react';
+import { Eye, EyeOff, LockKeyhole, UserRound } from 'lucide-react';
 import { backendBaseUrl } from '../lib/backendApi';
 import { supabase } from '../lib/supabaseClient';
 
@@ -127,24 +127,6 @@ export default function PasswordLoginForm() {
         <button type="submit" disabled={loading} className="login-submit">
           <span>{loading ? 'Нэвтэрч байна...' : 'Нэвтрэх'}</span>
         </button>
-        <div className="login-downloads" aria-label="Нэвтрэх extension татах">
-          <a
-            href="/portal72-login-helper-v1.2.3.zip"
-            download="Portal72-Login-Helper-1.2.3.zip"
-            className="login-download-link"
-          >
-            <Download size={16} aria-hidden="true" />
-            <span>Extension татах</span>
-          </a>
-          <a
-            href="/portal72-login-helper-installation-guide.txt"
-            download="Portal72-Login-Helper-Суулгах-заавар.txt"
-            className="login-download-link"
-          >
-            <BookOpen size={16} aria-hidden="true" />
-            <span>Суулгах заавар</span>
-          </a>
-        </div>
       </form>
     </>
   );

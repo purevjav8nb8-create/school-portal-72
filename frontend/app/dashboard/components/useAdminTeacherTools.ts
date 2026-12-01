@@ -15,7 +15,7 @@ export default function useAdminTeacherTools(
   const [targetPassword, setTargetPassword] = useState('');
   const [managedUsers, setManagedUsers] = useState<ManagedUser[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [teacher, setTeacher] = useState({ first_name: '', last_name: '', email: '', unit: 'БАЗАН' as Teacher['unit'], subject: '', password: '' });
+  const [teacher, setTeacher] = useState({ first_name: '', last_name: '', email: '', unit: 'БАЗАН' as Teacher['unit'], subject: '', password: '', esis_id: '', esis_pass: '', medle_id: '', medle_pass: '', moes_id: '', moes_pass: '' });
   const [isManager, setIsManager] = useState(false);
 
   useEffect(() => {
@@ -65,7 +65,7 @@ export default function useAdminTeacherTools(
           }),
         }) as { manager: { email: string } };
         setMessage(`${result.manager.email} сургалтын менежерийн эрхтэй боллоо.`);
-        setTeacher({ first_name: '', last_name: '', email: '', unit: 'БАЗАН', subject: '', password: '' });
+        setTeacher({ first_name: '', last_name: '', email: '', unit: 'БАЗАН', subject: '', password: '', esis_id: '', esis_pass: '', medle_id: '', medle_pass: '', moes_id: '', moes_pass: '' });
         setIsManager(false);
         return;
       }
@@ -79,7 +79,7 @@ export default function useAdminTeacherTools(
       setMessage(created.invitation_sent
         ? `${created.email} хаягт нэвтрэх урилга илгээлээ.`
         : `${created.email} хэрэглэгч үүслээ. Нэвтрэхдээ оруулсан нууц үгийг ашиглана.`);
-      setTeacher({ first_name: '', last_name: '', email: '', unit: 'БАЗАН', subject: '', password: '' });
+      setTeacher({ first_name: '', last_name: '', email: '', unit: 'БАЗАН', subject: '', password: '', esis_id: '', esis_pass: '', medle_id: '', medle_pass: '', moes_id: '', moes_pass: '' });
       setIsManager(false);
     }, 'Багш нэмэхэд алдаа гарлаа.');
   };
@@ -125,7 +125,10 @@ export default function useAdminTeacherTools(
   };
 
   const downloadTemplate = () => {
-    const csv = ['first_name,last_name,email,unit,subject,password', 'Болормаа,Бат,bagsh@moes.edu.mn,БАЗАН,Математик,'].join('\n');
+    const csv = [
+      'first_name,last_name,email,unit,subject,password,esis_id,esis_pass,medle_id,medle_pass,moes_id,moes_pass',
+      'Болормаа,Бат,bagsh@moes.edu.mn,БАЗАН,Математик,,,,,,,',
+    ].join('\n');
     const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
@@ -134,9 +137,26 @@ export default function useAdminTeacherTools(
     URL.revokeObjectURL(url);
   };
 
+  const downloadTeacherDirectory = () => run(async () => {
+    const token = await accessToken();
+    const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/export/excel`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(result.detail ?? 'Багшийн жагсаалт татаж чадсангүй.');
+    }
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'bagshiin-jagsaalt.xlsx';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }, 'Багшийн жагсаалт татаж чадсангүй.');
+
   return {
     busy, message, teacher, setTeacher, isManager, setIsManager, selectedTeacherId, setSelectedTeacherId,
     targetPassword, setTargetPassword, managedUsers, confirmDelete, setConfirmDelete,
-    addTeacher, importTeachers, deleteTeacher, resetTeacherPassword, downloadTemplate, loadUsers,
+    addTeacher, importTeachers, deleteTeacher, resetTeacherPassword, downloadTemplate, downloadTeacherDirectory, loadUsers,
   };
 }
