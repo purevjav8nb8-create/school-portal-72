@@ -53,8 +53,6 @@ latin_names as (
 )
 update public.teacher_profiles as profiles
 set
-    moes_id = latin_names.first_name || '.' || latin_names.last_name,
-    moes_pass = '123456',
     medle_id = latin_names.first_name || '.' || latin_names.last_name,
     medle_pass = '123456',
     esis_id = latin_names.first_name || '.' || latin_names.last_name,
