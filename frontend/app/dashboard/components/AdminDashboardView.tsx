@@ -58,11 +58,11 @@ export default function AdminDashboardView({
   };
 
   return (
-    <main className="dashboard-compact" style={{ height: '100vh', overflow: 'hidden', backgroundColor: '#f8fafc', padding: 6 }}>
+    <main className={["dashboard-compact", "xstyle-10a2a63c34"].filter(Boolean).join(' ')} >
       <Header user={user} onLogout={onLogout} />
-      <div className="dashboard-grid" style={{ display: 'grid', gridTemplateColumns: '150px minmax(0, 1fr) 180px', gap: 8, marginTop: 7, height: 'calc(100vh - 100px)', alignItems: 'stretch' }}>
-        <aside style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
+      <div className={["dashboard-grid", "xstyle-aec1dd0bd5"].filter(Boolean).join(' ')} >
+        <aside className="xstyle-4687a50d31">
+          <div className="xstyle-5be309eca7">
             <SideMenu
               activeCategory={activeCategory}
               setActiveCategory={onCategoryChange ?? setActiveCategory}
@@ -75,24 +75,13 @@ export default function AdminDashboardView({
           <button
             type="button"
             onClick={() => (onCategoryChange ?? setActiveCategory)('Data ашиглалт')}
-            style={{
-              flexShrink: 0,
-              marginTop: 8,
-              padding: '9px 10px',
-              border: 'none',
-              borderRadius: 24,
-              background: activeCategory === 'Data ашиглалт' ? '#ea580c' : '#fb923c',
-              color: '#fff',
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
+            className="xstyle-e5c2479092" style={{ "background": (activeCategory === 'Data ашиглалт' ? 'var(--school-accent-active)' : 'var(--school-accent)') }}
           >
             Дата ашиглалт
           </button>
         </aside>
-        <section style={{ minWidth: 0, height: '100%', overflowY: 'auto', overflowX: 'hidden', paddingRight: 4 }}>
-          {teacherLoadError && <p role="alert" style={{ margin: '0 0 6px', color: '#b91c1c' }}>{teacherLoadError}</p>}
+        <section className="xstyle-7d7e9fddbe">
+          {teacherLoadError && <p role="alert" className="xstyle-2bd9f001e3">{teacherLoadError}</p>}
           {activeCategory === 'Ирц' && <UnitTabs
               activeUnit={activeUnit}
               setActiveUnit={setActiveUnit}
@@ -100,7 +89,7 @@ export default function AdminDashboardView({
               activeTeachers={activeTeachers}
               {...unitStats}
             />}
-          <div className="dashboard-content" style={{ padding: 8, background: '#fff', borderRadius: 10, boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}>
+          <div className={["dashboard-content", "xstyle-59bcec0bb7"].filter(Boolean).join(' ')} >
             {activeCategory === 'Ирц' && (
               <AttendanceTable
                 teachers={displayTeachers}

@@ -23,10 +23,10 @@ export default function MetricProgress({ metric }: { metric: UsageMetric }) {
     const formatValue = (value: number) => value.toLocaleString('mn-MN', { maximumFractionDigits: 0 });
 
     return (
-      <div style={{ minWidth: 0, display: 'grid', gap: 5 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-          <strong style={{ color: '#334155', fontSize: 13 }}>{metric.name}</strong>
-          <span style={{ color: '#0f172a', fontSize: 12, fontWeight: 700 }}>
+      <div className="xstyle-2406d3c687">
+        <div className="xstyle-40348ab8c4">
+          <strong className="xstyle-91869e1461">{metric.name}</strong>
+          <span className="xstyle-54fd62789a">
             {formatValue(total)} {metric.unit}
           </span>
         </div>
@@ -35,16 +35,16 @@ export default function MetricProgress({ metric }: { metric: UsageMetric }) {
           aria-label={`${metric.name} өдөр тутмын график`}
           viewBox={`0 0 ${width} ${height}`}
           preserveAspectRatio="none"
-          style={{ width: '100%', height: 72, overflow: 'visible' }}
+          className="xstyle-9bc377d0de"
         >
           <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="#e2e8f0" />
           {coordinates.length > 1
-            ? <polyline points={line} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-            : <circle cx={coordinates[0].x} cy={coordinates[0].y} r="3" fill="#2563eb" />}
+            ? <polyline points={line} fill="none" stroke="var(--school-primary)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+            : <circle cx={coordinates[0].x} cy={coordinates[0].y} r="3" fill="var(--school-primary)" />}
         </svg>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-          <small style={{ color: '#64748b', fontSize: 10 }}>{points[0].date}</small>
-          <small style={{ color: '#64748b', fontSize: 10 }}>{points[points.length - 1].date}</small>
+        <div className="xstyle-cb97f57098">
+          <small className="xstyle-154d1fea69">{points[0].date}</small>
+          <small className="xstyle-154d1fea69">{points[points.length - 1].date}</small>
         </div>
       </div>
     );
@@ -72,10 +72,10 @@ export default function MetricProgress({ metric }: { metric: UsageMetric }) {
       : `${percentage.toFixed(0)}%`;
 
   return (
-    <div style={{ minWidth: 0, display: 'grid', gap: 5 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <strong style={{ color: '#334155', fontSize: 13 }}>{metric.name}</strong>
-        <span style={{ color: '#0f172a', fontSize: 12, fontWeight: 700 }}>
+    <div className="xstyle-2406d3c687">
+      <div className="xstyle-40348ab8c4">
+        <strong className="xstyle-91869e1461">{metric.name}</strong>
+        <span className="xstyle-54fd62789a">
           {formattedPercentage ?? `${formatValue(used)} ${metric.unit}`}
         </span>
       </div>
@@ -88,15 +88,15 @@ export default function MetricProgress({ metric }: { metric: UsageMetric }) {
             aria-valuemax={limit}
             aria-valuenow={Math.min(used, limit)}
             aria-valuetext={`${formatValue(used)} ${metric.unit} ашигласан, ${formatValue(remaining)} ${metric.unit} үлдсэн`}
-            style={{ height: 7, overflow: 'hidden', borderRadius: 999, background: '#e2e8f0' }}
+            className="xstyle-1767288ec5"
           >
-            <div style={{ width: `${Math.min(100, percentage)}%`, height: '100%', borderRadius: 999, background: progressColor, transition: 'width .2s ease' }} />
+            <div className="xstyle-64ae7f8314" style={{ "width": (`${Math.min(100, percentage)}%`), "background": (progressColor) }} />
           </div>
-          <small style={{ color: '#64748b', fontSize: 11 }}>
+          <small className="xstyle-90d3dc3101">
             Ашигласан {formatValue(used)} / {formatValue(limit)} {metric.unit} · Үлдсэн {formatValue(remaining)} {metric.unit}
           </small>
         </>
-        : <small style={{ color: '#64748b', fontSize: 11 }}>Нийт хязгаар API-аас ирээгүй.</small>}
+        : <small className="xstyle-90d3dc3101">Нийт хязгаар API-аас ирээгүй.</small>}
     </div>
   );
 }

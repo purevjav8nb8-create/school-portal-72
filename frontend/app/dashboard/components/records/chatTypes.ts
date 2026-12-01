@@ -28,11 +28,3 @@ export type ChatUser = {
   role: string;
   unit: string;
 };
-
-export const chatFieldStyle = {
-  width: '100%',
-  padding: 10,
-  border: '1px solid #cbd5e1',
-  borderRadius: 8,
-  boxSizing: 'border-box' as const,
-};

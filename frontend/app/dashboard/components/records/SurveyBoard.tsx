@@ -144,43 +144,43 @@ export default function SurveyBoard({
     type="button"
     disabled={deletingSurveyId === survey.id}
     onClick={() => void deleteSurvey(survey)}
-    style={{ padding: '7px 10px', border: 0, borderRadius: 6, background: '#dc2626', color: '#fff', cursor: 'pointer' }}
+    className="xstyle-9bd96d7940"
   >
     {deletingSurveyId === survey.id ? 'Устгаж байна...' : 'Устгах'}
   </button>;
 
   const selectedSurvey = surveys.find((survey) => survey.id === selectedSurveyId);
   return <section>
-    <h2 style={{ marginTop: 0 }}>Судалгаа</h2>
+    <h2 className="xstyle-0a3bd04ed3">Судалгаа</h2>
     <SurveyComposer
       title={title} description={description} questions={questions} targetUnits={targetUnits}
       startsAt={startsAt} endsAt={endsAt} setTitle={setTitle} setDescription={setDescription}
       setQuestions={setQuestions} setTargetUnits={setTargetUnits} setStartsAt={setStartsAt}
       setEndsAt={setEndsAt} onSubmit={create}
     />
-    {message && <p role="alert" style={{ color: '#b91c1c' }}>{message}</p>}
-    {surveys.length === 0 ? <p>Одоогоор судалгаа алга.</p> : <div style={{ display: 'grid', gap: 10 }}>{surveys.map((survey) => {
+    {message && <p role="alert" className="xstyle-e1799de988">{message}</p>}
+    {surveys.length === 0 ? <p>Одоогоор судалгаа алга.</p> : <div className="xstyle-e6f2bea738">{surveys.map((survey) => {
       const notificationIds = [survey.id, ...(survey.response_ids ?? []).map((userId) => `${survey.id}:${userId}`)];
       const isUnread = notificationIds.some((id) => unreadNotificationKeys.has(`Судалгаа:${id}`));
       const markSurveyViewed = () => notificationIds.forEach((id) => onSurveyViewed?.(id));
       return survey.can_view_results ? (
-      <article key={survey.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: 12, border: '1px solid #dbe3ee', borderRadius: 8, background: '#fff', fontWeight: isUnread ? 600 : 400 }}>
-        <div style={{ flex: 1 }}>
-          <button type="button" onClick={() => { markSurveyViewed(); setSelectedSurveyId(survey.id); }} style={{ padding: 0, border: 0, background: 'transparent', color: '#0f172a', textAlign: 'left', fontWeight: isUnread ? 700 : 400, cursor: 'pointer' }}>
+      <article key={survey.id} className="xstyle-c981b4ebd1" style={{ "fontWeight": (isUnread ? 600 : 400) }}>
+        <div className="xstyle-64410c2ce8">
+          <button type="button" onClick={() => { markSurveyViewed(); setSelectedSurveyId(survey.id); }} className="xstyle-dabe0c468f" style={{ "fontWeight": (isUnread ? 700 : 400) }}>
             {survey.title}
           </button>
-          {survey.description && <p style={{ margin: '5px 0', color: '#475569' }}>{survey.description}</p>}
-          {survey.author && <span style={{ color: '#64748b', fontSize: 12 }}>Оруулсан: {formatTeacherName(survey.author)}</span>}
-          <button type="button" onClick={() => { markSurveyViewed(); setSelectedSurveyId(survey.id); }} style={{ display: 'block', marginTop: 6, padding: 0, border: 0, background: 'transparent', color: '#2563eb', fontSize: 13, cursor: 'pointer' }}>{survey.response_ids?.length ?? 0} хариулт · Хариултыг харах →</button>
+          {survey.description && <p className="xstyle-7717698516">{survey.description}</p>}
+          {survey.author && <span className="xstyle-726a333d6b">Оруулсан: {formatTeacherName(survey.author)}</span>}
+          <button type="button" onClick={() => { markSurveyViewed(); setSelectedSurveyId(survey.id); }} className="xstyle-171da35cfd">{survey.response_ids?.length ?? 0} хариулт · Хариултыг харах →</button>
         </div>
         {deleteButton(survey)}
       </article>
-    ) : <article key={survey.id} style={{ padding: 12, border: '1px solid #e2e8f0', borderRadius: 8 }}>
-      <b style={{ fontWeight: isUnread ? 700 : 400 }}>{survey.title}</b><p style={{ margin: '5px 0' }}>{survey.description}</p>
-      {survey.starts_at && survey.ends_at && <p style={{ margin: '5px 0', color: '#64748b', fontSize: 12 }}>Судалгаа авах хугацаа: {new Date(survey.starts_at).toLocaleString('mn-MN')} – {new Date(survey.ends_at).toLocaleString('mn-MN')}</p>}
-      {survey.author && <p style={{ margin: '5px 0', color: '#475569', fontSize: 12 }}>Оруулсан: {formatTeacherName(survey.author)}</p>}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 8 }}>
-        <button type="button" onClick={() => { markSurveyViewed(); setSelectedSurveyId(survey.id); }} style={{ padding: '8px 12px', border: 0, borderRadius: 6, background: '#2563eb', color: '#fff', cursor: 'pointer' }}>
+    ) : <article key={survey.id} className="xstyle-e63da66734">
+      <b style={{ "fontWeight": (isUnread ? 700 : 400) }}>{survey.title}</b><p className="xstyle-f52b53b6b3">{survey.description}</p>
+      {survey.starts_at && survey.ends_at && <p className="xstyle-0ec482b1e9">Судалгаа авах хугацаа: {new Date(survey.starts_at).toLocaleString('mn-MN')} – {new Date(survey.ends_at).toLocaleString('mn-MN')}</p>}
+      {survey.author && <p className="xstyle-692cf353e6">Оруулсан: {formatTeacherName(survey.author)}</p>}
+      <div className="xstyle-39474f3fe2">
+        <button type="button" onClick={() => { markSurveyViewed(); setSelectedSurveyId(survey.id); }} className="xstyle-aee8b2f8ec">
           {survey.responses && Object.keys(survey.responses).length >= (survey.questions?.length ?? 1) ? 'Бөглөсөн хариуг харах' : !survey.accepts_responses ? 'Судалгааны хугацаа дууссан' : Object.keys(survey.responses ?? {}).length > 0 ? 'Үргэлжлүүлэн бөглөх' : 'Судалгаа бөглөх'}
         </button>
         {deleteButton(survey)}

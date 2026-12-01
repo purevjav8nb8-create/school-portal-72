@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { createDefaultYear } from './academicScheduleUtils';
-import { errorText } from './academicScheduleStyles';
+import { errorText } from './academicScheduleMessages';
 import {
   AcademicTerm,
   AcademicYear,

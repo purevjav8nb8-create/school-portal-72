@@ -2,7 +2,7 @@
 
 import { ChangeEvent, useEffect, useState } from 'react';
 import { schoolMonth } from '../../../lib/schoolDate';
-import { errorText } from './academicScheduleStyles';
+import { errorText } from './academicScheduleMessages';
 import {
   OvertimeReport,
   ScheduleStatus,

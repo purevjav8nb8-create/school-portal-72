@@ -1,4 +1,4 @@
-import styles from './AttendanceSummaryBar.module.css';
+import styles from '../../styles/AttendanceSummaryBar.module.css';
 import PublicHolidayManager from './PublicHolidayManager';
 
 interface Props {
@@ -32,13 +32,13 @@ export default function AttendanceSummaryBar({
           </select>
         </label>
       </div>
-      {canManagePublicHolidays && <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      {canManagePublicHolidays && <div className="xstyle-0e15c73ff8">
         <PublicHolidayManager initialYear={Number(selectedMonth.slice(0, 4))} />
       </div>}
       <div className={styles.summary}>
         <div className={styles.rate}>
           <span>Ирцийн хувь <b>{attendanceRate}%</b></span>
-          <div className={styles.progress}><span style={{ width: `${attendanceRate}%` }} /></div>
+          <div className={styles.progress}><span style={{ "width": (`${attendanceRate}%`) }} /></div>
         </div>
         <div className={styles.counts}>
           <span className={styles.present}>Ирсэн <b>{counts.present}</b></span>

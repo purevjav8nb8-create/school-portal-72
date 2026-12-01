@@ -55,34 +55,31 @@ export default function TeachingSchedulePanel({
   const shiftCount = lessons.some((lesson) => (lesson.lesson_number ?? 0) > periodsPerShift) ? 2 : 1;
 
   return (
-    <section style={{ display: 'grid', gap: 12 }}>
+    <section className="xstyle-564c62e75b">
       <header>
-        <h2 style={{ margin: 0 }}>Идэвхтэй хичээлийн хуваарь</h2>
-        <p style={{ margin: '6px 0 0', color: '#64748b' }}>
+        <h2 className="xstyle-7c9528ae61">Идэвхтэй хичээлийн хуваарь</h2>
+        <p className="xstyle-6498331997">
           {today} · {weekType === 'odd' ? 'Сондгой' : 'Тэгш'} долоо хоног
         </p>
       </header>
       {!lessons.length ? (
-        <p role="status" style={{ margin: 0, color: '#64748b' }}>
+        <p role="status" className="xstyle-685973d382">
           Энэ долоо хоногт хүчинтэй хуваарь олдсонгүй. Хуваарь оруулсан эсэх болон улирлын хугацааг шалгана уу.
         </p>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640, tableLayout: 'fixed' }}>
+        <div className="xstyle-b6e2194ac5">
+          <table className="xstyle-3ed7388d4b">
             <thead>
               <tr>
-                <th style={{ ...cellStyle, width: 70 }}>Ээлж</th>
-                <th style={{ ...cellStyle, width: 54 }}>Цаг</th>
+                <th className="xstyle-d9d84ffc03">Ээлж</th>
+                <th className="xstyle-3fd381c2c1">Цаг</th>
                 {weekdays.map((day, index) => (
                   <th
                     key={day}
-                    style={{
-                      ...cellStyle,
-                      background: weekday === index + 1 ? '#dbeafe' : '#f8fafc',
-                    }}
+                    className="xstyle-e56f61f140" style={{ "background": (weekday === index + 1 ? 'var(--school-primary-light)' : '#f8fafc') }}
                   >
                     {day}
-                    {weekday === index + 1 && <div style={{ fontSize: 11, fontWeight: 400 }}>Өнөөдөр</div>}
+                    {weekday === index + 1 && <div className="xstyle-81282c90d4">Өнөөдөр</div>}
                   </th>
                 ))}
               </tr>
@@ -98,28 +95,23 @@ export default function TeachingSchedulePanel({
                         <th
                           scope="rowgroup"
                           rowSpan={periodsPerShift}
-                          style={{ ...cellStyle, textAlign: 'center', background: '#f8fafc' }}
+                          className="xstyle-092980e7b2"
                         >
                           {shiftIndex === 0 ? 'I' : 'II'}
                         </th>
                       )}
-                      <th scope="row" style={{ ...cellStyle, textAlign: 'center', background: '#f8fafc' }}>{period}</th>
+                      <th scope="row" className="xstyle-092980e7b2">{period}</th>
                       {weekdays.map((day, dayIndex) => {
                         const slotLessons = lessonsBySlot.get(`${dayIndex + 1}-${lessonNumber}`) ?? [];
                         return (
                           <td
                             key={day}
-                            style={{
-                              ...cellStyle,
-                              whiteSpace: 'normal',
-                              verticalAlign: 'middle',
-                              background: dayIndex + 1 === weekday ? '#eff6ff' : '#fff',
-                            }}
+                            className="xstyle-be6b009cac" style={{ "background": (dayIndex + 1 === weekday ? 'var(--school-primary-tint)' : '#fff') }}
                           >
                             {slotLessons.map((lesson) => (
                               <div key={`${lesson.grade}-${lesson.section}-${lesson.subject}`}>
                                 <strong>{`${lesson.grade}${lesson.section.toLocaleLowerCase()}`}</strong>
-                                <div style={{ color: '#64748b', fontSize: 11 }}>{lesson.subject}</div>
+                                <div className="xstyle-90d3dc3101">{lesson.subject}</div>
                               </div>
                             ))}
                           </td>
@@ -136,11 +128,3 @@ export default function TeachingSchedulePanel({
     </section>
   );
 }
-
-const cellStyle = {
-  padding: '6px 8px',
-  textAlign: 'left' as const,
-  fontSize: 13,
-  whiteSpace: 'nowrap' as const,
-  border: '1px solid #cbd5e1',
-};

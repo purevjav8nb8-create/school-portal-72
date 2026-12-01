@@ -25,43 +25,25 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
     delete: 'Багш устгах',
     reset: 'Нууц үг солих',
   }[panel];
-  const actionStyle = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifySelf: 'start' as const,
-    gap: 8,
-    width: 'fit-content',
-    maxWidth: '100%',
-    minHeight: 36,
-    padding: '8px 12px',
-    border: 'none',
-    borderRadius: 10,
-    background: '#f1f5f9',
-    color: '#1e293b',
-    fontSize: 12,
-    fontWeight: 700,
-    textAlign: 'left' as const,
-    cursor: 'pointer',
-    whiteSpace: 'normal' as const,
-  };
-  const backButton = <button type="button" onClick={() => setPanel('menu')} style={{ ...actionStyle, border: '1px solid #cbd5e1', background: '#f8fafc', color: '#475569' }}>Буцах</button>;
 
-  return <section style={{ display: 'grid', gap: 8, marginTop: 16 }}>
+  const backButton = <button type="button" onClick={() => setPanel('menu')} className="xstyle-3c0b22cf84">Буцах</button>;
+
+  return <section className="xstyle-57804d6211">
     <FloatingComposer
       title={panelTitle}
       label="Багшийн үйлдлүүд"
       onOpen={() => setPanel('menu')}
-      trigger={<button type="button" style={{ ...actionStyle, justifyContent: 'center', borderRadius: 24, background: '#fb923c', color: '#fff' }} disabled={tools.busy}>Багш</button>}
+      trigger={<button type="button" className="xstyle-07d1641724" disabled={tools.busy}>Багш</button>}
     >
       {(close) => <>
-        {panel === 'menu' ? <div style={{ display: 'grid', gap: 8 }}>
-          <button type="button" disabled={tools.busy} onClick={() => setPanel('add')} style={actionStyle}><UserPlus size={16} aria-hidden="true" /> Багш нэмэх</button>
-          <button type="button" disabled={tools.busy} onClick={() => { close(); fileInput.current?.click(); }} style={actionStyle}><FileUp size={16} aria-hidden="true" /> Файлаар оруулах</button>
-          <button type="button" disabled={tools.busy} onClick={() => setPanel('delete')} style={actionStyle}><Trash2 size={16} aria-hidden="true" /> Багш устгах</button>
-          <button type="button" disabled={tools.busy} onClick={() => { tools.downloadTemplate(); close(); }} style={actionStyle}><FileSpreadsheet size={16} aria-hidden="true" /> Загвар татах</button>
-          <button type="button" disabled={tools.busy} onClick={() => { close(); void tools.downloadTeacherDirectory(); }} style={actionStyle}><Download size={16} aria-hidden="true" /> Багшийн жагсаалт татах</button>
-          {canManagePasswords && <button type="button" disabled={tools.busy} onClick={() => { tools.loadUsers(); setPanel('reset'); }} style={actionStyle}><KeyRound size={16} aria-hidden="true" /> Нууц үг солих</button>}
-          <small style={{ color: '#64748b' }}>Загвар файлд Gmail/Mozaik, Их Нүүдэл, Medle Office, MOES-ийн нэвтрэх мэдээллийн баганууд орсон.</small>
+        {panel === 'menu' ? <div className="xstyle-527b1a1e27">
+          <button type="button" disabled={tools.busy} onClick={() => setPanel('add')} className="xstyle-15d0092c01"><UserPlus size={16} aria-hidden="true" /> Багш нэмэх</button>
+          <button type="button" disabled={tools.busy} onClick={() => { close(); fileInput.current?.click(); }} className="xstyle-15d0092c01"><FileUp size={16} aria-hidden="true" /> Файлаар оруулах</button>
+          <button type="button" disabled={tools.busy} onClick={() => setPanel('delete')} className="xstyle-15d0092c01"><Trash2 size={16} aria-hidden="true" /> Багш устгах</button>
+          <button type="button" disabled={tools.busy} onClick={() => { tools.downloadTemplate(); close(); }} className="xstyle-15d0092c01"><FileSpreadsheet size={16} aria-hidden="true" /> Загвар татах</button>
+          <button type="button" disabled={tools.busy} onClick={() => { close(); void tools.downloadTeacherDirectory(); }} className="xstyle-15d0092c01"><Download size={16} aria-hidden="true" /> Багшийн жагсаалт татах</button>
+          {canManagePasswords && <button type="button" disabled={tools.busy} onClick={() => { tools.loadUsers(); setPanel('reset'); }} className="xstyle-15d0092c01"><KeyRound size={16} aria-hidden="true" /> Нууц үг солих</button>}
+          <small className="xstyle-9115531ad0">Загвар файлд Gmail/Mozaik, Их Нүүдэл, Medle Office, MOES-ийн нэвтрэх мэдээллийн баганууд орсон.</small>
         </div> : panel === 'delete' ? <>
           {backButton}
           <AdminTeacherAccountTools
@@ -93,7 +75,7 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
             onClose={close}
           />
         </>}
-        {panel !== 'menu' && tools.message && <pre role="status" style={{ maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 11 }}>{tools.message}</pre>}
+        {panel !== 'menu' && tools.message && <pre role="status" className="xstyle-dc6e60726a">{tools.message}</pre>}
       </>}
     </FloatingComposer>
     <input ref={fileInput} type="file" accept=".xlsx,.csv" aria-label="Багшийн Excel эсвэл CSV файл" hidden onChange={(event: ChangeEvent<HTMLInputElement>) => {
@@ -101,6 +83,6 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
       event.currentTarget.value = '';
       if (file) void tools.importTeachers(file);
     }} />
-    {tools.message && <pre role="status" style={{ maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 11 }}>{tools.message}</pre>}
+    {tools.message && <pre role="status" className="xstyle-dc6e60726a">{tools.message}</pre>}
   </section>;
 }

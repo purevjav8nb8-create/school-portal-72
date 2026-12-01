@@ -120,20 +120,20 @@ export default function EvaluationSummary({
   });
 
   return (
-    <section style={{ padding: 10, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8 }}>
-      <h3 style={{ margin: '0 0 8px', fontSize: 16 }}>Хичээлийн нэгтгэл</h3>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+    <section className="xstyle-d0160949b5">
+      <h3 className="xstyle-7dfb540af2">Хичээлийн нэгтгэл</h3>
+      <div className="xstyle-fbe0b4a689">
         {gradeBands.map((item) => (
-          <button key={item.id} type="button" onClick={() => { setSelectedBand(item.id); setSelectedSubject(''); }} style={tabButton(selectedBand === item.id)}>
+          <button key={item.id} type="button" onClick={() => { setSelectedBand(item.id); setSelectedSubject(''); }} className="xstyle-7c6260b991" style={{ "border": (`1px solid ${selectedBand === item.id ? 'var(--school-primary)' : '#cbd5e1'}`), "background": (selectedBand === item.id ? 'var(--school-primary)' : '#fff'), "color": (selectedBand === item.id ? '#fff' : '#334155') }}>
             {item.label}
           </button>
         ))}
       </div>
-      {!subjects.length ? <p style={{ margin: 0 }}>Энэ түвшинд үнэлгээ оруулаагүй байна.</p> : <>
-        <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 8 }}>
-          <button type="button" onClick={() => setSelectedSubject('')} style={subjectTabButton(!activeSubject)}>Бүх хичээл</button>
+      {!subjects.length ? <p className="xstyle-7c9528ae61">Энэ түвшинд үнэлгээ оруулаагүй байна.</p> : <>
+        <div className="xstyle-7dde2a689f">
+          <button type="button" onClick={() => setSelectedSubject('')} className="xstyle-aa61d65cb2" style={{ "border": (`1px solid ${!activeSubject ? 'var(--school-teal)' : '#cbd5e1'}`), "background": (!activeSubject ? '#ccfbf1' : '#fff') }}>Бүх хичээл</button>
           {subjects.map((subject) => (
-            <button key={subject} type="button" onClick={() => setSelectedSubject(subject)} style={subjectTabButton(activeSubject === subject)}>
+            <button key={subject} type="button" onClick={() => setSelectedSubject(subject)} className="xstyle-aa61d65cb2" style={{ "border": (`1px solid ${activeSubject === subject ? 'var(--school-teal)' : '#cbd5e1'}`), "background": (activeSubject === subject ? '#ccfbf1' : '#fff') }}>
               {subject}
             </button>
           ))}
@@ -149,24 +149,3 @@ export default function EvaluationSummary({
     </section>
   );
 }
-
-const tabButton = (active: boolean) => ({
-  padding: '5px 10px',
-  border: `1px solid ${active ? '#2563eb' : '#cbd5e1'}`,
-  borderRadius: 6,
-  background: active ? '#2563eb' : '#fff',
-  color: active ? '#fff' : '#334155',
-  fontSize: 12,
-  fontWeight: 700,
-  cursor: 'pointer',
-});
-
-const subjectTabButton = (active: boolean) => ({
-  padding: '4px 9px',
-  border: `1px solid ${active ? '#0f766e' : '#cbd5e1'}`,
-  borderRadius: 5,
-  background: active ? '#ccfbf1' : '#fff',
-  color: '#134e4a',
-  fontSize: 12,
-  cursor: 'pointer',
-});

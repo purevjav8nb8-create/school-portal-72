@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { UserProfile } from '../types';
 import ChangePasswordDialog from './ChangePasswordDialog';
 import { formatTeacherName } from '../utils/teacherName';
+import { SCHOOL_BRAND } from '../../school-brand';
 
 interface Props {
   user: UserProfile | null;
@@ -17,90 +18,50 @@ export default function Header({
   const [passwordDialog, setPasswordDialog] = useState(false);
   return (
     <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: '110px 1fr auto',
-        alignItems: 'center',
-        marginBottom: '10px',
-        background: 'linear-gradient(90deg, #dbeafe 0%, #eff6ff 48%, #ffffff 100%)',
-        borderRadius: '16px',
-        padding: '0 4px',
-        boxShadow:
-          '0 2px 10px rgba(37,99,235,0.14)',
-        border: '1px solid #bfdbfe',
-      }}
+      className="xstyle-a8223990a3"
     >
       <div>
         <img
-          src="/logo.png"
-          alt="Logo"
-          style={{
-            width: '56px',
-            height: '56px',
-            objectFit: 'contain',
-          }}
+          src={SCHOOL_BRAND.logoPath}
+          alt={SCHOOL_BRAND.name}
+          className="xstyle-3cd6ece369"
         />
       </div>
 
       <div
-        style={{
-          textAlign: 'center',
-        }}
+        className="xstyle-be5d92b1fc"
       >
         <h1
-          style={{
-            margin: 0,
-            fontSize: '20px',
-            fontWeight: 800,
-            color: '#174a8b',
-            lineHeight: 1.1,
-          }}
+          className="xstyle-a19b54c320"
         >
           {user?.role === 'admin' ? 'Админ хяналт самбар' : user?.role === 'manager' ? 'Менежер хяналт самбар' : 'Багшийн самбар'}
         </h1>
 
         <div
-          style={{
-            marginTop: '2px',
-            fontSize: '11px',
-            color: '#64748b',
-            fontWeight: 500,
-          }}
+          className="xstyle-f2d7d47752"
         >
-          72-р сургуулийн нэгдсэн систем
+          {SCHOOL_BRAND.nameGenitive} нэгдсэн систем
         </div>
       </div>
 
       <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '16px',
-        }}
+        className="xstyle-b82ee0e68d"
       >
         {user?.role === 'admin' && (
-          <button type="button" onClick={() => setPasswordDialog(true)} style={{ border: '1px solid #bfdbfe', borderRadius: 8, padding: '6px 8px', background: '#fff', color: '#1d4ed8', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
+          <button type="button" onClick={() => setPasswordDialog(true)} className="xstyle-9703772ec3">
             Нууц үг солих
           </button>
         )}
         {user && (
-          <div style={{ textAlign: 'right' }}>
+          <div className="xstyle-f17fe45127">
             <span
-              style={{
-                fontSize: '13px',
-                fontWeight: 'bold',
-                display: 'block',
-                color: '#1e293b',
-              }}
+              className="xstyle-5daf6db4c3"
             >
               👤 {formatTeacherName(`${user.last_name} ${user.first_name}`)}
             </span>
 
             <small
-              style={{
-                color: '#64748b',
-                fontSize: '11px',
-              }}
+              className="xstyle-90d3dc3101"
             >
               {user.role === 'admin' || user.role === 'manager'
                 ? (user.role === 'manager' ? '📋 Сургалтын менежер' : '🔑 Системийн Админ')
@@ -111,15 +72,7 @@ export default function Header({
 
         <button
           onClick={onLogout}
-          style={{
-            backgroundColor: '#ef4444',
-            color: 'white',
-            border: 'none',
-            padding: '2px 4px',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            fontWeight: 'bold',
-          }}
+          className="xstyle-dcdfcd9ad1"
         >
           Гарах
         </button>

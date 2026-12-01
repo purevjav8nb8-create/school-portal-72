@@ -21,8 +21,8 @@ interface Props {
 
 export default function ActivityPanel({ unit, subjects, activities, author, onSubmit }: Props) {
   return (
-    <section style={{ display: 'grid', gap: 18 }}>
-      <h2 style={{ margin: 0 }}>Оролцоо</h2>
+    <section className="xstyle-af3283afff">
+      <h2 className="xstyle-7c9528ae61">Оролцоо</h2>
       <FloatingComposer title="Оролцоо нэмэх" label="Оролцоо нэмэх">
         {(close) => <ActivityForm unit={unit} subjects={subjects} onSubmit={async (activity) => { await onSubmit(activity); close(); }} />}
       </FloatingComposer>

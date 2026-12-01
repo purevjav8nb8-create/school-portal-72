@@ -5,7 +5,7 @@ import { backendBaseUrl, fetchWithAuth } from '../../../lib/backendApi';
 import { supabase } from '../../../lib/supabaseClient';
 import { Teacher } from '../types';
 import TeacherDetailBody, { TeacherEditForm } from './TeacherDetailBody';
-import styles from './TeacherDetailModal.module.css';
+import styles from '../../styles/TeacherDetailModal.module.css';
 import {
   getOvertimeReport,
   listAcademicYears,

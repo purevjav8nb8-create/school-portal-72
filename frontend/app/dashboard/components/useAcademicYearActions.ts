@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { createDefaultYear, gradeScopeText, parseGradeScope } from './academicScheduleUtils';
-import { errorText } from './academicScheduleStyles';
+import { errorText } from './academicScheduleMessages';
 import { deleteAcademicYear, saveAcademicYear } from './schoolScheduleApi';
 import type { AcademicYearData } from './useAcademicYearData';
 

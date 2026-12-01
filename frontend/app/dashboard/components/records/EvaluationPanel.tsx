@@ -22,7 +22,7 @@ interface Props {
   sharedEvaluations?: (EvaluationRecord & { evaluator?: string; evaluator_id?: string; evaluator_email?: string })[];
 }
 
-const inputStyle = { width: '100%', padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, boxSizing: 'border-box' as const };
+
 
 export default function EvaluationPanel({ unit, subjects, teachingSchedule, evaluations, onSubmit, onDelete, sharedEvaluations = [] }: Props) {
   const [grade, setGrade] = useState(0);
@@ -136,16 +136,16 @@ export default function EvaluationPanel({ unit, subjects, teachingSchedule, eval
   };
 
   return (
-    <section style={{ display: 'grid', gap: 18 }}>
+    <section className="xstyle-af3283afff">
       <header>
-        <h2 style={{ margin: 0 }}>Үнэлгээ</h2>
-        <p style={{ margin: '6px 0 0', color: '#64748b' }}>Түвшин бүрийн үнэлэгдсэн хүүхдийн тоо, ангийн дундажийг оруулна.</p>
+        <h2 className="xstyle-7c9528ae61">Үнэлгээ</h2>
+        <p className="xstyle-6498331997">Түвшин бүрийн үнэлэгдсэн хүүхдийн тоо, ангийн дундажийг оруулна.</p>
       </header>
       <SharedEvaluationList evaluations={sharedEvaluations} />
       <FloatingComposer title="Үнэлгээ оруулах" label="Үнэлгээ оруулах">
-        {(close) => <form onSubmit={async (event) => { if (await submit(event)) close(); }} style={{ display: 'grid', gap: 12, padding: 16, border: '1px solid #e2e8f0', borderRadius: 8 }}>
-        {!teachingSchedule.length && <p role="status" style={{ color: '#b45309', margin: 0 }}>Таны хуваарьт хичээл бүртгэгдээгүй байна. Үнэлгээ оруулахын өмнө хуваарийг шинэчлүүлнэ үү.</p>}
-        {teachingSchedule.length > 0 && !availableClasses.length && <p role="status" style={{ color: '#b45309', margin: 0 }}>Сонгосон огноонд таны хуваарьт хичээл алга.</p>}
+        {(close) => <form onSubmit={async (event) => { if (await submit(event)) close(); }} className="xstyle-3be3d706a0">
+        {!teachingSchedule.length && <p role="status" className="xstyle-ea4c42e477">Таны хуваарьт хичээл бүртгэгдээгүй байна. Үнэлгээ оруулахын өмнө хуваарийг шинэчлүүлнэ үү.</p>}
+        {teachingSchedule.length > 0 && !availableClasses.length && <p role="status" className="xstyle-ea4c42e477">Сонгосон огноонд таны хуваарьт хичээл алга.</p>}
         <ClassFields
           unit={unit}
           subjects={subjects}
@@ -158,23 +158,23 @@ export default function EvaluationPanel({ unit, subjects, teachingSchedule, eval
           onSubjectChange={setSubject}
           evaluationSubjects
         />
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
+        <div className="xstyle-47252d9917">
           {EVALUATION_LEVELS.map((item) => (
-            <label key={item} style={{ display: 'grid', gap: 5 }}>{item}
-              <input type="number" min="0" step="1" value={levelCounts[item]} onChange={(event) => setLevelCounts((current) => ({ ...current, [item]: event.target.value }))} style={inputStyle} />
+            <label key={item} className="xstyle-ffc05da478">{item}
+              <input type="number" min="0" step="1" value={levelCounts[item]} onChange={(event) => setLevelCounts((current) => ({ ...current, [item]: event.target.value }))} className="xstyle-ba87868d46" />
             </label>
           ))}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-          <label style={{ display: 'grid', gap: 5 }}>Дундаж үнэлгээ (0–100)
-            <input required type="number" min="0" max="100" step="0.1" value={averageScore} onChange={(event) => setAverageScore(event.target.value)} style={inputStyle} />
+        <div className="xstyle-ac98c2521f">
+          <label className="xstyle-ffc05da478">Дундаж үнэлгээ (0–100)
+            <input required type="number" min="0" max="100" step="0.1" value={averageScore} onChange={(event) => setAverageScore(event.target.value)} className="xstyle-ba87868d46" />
           </label>
         </div>
-        <label style={{ display: 'grid', gap: 5 }}>Үнэлсэн огноо
-          <input required type="date" value={evaluationDate} onChange={(event) => setEvaluationDate(event.target.value)} style={inputStyle} />
+        <label className="xstyle-ffc05da478">Үнэлсэн огноо
+          <input required type="date" value={evaluationDate} onChange={(event) => setEvaluationDate(event.target.value)} className="xstyle-ba87868d46" />
         </label>
-        {errorMessage && <p role="alert" style={{ color: '#b91c1c', margin: 0 }}>{errorMessage}</p>}
-        <button type="submit" disabled={busy} style={{ padding: '8px 12px', border: 0, borderRadius: 6, background: busy ? '#cbd5e1' : '#0f766e', color: '#fff', fontWeight: 700 }}>
+        {errorMessage && <p role="alert" className="xstyle-acd3307027">{errorMessage}</p>}
+        <button type="submit" disabled={busy} className="xstyle-bb7f257811" style={{ "background": (busy ? '#cbd5e1' : 'var(--school-teal)') }}>
           {busy ? 'Хадгалж байна...' : 'Үнэлгээ хадгалах'}
         </button>
         </form>}

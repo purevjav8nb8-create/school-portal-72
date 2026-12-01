@@ -8,19 +8,7 @@ type Provider = 'gmail' | 'medle' | 'moes' | 'mozaik' | 'nuudel';
 type LoginCredential = { username: string; password: string };
 type LoginLink = { key: Provider; label: string; url?: string; color: string };
 
-function buttonStyle(color: string) {
-  return {
-    backgroundColor: color,
-    color: 'white',
-    border: 'none',
-    padding: '9px 10px',
-    borderRadius: '10px',
-    fontWeight: 'bold' as const,
-    cursor: 'pointer',
-    fontSize: '12px',
-    width: '100%',
-  };
-}
+
 
 export default function ExternalLoginLinks({ enableCredentialCopy = false }: { enableCredentialCopy?: boolean }) {
   const [selectedProvider, setSelectedProvider] = useState<Provider>();
@@ -71,11 +59,11 @@ export default function ExternalLoginLinks({ enableCredentialCopy = false }: { e
   const selectedCredentials = credentials;
 
   return (
-    <div style={{ display: 'grid', gap: 8 }}>
+    <div className="xstyle-527b1a1e27">
       {links.filter((link) => enableCredentialCopy || link.url).map((link) => (
         <button
           key={link.key}
-          style={buttonStyle(link.color)}
+          className="xstyle-e8ec85ebba" style={{ "backgroundColor": (link.color) }}
           title={link.url
             ? 'Нэвтрэх хуудас нээгдэнэ. Хэрэглэгчийн нэр, нууц үгийг тусад нь хуулж оруулаад өөрөө нэвтэрнэ.'
             : 'MOES хаягийн мэдээллээ хараад хуулна.'}
@@ -85,14 +73,14 @@ export default function ExternalLoginLinks({ enableCredentialCopy = false }: { e
         </button>
       ))}
       {enableCredentialCopy && selectedProvider && (
-        <div style={{ display: 'grid', gap: 8, padding: 10, border: '1px solid #cbd5e1', borderRadius: 10, background: '#fff' }}>
-          <strong style={{ color: '#334155', fontSize: 12 }}>Нэвтрэх мэдээлэл · {links.find((link) => link.key === selectedProvider)?.label}</strong>
+        <div className="xstyle-0f5f8bf9a8">
+          <strong className="xstyle-143318dac8">Нэвтрэх мэдээлэл · {links.find((link) => link.key === selectedProvider)?.label}</strong>
           {loading ? <small role="status">Нэвтрэх мэдээлэл ачаалж байна...</small> : (
             <>
               <button
                 type="button"
                 disabled={!selectedCredentials?.username}
-                style={buttonStyle('#475569')}
+                className={["xstyle-e8ec85ebba", "xstyle-6055d98f73"].filter(Boolean).join(' ')}
                 onClick={() => selectedCredentials && void copyCredential(selectedCredentials.username, 'Хэрэглэгчийн нэр')}
               >
                 Хэрэглэгчийн нэр хуулах
@@ -100,18 +88,18 @@ export default function ExternalLoginLinks({ enableCredentialCopy = false }: { e
               <button
                 type="button"
                 disabled={!selectedCredentials?.password}
-                style={buttonStyle('#475569')}
+                className={["xstyle-e8ec85ebba", "xstyle-6055d98f73"].filter(Boolean).join(' ')}
                 onClick={() => selectedCredentials && void copyCredential(selectedCredentials.password, 'Нууц үг')}
               >
                 Нууц үг хуулах
               </button>
               {(!selectedCredentials?.username || !selectedCredentials.password) && (
-                <small style={{ color: '#64748b' }}>Энэ системийн нэвтрэх мэдээлэл бүртгэгдээгүй байна.</small>
+                <small className="xstyle-9115531ad0">Энэ системийн нэвтрэх мэдээлэл бүртгэгдээгүй байна.</small>
               )}
             </>
           )}
-          {errorMessage && <small role="alert" style={{ color: '#b91c1c' }}>{errorMessage}</small>}
-          {copyMessage && <small role="status" style={{ color: '#15803d' }}>{copyMessage}</small>}
+          {errorMessage && <small role="alert" className="xstyle-e1799de988">{errorMessage}</small>}
+          {copyMessage && <small role="status" className="xstyle-44e9cdc483">{copyMessage}</small>}
         </div>
       )}
     </div>

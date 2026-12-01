@@ -56,14 +56,7 @@ export default function UnitTabs({
 
   return (
     <div
-      style={{
-        display: 'flex',
-        justifyContent: 'space-around',
-        alignItems: 'center',
-        marginBottom: '8px',
-        borderBottom: '1px solid #e2e8f0',
-        paddingBottom: '7px',
-      }}
+      className="xstyle-c48b7ac27b"
     >
       {tabs.map((tab) => (
         <button
@@ -77,33 +70,18 @@ export default function UnitTabs({
                 | 'НУЗАН'
             )
           }
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            textAlign: 'center',
-            color:
-              activeUnit === tab.key
+          className="xstyle-77811b4ac7" style={{ "color": (activeUnit === tab.key
                 ? '#111827'
-                : '#94a3b8',
-            fontWeight: '700',
-          }}
+                : '#94a3b8') }}
         >
           <div
-  style={{
-    fontSize: '14px',
-    fontWeight: '700',
-  }}
+  className="xstyle-601aed0ff8"
 >
   {tab.label}
 </div>
 
 <div
-  style={{
-    marginTop: '2px',
-    fontSize: '10px',
-    opacity: 0.8,
-  }}
+  className="xstyle-10eff9d812"
 >
   {tab.value}
 </div>

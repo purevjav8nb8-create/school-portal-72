@@ -25,15 +25,6 @@ export default function AnnouncementBoard({ boardType, unreadNotificationKeys = 
   const [busy, setBusy] = useState(false);
   const [targetUnits, setTargetUnits] = useState<string[]>([]);
   const [infoType, setInfoType] = useState<'Амжилт' | 'Оролцоо' | 'Олимпиад' | 'Уралдаан, тэмцээн'>('Олимпиад');
-  const fieldStyle = {
-    width: '100%',
-    padding: '11px 12px',
-    border: '1px solid #cbd5e1',
-    borderRadius: 8,
-    background: '#fff',
-    color: '#172033',
-    boxSizing: 'border-box' as const,
-  };
 
   const request = async (method = 'GET', payload?: object) => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -95,27 +86,27 @@ export default function AnnouncementBoard({ boardType, unreadNotificationKeys = 
 
   return (
     <section>
-      <h2 style={{ marginTop: 0 }}>{boardType}</h2>
+      <h2 className="xstyle-0a3bd04ed3">{boardType}</h2>
       <FloatingComposer title={`${boardType} нэмэх`} label={`${boardType} нэмэх`}>
         {(close) => (
-          <form onSubmit={(event) => void publish(event, close)} style={{ display: 'grid', gap: 10 }}>
-          {boardType === 'Мэдээлэл' && <select value={infoType} onChange={(event) => setInfoType(event.target.value as 'Амжилт' | 'Оролцоо' | 'Олимпиад' | 'Уралдаан, тэмцээн')} style={fieldStyle}><option>Олимпиад</option><option>Уралдаан, тэмцээн</option><option>Амжилт</option></select>}
-          <label style={{ display: 'grid', gap: 4, fontWeight: 600 }}>Гарчиг
-            <input required value={title} onChange={(event) => setTitle(event.target.value)} placeholder={`${boardType}-ийн гарчиг`} style={fieldStyle} />
+          <form onSubmit={(event) => void publish(event, close)} className="xstyle-e6f2bea738">
+          {boardType === 'Мэдээлэл' && <select value={infoType} onChange={(event) => setInfoType(event.target.value as 'Амжилт' | 'Оролцоо' | 'Олимпиад' | 'Уралдаан, тэмцээн')} className="xstyle-7b788ce0d4"><option>Олимпиад</option><option>Уралдаан, тэмцээн</option><option>Амжилт</option></select>}
+          <label className="xstyle-52939dd7b9">Гарчиг
+            <input required value={title} onChange={(event) => setTitle(event.target.value)} placeholder={`${boardType}-ийн гарчиг`} className="xstyle-7b788ce0d4" />
           </label>
-          <label style={{ display: 'grid', gap: 4, fontWeight: 600 }}>Агуулга
-            <textarea required rows={4} value={body} onChange={(event) => setBody(event.target.value)} placeholder={`${boardType}-ийн агуулга`} style={fieldStyle} />
+          <label className="xstyle-52939dd7b9">Агуулга
+            <textarea required rows={4} value={body} onChange={(event) => setBody(event.target.value)} placeholder={`${boardType}-ийн агуулга`} className="xstyle-7b788ce0d4" />
           </label>
           <AnnouncementAttachments attachments={attachments} onChange={setAttachments} />
           {boardType === 'Мэдээлэл' ? (
-            <small style={{ color: '#64748b' }}>Амжилт, олимпиад, уралдаан тэмцээний мэдээлэл бүх багшид харагдана.</small>
+            <small className="xstyle-9115531ad0">Амжилт, олимпиад, уралдаан тэмцээний мэдээлэл бүх багшид харагдана.</small>
           ) : (
             <>
               <UnitTargetSelector selectedUnits={targetUnits} setSelectedUnits={setTargetUnits} label="Хэнд харагдах" />
-              <small style={{ color: '#64748b' }}>“Бүгд” сонговол бүх нэгжийн багшид харагдана.</small>
+              <small className="xstyle-9115531ad0">“Бүгд” сонговол бүх нэгжийн багшид харагдана.</small>
             </>
           )}
-          <button type="submit" disabled={busy} style={{ padding: '11px 14px', border: 0, borderRadius: 8, background: busy ? '#cbd5e1' : '#0f766e', color: '#fff', fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>{busy ? 'Нийтэлж байна...' : `${boardType} нийтлэх`}</button>
+          <button type="submit" disabled={busy} className="xstyle-7120abc6ea" style={{ "background": (busy ? '#cbd5e1' : 'var(--school-teal)'), "cursor": (busy ? 'wait' : 'pointer') }}>{busy ? 'Нийтэлж байна...' : `${boardType} нийтлэх`}</button>
           </form>
         )}
       </FloatingComposer>

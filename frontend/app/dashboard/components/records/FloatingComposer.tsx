@@ -28,22 +28,7 @@ export default function FloatingComposer({ title, label, trigger, headerAction, 
           aria-label={label}
           title={label}
           onClick={openComposer}
-          style={{
-            position: 'fixed',
-            right: 24,
-            bottom: 24,
-            zIndex: 30,
-            width: 56,
-            height: 56,
-            display: 'grid',
-            placeItems: 'center',
-            border: 0,
-            borderRadius: '50%',
-            background: '#0f766e',
-            color: '#fff',
-            boxShadow: '0 6px 20px rgba(15, 118, 110, 0.3)',
-            cursor: 'pointer',
-          }}
+          className="xstyle-0083022612"
         >
           <Plus size={24} />
         </button>
@@ -52,19 +37,19 @@ export default function FloatingComposer({ title, label, trigger, headerAction, 
         <div
           role="presentation"
           onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}
-          style={{ position: 'fixed', inset: 0, zIndex: 40, display: 'grid', placeItems: 'center', overflowY: 'auto', padding: 12, background: 'rgba(15, 23, 42, 0.45)' }}
+          className="xstyle-b92cf0563c"
         >
-          <section role="dialog" aria-modal="true" aria-label={title} style={{ width: 'min(640px, calc(100vw - 24px))', maxHeight: 'calc(100vh - 24px)', display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: 'clamp(16px, 3vw, 24px)', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, boxShadow: '0 24px 70px rgba(15, 23, 42, 0.3)', fontFamily: 'Arial, sans-serif' }}>
-            <header style={{ flex: '0 0 auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingBottom: 16, borderBottom: '1px solid #e2e8f0' }}>
-              <h2 style={{ margin: 0, color: '#172554', fontSize: 20, fontWeight: 600, fontFamily: 'Arial, sans-serif' }}>{title}</h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <section role="dialog" aria-modal="true" aria-label={title} className="xstyle-d7901982d1">
+            <header className="xstyle-24a5c8a6d4">
+              <h2 className="xstyle-41cfbc47db">{title}</h2>
+              <div className="xstyle-dc55c765f2">
                 {headerAction}
-                <button type="button" aria-label="Цонх хаах" title="Цонх хаах" onClick={close} style={{ display: 'grid', placeItems: 'center', width: 32, height: 32, border: 0, borderRadius: 8, background: '#f1f5f9', color: '#334155', cursor: 'pointer' }}>
+                <button type="button" aria-label="Цонх хаах" title="Цонх хаах" onClick={close} className="xstyle-3dc29464eb">
                   <X size={19} />
                 </button>
               </div>
             </header>
-            <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', paddingTop: 20 }}>
+            <div className="xstyle-9573c37de6">
               {children(close)}
             </div>
           </section>

@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTeacherName } from '../../utils/teacherName';
-import { ChatConversation, ChatUser, chatFieldStyle } from './chatTypes';
+import { ChatConversation, ChatUser } from './chatTypes';
 
 interface Props {
   conversations: ChatConversation[];
@@ -27,28 +27,28 @@ export default function ChatSidebar({
   onConversationSelect,
 }: Props) {
   return (
-    <nav aria-label="Чатын жагсаалт" style={{ borderRight: '1px solid #e2e8f0', background: '#f8fafc', overflowY: 'auto' }}>
-      <div style={{ display: 'grid', gap: 6, padding: 8, borderBottom: '1px solid #e2e8f0' }}>
-        <label htmlFor="chat-user-search" style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>Хэрэглэгч хайх</label>
+    <nav aria-label="Чатын жагсаалт" className="xstyle-a0803a9711">
+      <div className="xstyle-5e3c3327b0">
+        <label htmlFor="chat-user-search" className="xstyle-c024d054cf">Хэрэглэгч хайх</label>
         <input
           id="chat-user-search"
           type="search"
           value={userQuery}
           onChange={(event) => onSearch(event.target.value)}
           placeholder="Нэр, имэйл эсвэл нэгж..."
-          style={{ ...chatFieldStyle, padding: '7px 8px', borderRadius: 6 }}
+          className="xstyle-987d49562e"
         />
-        {searching && <small role="status" style={{ color: '#64748b' }}>Хайж байна...</small>}
-        {!searching && userQuery.trim().length >= 2 && searchResults.length === 0 && <small style={{ color: '#64748b' }}>Хэрэглэгч олдсонгүй.</small>}
+        {searching && <small role="status" className="xstyle-9115531ad0">Хайж байна...</small>}
+        {!searching && userQuery.trim().length >= 2 && searchResults.length === 0 && <small className="xstyle-9115531ad0">Хэрэглэгч олдсонгүй.</small>}
         {searchResults.map((item) => (
           <button
             type="button"
             key={item.user_id}
             onClick={() => onUserSelect(item)}
-            style={{ display: 'grid', gap: 2, padding: '6px 8px', border: '1px solid #dbeafe', borderRadius: 6, background: '#fff', textAlign: 'left', cursor: 'pointer' }}
+            className="xstyle-6e163d49f5"
           >
-            <strong style={{ color: '#1e3a8a', fontSize: 12 }}>{formatTeacherName(item.name)}</strong>
-            <small style={{ color: '#64748b' }}>{[item.role, item.unit, item.email].filter(Boolean).join(' · ')}</small>
+            <strong className="xstyle-2c1edf96ec">{formatTeacherName(item.name)}</strong>
+            <small className="xstyle-9115531ad0">{[item.role, item.unit, item.email].filter(Boolean).join(' · ')}</small>
           </button>
         ))}
       </div>
@@ -57,27 +57,17 @@ export default function ChatSidebar({
           type="button"
           key={conversation.conversation_id}
           onClick={() => onConversationSelect(conversation.conversation_id)}
-          style={{
-            display: 'grid',
-            gap: 4,
-            width: '100%',
-            padding: 11,
-            border: 0,
-            borderBottom: '1px solid #e2e8f0',
-            background: selectedId === conversation.conversation_id ? '#dbeafe' : 'transparent',
-            textAlign: 'left',
-            cursor: 'pointer',
-          }}
+          className="xstyle-324378c539" style={{ "background": (selectedId === conversation.conversation_id ? 'var(--school-primary-light)' : 'transparent') }}
         >
-          <span style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontWeight: showUnreadCount && conversation.unread_count > 0 ? 700 : 400, color: '#172554' }}>
+          <span className="xstyle-560daaad9a" style={{ "fontWeight": (showUnreadCount && conversation.unread_count > 0 ? 700 : 400) }}>
             <span>{conversation.kind === 'private' ? formatTeacherName(conversation.title) : conversation.title}</span>
-            {showUnreadCount && !!conversation.unread_count && <span style={{ color: '#dc2626' }}>{conversation.unread_count}</span>}
+            {showUnreadCount && !!conversation.unread_count && <span className="xstyle-90514cb3aa">{conversation.unread_count}</span>}
           </span>
-          {conversation.unit && <small style={{ color: '#64748b' }}>{conversation.unit}</small>}
-          <small style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#64748b' }}>{conversation.last_message || 'Шинэ чат эхлүүлэх'}</small>
+          {conversation.unit && <small className="xstyle-9115531ad0">{conversation.unit}</small>}
+          <small className="xstyle-d22d29957a">{conversation.last_message || 'Шинэ чат эхлүүлэх'}</small>
         </button>
       ))}
-      {conversations.length === 0 && <p style={{ padding: 12, color: '#64748b' }}>Чат алга.</p>}
+      {conversations.length === 0 && <p className="xstyle-fa2ecbaaeb">Чат алга.</p>}
     </nav>
   );
 }

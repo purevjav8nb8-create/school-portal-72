@@ -70,26 +70,14 @@ export default function LosslessCloudinaryUpload({
   };
 
   return (
-    <div style={{ display: 'grid', gap: 4, minWidth: 0 }}>
-      <div style={{ color: '#334155', fontSize: 12, fontWeight: 600 }}>
-        {label}{required && <span aria-hidden="true" style={{ color: '#dc2626', marginLeft: 3 }}>*</span>}
+    <div className="xstyle-1eb24596cd">
+      <div className="xstyle-6a8bdeef80">
+        {label}{required && <span aria-hidden="true" className="xstyle-865b46a497">*</span>}
       </div>
       {(multiple || uploadedFiles.length === 0) && (
         <label
           htmlFor={inputId}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            minHeight: 28,
-            padding: '4px 8px',
-            border: '1px solid #cbd5e1',
-            borderRadius: 4,
-            background: busy ? '#f1f5f9' : '#fff',
-            color: '#94a3b8',
-            fontSize: 11,
-            cursor: busy ? 'wait' : 'pointer',
-          }}
+          className="xstyle-26030f7449" style={{ "background": (busy ? '#f1f5f9' : '#fff'), "cursor": (busy ? 'wait' : 'pointer') }}
         >
           <Paperclip size={13} />
           <span>{busy ? 'Файл байршуулж байна...' : 'Энд дарж файл хавсаргана уу.'}</span>
@@ -100,14 +88,14 @@ export default function LosslessCloudinaryUpload({
             multiple={multiple}
             disabled={busy}
             onChange={(event) => void handleFiles(event)}
-            style={{ display: 'none' }}
+            className="xstyle-22dff83b7a"
           />
         </label>
       )}
       {!multiple && uploadedFiles.map((file) => (
         <CloudinaryUploadedFile key={file.url} file={file} onRemove={removeFile} />
       ))}
-      {message && <small role="alert" style={{ color: '#b91c1c' }}>{message}</small>}
+      {message && <small role="alert" className="xstyle-e1799de988">{message}</small>}
     </div>
   );
 }

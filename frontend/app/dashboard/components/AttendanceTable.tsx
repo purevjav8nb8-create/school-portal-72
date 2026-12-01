@@ -87,23 +87,23 @@ export default function AttendanceTable({
       />
 
       {/* Хүснэгт */}
-      <div style={{ maxHeight: '280px', overflowY: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', lineHeight: 1.15 }}>
+      <div className="xstyle-43bdcc22b6">
+        <table className="xstyle-32dbdbdb50">
           <thead>
-            <tr style={{ backgroundColor: '#f1f5f9', textAlign: 'left', borderBottom: '2px solid #cbd5e1' }}>
-              <th style={{ padding: '5px 8px' }}>Овог Нэр (Дарж өдөр бүрээр харах)</th>
-              <th style={{ padding: '5px 8px' }}>Нэгдэл</th>
-              <th style={{ padding: '5px 8px' }}>Мэргэжил</th>
-              <th style={{ padding: '5px 8px' }}>7 хоногийн цаг</th>
-              <th style={{ padding: '5px 8px' }}>Орлон заасан цаг</th>
-              <th style={{ padding: '5px 8px' }}>Илүү цаг</th>
-              <th style={{ padding: '5px 8px' }}>Сарын ирц (%)</th>
-              <th style={{ padding: '5px 8px' }}>Өнөөдрийн Ирц</th>
+            <tr className="xstyle-26071c6997">
+              <th className="xstyle-baf2f168d1">Овог Нэр (Дарж өдөр бүрээр харах)</th>
+              <th className="xstyle-baf2f168d1">Нэгдэл</th>
+              <th className="xstyle-baf2f168d1">Мэргэжил</th>
+              <th className="xstyle-baf2f168d1">7 хоногийн цаг</th>
+              <th className="xstyle-baf2f168d1">Орлон заасан цаг</th>
+              <th className="xstyle-baf2f168d1">Илүү цаг</th>
+              <th className="xstyle-baf2f168d1">Сарын ирц (%)</th>
+              <th className="xstyle-baf2f168d1">Өнөөдрийн Ирц</th>
             </tr>
           </thead>
           <tbody>
             {teachers.map((t) => (
-              <tr key={t.id} style={{ borderBottom: '1px solid #e2e8f0' }}>
+              <tr key={t.id} className="xstyle-9591e1c6f2">
                 {(() => {
                   const records = (t.daily_records ?? []).filter((record) => record.date.startsWith(selectedMonth));
                   const rate = records.length
@@ -122,36 +122,30 @@ export default function AttendanceTable({
                     onSelectTeacher(t);
                     if (readOnly) setSelectedTeacher(t);
                   }}
-                  style={{ padding: '5px 8px', fontWeight: 'bold', color: '#2563eb', cursor: 'pointer', textDecoration: 'underline' }}
+                  className="xstyle-1b2e88f4f3"
                 >
                   👤 {t.last_name} {t.first_name}
                 </td>
-                <td style={{ padding: '5px 8px' }}>{t.unit}</td>
-                <td style={{ padding: '5px 8px' }}>{t.subject}</td>
-                <td style={{ padding: '5px 8px' }}>{weeklyHours}</td>
-                <td style={{ padding: '5px 8px', color: '#2563eb', fontWeight: 'bold' }}>{substituteHours}</td>
-                <td style={{ padding: '5px 8px', color: '#0f172a', fontWeight: 'bold' }}>
+                <td className="xstyle-baf2f168d1">{t.unit}</td>
+                <td className="xstyle-baf2f168d1">{t.subject}</td>
+                <td className="xstyle-baf2f168d1">{weeklyHours}</td>
+                <td className="xstyle-882ea3068d">{substituteHours}</td>
+                <td className="xstyle-55351c0bf4">
                   {overtimeHours}
                 </td>
-                <td style={{ padding: '5px 8px' }}>
-                  <span style={{ padding: '3px 6px', borderRadius: '4px', fontSize: '11px', backgroundColor: '#dcfce7', color: '#15803d', fontWeight: 'bold' }}>
+                <td className="xstyle-baf2f168d1">
+                  <span className="xstyle-dd3d09b258">
                     {rate}%
                   </span>
                 </td>
-                <td style={{ padding: '5px 8px' }}>
+                <td className="xstyle-baf2f168d1">
                   {readOnly ? (
                     <span>{t.daily_records?.filter((record) => record.date.startsWith(selectedMonth)).sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.status ?? 'Бүртгэгдээгүй'}</span>
                   ) : (
                     <select
                       value={t.attendance}
                       onChange={(e) => onAttendanceChange(t.id, e.target.value as Teacher['attendance'])}
-                      style={{
-                        padding: '4px 8px',
-                        borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
-                        fontWeight: 'bold',
-                        fontSize: '12px'
-                      }}
+                      className="xstyle-e242fc731f"
                     >
                       <option value="Ирсэн">🟢 Ирсэн</option>
                       <option value="Хоцорсон">🟡 Хоцорсон</option>

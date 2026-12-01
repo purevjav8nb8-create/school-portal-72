@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import styles from './AttendanceMonthGrid.module.css';
+import styles from '../../styles/AttendanceMonthGrid.module.css';
 import { listPublicHolidays, PublicHoliday } from './publicHolidaysApi';
 
 interface AttendanceRecord {

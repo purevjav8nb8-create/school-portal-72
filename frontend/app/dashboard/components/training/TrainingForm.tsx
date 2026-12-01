@@ -53,70 +53,59 @@ export default function TrainingForm({ onAddTraining }: Props) {
 
   return (
     <FloatingComposer title="Шинэ сургалт бүртгэх" label="Шинэ сургалт бүртгэх">
-    {(close) => <form onSubmit={(event) => { handleSubmit(event); if (name && trainingType && startDate && endDate && certificateUrl) close(); }} style={{ display: 'grid', gap: 12, backgroundColor: '#f8fafc', padding: '16px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
-      <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', color: '#334155' }}>➕ Шинэ сургалт бүртгэх</h4>
+    {(close) => <form onSubmit={(event) => { handleSubmit(event); if (name && trainingType && startDate && endDate && certificateUrl) close(); }} className="xstyle-ff940922e2">
+      <h4 className="xstyle-d011b40fe7">➕ Шинэ сургалт бүртгэх</h4>
       
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
-        <label className="required-field-label" style={{ display: 'grid', gap: 4, fontSize: '12px', fontWeight: 'bold' }}>Сургалтын нэр
+      <div className="xstyle-6360c89539">
+        <label className={["required-field-label", "xstyle-02c9e5b7d6"].filter(Boolean).join(' ')} >Сургалтын нэр
           <input 
             type="text" 
             placeholder="Сургалтын нэр оруулах..."
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+            className="xstyle-918c27c9b1"
           />
         </label>
-        <label style={{ fontSize: '12px', fontWeight: 'bold', display: 'grid', gap: 4 }}>
+        <label className="xstyle-2d1324b18e">
           Сургалтын төрөл
-          <select required value={trainingType} onChange={(event) => setTrainingType(event.target.value as typeof trainingType)} style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}>
+          <select required value={trainingType} onChange={(event) => setTrainingType(event.target.value as typeof trainingType)} className="xstyle-918c27c9b1">
             <option value="" disabled>Сургалтын төрөл сонгох</option>
             {['Үндсэн', 'Төрөлжсөн', 'Сонголтот', 'Ажлын байран дээрх сургалт', 'Бусад'].map((item) => <option key={item}>{item}</option>)}
           </select>
         </label>
 
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <label className="required-field-label" style={{ display: 'grid', flex: 1, gap: 4, fontSize: '12px', fontWeight: 'bold' }}>Эхэлсэн огноо
+        <div className="xstyle-65b28caa76">
+          <label className={["required-field-label", "xstyle-4e087f90d0"].filter(Boolean).join(' ')} >Эхэлсэн огноо
             <input 
               type="date" 
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               required
-              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+              className="xstyle-ffca6633ae"
             />
           </label>
-          <label className="required-field-label" style={{ display: 'grid', flex: 1, gap: 4, fontSize: '12px', fontWeight: 'bold' }}>Дууссан огноо
+          <label className={["required-field-label", "xstyle-4e087f90d0"].filter(Boolean).join(' ')} >Дууссан огноо
             <input 
               type="date" 
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               required
-              style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
+              className="xstyle-ffca6633ae"
             />
           </label>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
+      <div className="xstyle-8e23c96bab">
         <CertificateUpload required resetKey={uploadResetKey} onUploadSuccess={(url) => setCertificateUrl(url)} onRemove={() => setCertificateUrl('')} />
         <CertificateUpload label="Зургийн файл" onUploadSuccess={(url) => setImageUrl(url)} onRemove={() => setImageUrl('')} />
       </div>
 
-      {errorMessage && <p role="alert" style={{ margin: 0, color: '#b91c1c' }}>{errorMessage}</p>}
+      {errorMessage && <p role="alert" className="xstyle-c38bf8b3de">{errorMessage}</p>}
       <button 
         type="submit"
-        style={{
-          backgroundColor: '#ea580c',
-          color: 'white',
-          border: 'none',
-          padding: '10px 20px',
-          borderRadius: '8px',
-          fontWeight: 'bold',
-          cursor: 'pointer',
-          width: 'fit-content',
-          maxWidth: '100%',
-          justifySelf: 'start',
-        }}
+        className="xstyle-6f532409d1"
       >
         Нэмэх & Хадгалах
       </button>

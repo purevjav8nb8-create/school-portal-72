@@ -32,19 +32,19 @@ export default function SharedEvaluationList({ evaluations }: { evaluations: (Ev
     );
   }, [evaluations]);
   return <>
-    <button type="button" onClick={() => setOpen(true)} style={{ padding: '8px 12px', border: '1px solid #bfdbfe', borderRadius: 8, background: '#eff6ff', color: '#1e40af', fontWeight: 700, cursor: 'pointer' }}>
+    <button type="button" onClick={() => setOpen(true)} className="xstyle-01378d2a00">
       Даасан ангийн үнэлгээ · {summary.length} хичээл
     </button>
-    {open && <div role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 55, display: 'grid', placeItems: 'center', padding: 16, background: 'rgba(15,23,42,.5)' }}>
-      <section role="dialog" aria-modal="true" aria-label="Даасан ангийн үнэлгээ" style={{ width: 'min(960px, 100%)', maxHeight: '85vh', overflow: 'auto', padding: 18, borderRadius: 12, background: '#fff', boxShadow: '0 24px 70px rgba(15,23,42,.3)' }}>
-        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <div><h3 style={{ margin: 0, color: '#1e40af' }}>Даасан ангийн үнэлгээ</h3><p style={{ margin: '4px 0 12px', color: '#64748b' }}>Даасан ангийн бүх хичээлийн нэгтгэл · {summary.length} хичээл</p></div>
-          <button type="button" onClick={() => setOpen(false)} style={{ padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', cursor: 'pointer' }}>Хаах</button>
+    {open && <div role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setOpen(false)} className="xstyle-ee1f0a5578">
+      <section role="dialog" aria-modal="true" aria-label="Даасан ангийн үнэлгээ" className="xstyle-db095bdd92">
+        <header className="xstyle-c0eddf8818">
+          <div><h3 className="xstyle-01b30def17">Даасан ангийн үнэлгээ</h3><p className="xstyle-e228ca5482">Даасан ангийн бүх хичээлийн нэгтгэл · {summary.length} хичээл</p></div>
+          <button type="button" onClick={() => setOpen(false)} className="xstyle-67ec548053">Хаах</button>
         </header>
-        <div style={{ display: 'grid', gap: 8 }}>
-          {!!evaluators.length && <p style={{ margin: '0 0 2px', color: '#475569' }}>Үнэлсэн багш ({evaluators.length}): {evaluators.join(', ')}</p>}
+        <div className="xstyle-527b1a1e27">
+          {!!evaluators.length && <p className="xstyle-47c25e621a">Үнэлсэн багш ({evaluators.length}): {evaluators.join(', ')}</p>}
           {summary.length === 0
-            ? <p style={{ color: '#64748b' }}>Даасан ангид үнэлгээ оруулаагүй байна.</p>
+            ? <p className="xstyle-9115531ad0">Даасан ангид үнэлгээ оруулаагүй байна.</p>
             : summary.map((item) => <RecordFeedCard
               key={`${item.grade}-${item.section}-${item.subject}`}
               label={`Даасан ангийн үнэлгээ · ${item.subject}`}

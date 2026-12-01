@@ -63,8 +63,8 @@
 }
 
 .leave {
-  color: #1d4ed8;
-  background: #dbeafe;
+  color: var(--school-primary-strong);
+  background: var(--school-primary-light);
 }
 
 .sick {

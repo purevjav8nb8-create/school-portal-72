@@ -38,57 +38,43 @@ export default function AnnouncementFeed({
   return (
     <>
       {announcements.length === 0 ? <p>Одоогоор зар алга.</p> : (
-        <div style={{ display: 'grid', gap: 8 }}>
+        <div className="xstyle-527b1a1e27">
           {announcements.map((announcement) => (
             <article key={announcement.id} onClick={() => {
               onItemViewed?.(announcement.id);
               setSelected(announcement);
-            }} style={{
-              display: 'flex',
-              gap: 10,
-              alignItems: 'stretch',
-              padding: 9,
-              border: '1px solid #e2e8f0',
-              borderRadius: 8,
-              cursor: 'pointer',
-              background: '#fff',
-              fontWeight: notificationCategory && unreadNotificationKeys.has(`${notificationCategory}:${announcement.id}`) ? 600 : 400,
-            }}>
+            }} className="xstyle-4d9d621140" style={{ "fontWeight": (notificationCategory && unreadNotificationKeys.has(`${notificationCategory}:${announcement.id}`) ? 600 : 400) }}>
               {announcement.attachments?.filter((attachment) => attachment.file_type === 'image' && !isPdfAttachment(attachment)).slice(0, 1).map((attachment) => (
-                <div key={attachment.url} style={{ flex: '0 0 96px', display: 'flex', alignItems: 'center' }}>
+                <div key={attachment.url} className="xstyle-34174da889">
                   <FileAttachmentActions attachment={attachment} inlinePreview previewWidth={96} previewHeight={68} />
                 </div>
               ))}
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <small style={{ color: announcement.type === 'achievement' ? '#047857' : '#2563eb' }}>
+              <div className="xstyle-7ea2042b69">
+                <small style={{ "color": (announcement.type === 'achievement' ? '#047857' : 'var(--school-primary)') }}>
                   {announcement.kind === 'Мэдээлэл' ? announcement.info_type ?? 'Мэдээлэл' : 'Зар'}
                 </small>
-                <h3 style={{
-                  margin: '2px 0 4px',
-                  fontSize: 16,
-                  fontWeight: notificationCategory && unreadNotificationKeys.has(`${notificationCategory}:${announcement.id}`) ? 700 : 400,
-                }}>{announcement.title}</h3>
-                <p style={{ margin: '0 0 5px', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{announcement.body}</p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 4 }}>
+                <h3 className="xstyle-92f8808899" style={{ "fontWeight": (notificationCategory && unreadNotificationKeys.has(`${notificationCategory}:${announcement.id}`) ? 700 : 400) }}>{announcement.title}</h3>
+                <p className="xstyle-8f3d19697f">{announcement.body}</p>
+                <div className="xstyle-a29883c8b5">
                   {announcement.attachments?.filter((attachment) => attachment.file_type !== 'image' || isPdfAttachment(attachment)).map((attachment) =>
                     isPdfAttachment(attachment)
                       ? <FileAttachmentActions key={attachment.url} attachment={attachment} inlinePreview previewWidth={144} previewHeight={100} />
                       : <FileAttachmentActions key={attachment.url} attachment={attachment} showName={false} />,
                   )}
                 </div>
-                <small style={{ color: '#64748b' }}>{new Date(announcement.createdAt).toLocaleString('mn-MN')} · {formatTeacherName(announcement.author)}</small>
+                <small className="xstyle-9115531ad0">{new Date(announcement.createdAt).toLocaleString('mn-MN')} · {formatTeacherName(announcement.author)}</small>
               </div>
             </article>
           ))}
         </div>
       )}
-      {selected && <div role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setSelected(null)} style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'grid', placeItems: 'center', padding: 16, background: 'rgba(15,23,42,.5)' }}>
-        <section role="dialog" aria-modal="true" style={{ width: 'min(680px,100%)', maxHeight: '90vh', overflowY: 'auto', padding: 16, borderRadius: 14, background: '#fff', boxShadow: '0 24px 70px rgba(15,23,42,.3)' }}>
-          <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: 10 }}><h2 style={{ margin: 0 }}>{selected.title}</h2><button type="button" onClick={() => setSelected(null)} aria-label="Цонх хаах" style={{ border: 0, borderRadius: 8, padding: 8, cursor: 'pointer' }}>×</button></header>
-          <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{selected.body}</p>
-          {selected.attachments?.filter((attachment) => attachment.file_type === 'image' && !isPdfAttachment(attachment)).map((attachment) => <img key={attachment.url} src={attachment.url} alt={attachment.name} style={{ display: 'block', maxWidth: '100%', maxHeight: 300, objectFit: 'contain', margin: '8px auto', borderRadius: 8 }} />)}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{selected.attachments?.filter((attachment) => attachment.file_type !== 'image' || isPdfAttachment(attachment)).map((attachment) => <FileAttachmentActions key={attachment.url} attachment={attachment} />)}</div>
-          <small style={{ color: '#64748b' }}>{formatTeacherName(selected.author)} · {new Date(selected.createdAt).toLocaleString('mn-MN')}</small>
+      {selected && <div role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setSelected(null)} className="xstyle-1d370b785b">
+        <section role="dialog" aria-modal="true" className="xstyle-3403ea89f4">
+          <header className="xstyle-f174693fe8"><h2 className="xstyle-7c9528ae61">{selected.title}</h2><button type="button" onClick={() => setSelected(null)} aria-label="Цонх хаах" className="xstyle-497cc4f71c">×</button></header>
+          <p className="xstyle-1c09890900">{selected.body}</p>
+          {selected.attachments?.filter((attachment) => attachment.file_type === 'image' && !isPdfAttachment(attachment)).map((attachment) => <img key={attachment.url} src={attachment.url} alt={attachment.name} className="xstyle-4dad98a9a8" />)}
+          <div className="xstyle-f56f87aa05">{selected.attachments?.filter((attachment) => attachment.file_type !== 'image' || isPdfAttachment(attachment)).map((attachment) => <FileAttachmentActions key={attachment.url} attachment={attachment} />)}</div>
+          <small className="xstyle-9115531ad0">{formatTeacherName(selected.author)} · {new Date(selected.createdAt).toLocaleString('mn-MN')}</small>
         </section>
       </div>}
     </>

@@ -11,7 +11,7 @@
 .header {
   display: flex; flex: 0 0 auto; align-items: flex-start; justify-content: space-between;
   gap: 16px; padding: 22px 26px; border-bottom: 1px solid #e2e8f0;
-  background: linear-gradient(120deg, #eff6ff, #fff 70%);
+  background: linear-gradient(120deg, var(--school-primary-tint), #fff 70%);
 }
 .identity { min-width: 0; }
 .title { margin: 0; font-size: 22px; letter-spacing: -0.025em; }
@@ -26,7 +26,7 @@
 }
 .button:hover, .primaryButton:hover, .secondaryButton:hover { transform: translateY(-1px); }
 .button { border-color: #dbe3ee; color: #334155; background: #fff; }
-.primaryButton { color: #fff; background: #2563eb; box-shadow: 0 4px 10px #2563eb33; }
+.primaryButton { color: #fff; background: var(--school-primary); box-shadow: 0 4px 10px var(--school-primary-shadow); }
 .primaryButton:disabled { opacity: .65; cursor: wait; }
 .secondaryButton { color: #475569; background: #f1f5f9; }
 .form {
@@ -56,13 +56,13 @@
 .sectionHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .sectionTitle { margin: 0; font-size: 16px; font-weight: 800; }
 .monthBadge {
-  padding: 6px 10px; border: 1px solid #dbeafe; border-radius: 999px;
-  color: #1d4ed8; background: #eff6ff; font-size: 12px; font-weight: 700;
+  padding: 6px 10px; border: 1px solid var(--school-primary-light); border-radius: 999px;
+  color: var(--school-primary-strong); background: var(--school-primary-tint); font-size: 12px; font-weight: 700;
 }
 .classList { display: flex; flex-wrap: wrap; gap: 9px; margin: 0; padding: 0; list-style: none; }
 .classItem {
-  padding: 9px 12px; border: 1px solid #dbeafe; border-radius: 10px;
-  color: #1e40af; background: #eff6ff; font-size: 13px; font-weight: 700;
+  padding: 9px 12px; border: 1px solid var(--school-primary-light); border-radius: 10px;
+  color: var(--school-primary-deep); background: var(--school-primary-tint); font-size: 13px; font-weight: 700;
 }
 .empty {
   margin: 0; padding: 15px; border: 1px dashed #cbd5e1; border-radius: 12px;

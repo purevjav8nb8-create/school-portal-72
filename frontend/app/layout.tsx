@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { Analytics } from '@vercel/analytics/next';
-import './globals.css';
+import { SCHOOL_BRAND } from './school-brand';
+import './styles/globals.css';
 
 export const metadata: Metadata = {
-  title: '72 дугаар сургууль Багш систем',
-  description: 'Багш ажилчдын удирдлагын систем',
-  icons: { icon: '/logo.png' },
+  title: `${SCHOOL_BRAND.formalName} ${SCHOOL_BRAND.systemName}`,
+  description: SCHOOL_BRAND.description,
+  icons: { icon: SCHOOL_BRAND.logoPath },
 };
 
 export default function RootLayout({
@@ -16,7 +17,7 @@ export default function RootLayout({
   return (
     <html lang="mn">
       <head>
-        <link rel="preload" href="/login-background.webp" as="image" type="image/webp" fetchPriority="high" />
+        <link rel="preload" href={SCHOOL_BRAND.loginBackgroundPath} as="image" type="image/webp" fetchPriority="high" />
       </head>
       <body>
         {children}

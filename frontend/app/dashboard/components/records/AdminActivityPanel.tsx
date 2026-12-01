@@ -68,9 +68,9 @@ export default function AdminActivityPanel({
   }))).sort((left, right) => (right.submittedAt ?? right.date).localeCompare(left.submittedAt ?? left.date));
 
   return (
-    <section style={{ display: 'grid', gap: 12 }}>
-      <h2 style={{ margin: 0 }}>Оролцоо</h2>
-      {errorMessage && <p role="alert" style={{ color: '#b91c1c' }}>{errorMessage}</p>}
+    <section className="xstyle-564c62e75b">
+      <h2 className="xstyle-7c9528ae61">Оролцоо</h2>
+      {errorMessage && <p role="alert" className="xstyle-e1799de988">{errorMessage}</p>}
       {loading
         ? <p>Оролцооны мэдээлэл ачаалж байна...</p>
         : activities.length === 0

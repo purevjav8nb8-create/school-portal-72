@@ -67,11 +67,11 @@ export default function ProfessionalProfilePanel({ mode, awards, degrees, onSave
       setMessage(error instanceof Error ? error.message : 'Шагналын хүсэлт илгээгдсэнгүй.');
     }
   };
-  const field = { padding: 8, border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff' };
+
   return (
     <section>
-      <h2 style={{ marginTop: 0 }}>{mode === 'award' ? 'Шагнал' : 'Мэргэжлийн зэрэг'}</h2>
-      {message && <p role={messageIsError ? 'alert' : 'status'} style={{ color: messageIsError ? '#b91c1c' : '#047857' }}>{message}</p>}
+      <h2 className="xstyle-0a3bd04ed3">{mode === 'award' ? 'Шагнал' : 'Мэргэжлийн зэрэг'}</h2>
+      {message && <p role={messageIsError ? 'alert' : 'status'} style={{ "color": (messageIsError ? '#b91c1c' : '#047857') }}>{message}</p>}
       {mode === 'award' ? (
         <>
           <h3>Шагнал бүртгэх</h3>
@@ -87,15 +87,15 @@ export default function ProfessionalProfilePanel({ mode, awards, degrees, onSave
               setAward({ name: '', custom_name: '', certificate_number: '', certificate_url: '', organization: '', awarded_date: '' });
               setUploadResetKey((current) => current + 1);
             });
-          }} style={{ display: 'grid', gap: 8 }}>
-            <label style={{ display: 'grid', gap: 4, fontWeight: 600 }}>Шагналын нэр
-              <select required value={award.name} onChange={(event) => setAward({ ...award, name: event.target.value })} style={field}><option value="">Шагналын нэр сонгох</option>{['Арга зүйч багш', 'Ахлах багш', 'Багшийн алдар', 'Жуух бичиг', 'Боловсролын тэргүүний ажилтан', 'Хөдөлмөрийн хүндэт медаль', 'Алтан гадас', 'Хөдөлмөрийн гавьяаны Улаан тугийн одон', 'Бусад'].map((name) => <option key={name}>{name}</option>)}</select>
+          }} className="xstyle-527b1a1e27">
+            <label className="xstyle-52939dd7b9">Шагналын нэр
+              <select required value={award.name} onChange={(event) => setAward({ ...award, name: event.target.value })} className="xstyle-e69792f673"><option value="">Шагналын нэр сонгох</option>{['Арга зүйч багш', 'Ахлах багш', 'Багшийн алдар', 'Жуух бичиг', 'Боловсролын тэргүүний ажилтан', 'Хөдөлмөрийн хүндэт медаль', 'Алтан гадас', 'Хөдөлмөрийн гавьяаны Улаан тугийн одон', 'Бусад'].map((name) => <option key={name}>{name}</option>)}</select>
             </label>
-            {award.name === 'Бусад' && <label style={{ display: 'grid', gap: 4, fontWeight: 600 }}>Шагналын нэр
-              <input required placeholder="Шагналын нэр" value={award.custom_name} onChange={(event) => setAward({ ...award, custom_name: event.target.value })} style={field} />
+            {award.name === 'Бусад' && <label className="xstyle-52939dd7b9">Шагналын нэр
+              <input required placeholder="Шагналын нэр" value={award.custom_name} onChange={(event) => setAward({ ...award, custom_name: event.target.value })} className="xstyle-e69792f673" />
             </label>}
-            <label style={{ display: 'grid', gap: 4, fontWeight: 600 }}>Шагналын үнэмлэхний дугаар
-              <input required placeholder="Үнэмлэхний дугаар" value={award.certificate_number} onChange={(event) => setAward({ ...award, certificate_number: event.target.value })} style={field} />
+            <label className="xstyle-52939dd7b9">Шагналын үнэмлэхний дугаар
+              <input required placeholder="Үнэмлэхний дугаар" value={award.certificate_number} onChange={(event) => setAward({ ...award, certificate_number: event.target.value })} className="xstyle-e69792f673" />
             </label>
             <LosslessCloudinaryUpload
               label="Шагналын үнэмлэх (зөвхөн PDF)"
@@ -105,13 +105,13 @@ export default function ProfessionalProfilePanel({ mode, awards, degrees, onSave
               onUploaded={(file) => setAward({ ...award, certificate_url: file.url })}
               onRemoved={() => setAward((current) => ({ ...current, certificate_url: '' }))}
             />
-            <label style={{ display: 'grid', gap: 4, fontWeight: 600 }}>Олгосон байгууллага
-              <select required value={award.organization} onChange={(event) => setAward({ ...award, organization: event.target.value })} style={field}><option value="">Олгосон байгууллага сонгох</option>{['Нийслэлийн боловсролын газар', 'Боловсролын яам', 'Засгийн газар', 'Төрийн', 'Бусад'].map((name) => <option key={name}>{name}</option>)}</select>
+            <label className="xstyle-52939dd7b9">Олгосон байгууллага
+              <select required value={award.organization} onChange={(event) => setAward({ ...award, organization: event.target.value })} className="xstyle-e69792f673"><option value="">Олгосон байгууллага сонгох</option>{['Нийслэлийн боловсролын газар', 'Боловсролын яам', 'Засгийн газар', 'Төрийн', 'Бусад'].map((name) => <option key={name}>{name}</option>)}</select>
             </label>
-            <input type="date" value={award.awarded_date} onChange={(event) => setAward({ ...award, awarded_date: event.target.value })} style={field} />
+            <input type="date" value={award.awarded_date} onChange={(event) => setAward({ ...award, awarded_date: event.target.value })} className="xstyle-e69792f673" />
             <button type="submit">Шагнал хадгалах</button>
           </form>
-          <button type="button" onClick={() => setRequestOpen('award')} style={{ marginTop: 12, padding: '8px 12px', border: 0, borderRadius: 6, background: '#2563eb', color: '#fff', cursor: 'pointer' }}>Шагналд хүсэлт гаргах</button>
+          <button type="button" onClick={() => setRequestOpen('award')} className="xstyle-c86d4a9458">Шагналд хүсэлт гаргах</button>
           <ProfessionalProfileRecords mode={mode} awards={awards} degrees={degrees} />
         </>
       ) : (
@@ -129,14 +129,14 @@ export default function ProfessionalProfilePanel({ mode, awards, degrees, onSave
               setDegree({ name: '', certificate_number: '', certificate_url: '', status: 'Одоо байгаа зэрэг', issued_date: '' });
               setUploadResetKey((current) => current + 1);
             });
-          }} style={{ display: 'grid', gap: 8 }}>
-            <label style={{ display: 'grid', gap: 4, fontWeight: 600 }}>Мэргэжлийн зэрэг
-            <select required value={degree.name} onChange={(event) => setDegree({ ...degree, name: event.target.value })} style={field}>
+          }} className="xstyle-527b1a1e27">
+            <label className="xstyle-52939dd7b9">Мэргэжлийн зэрэг
+            <select required value={degree.name} onChange={(event) => setDegree({ ...degree, name: event.target.value })} className="xstyle-e69792f673">
               <option value="">Зэрэг сонгох</option>{['Заах аргач', 'Тэргүүлэх', 'Зөвлөх'].map((name) => <option key={name} value={name}>{name}</option>)}
             </select>
             </label>
-            <label style={{ display: 'grid', gap: 4, fontWeight: 600 }}>Зэргийн үнэмлэхний дугаар
-              <input required placeholder="Үнэмлэхний дугаар" value={degree.certificate_number} onChange={(event) => setDegree({ ...degree, certificate_number: event.target.value })} style={field} />
+            <label className="xstyle-52939dd7b9">Зэргийн үнэмлэхний дугаар
+              <input required placeholder="Үнэмлэхний дугаар" value={degree.certificate_number} onChange={(event) => setDegree({ ...degree, certificate_number: event.target.value })} className="xstyle-e69792f673" />
             </label>
             <LosslessCloudinaryUpload
               label="Зэргийн үнэмлэх (зөвхөн PDF)"
@@ -146,10 +146,10 @@ export default function ProfessionalProfilePanel({ mode, awards, degrees, onSave
               onUploaded={(file) => setDegree({ ...degree, certificate_url: file.url })}
               onRemoved={() => setDegree((current) => ({ ...current, certificate_url: '' }))}
             />
-            <input type="date" value={degree.issued_date} onChange={(event) => setDegree({ ...degree, issued_date: event.target.value })} style={field} />
+            <input type="date" value={degree.issued_date} onChange={(event) => setDegree({ ...degree, issued_date: event.target.value })} className="xstyle-e69792f673" />
             <button type="submit">Зэрэг бүртгэх</button>
           </form>
-          <button type="button" onClick={() => setRequestOpen('degree')} style={{ marginTop: 12, padding: '8px 12px', border: 0, borderRadius: 6, background: '#2563eb', color: '#fff', cursor: 'pointer' }}>Хүсэлт гаргах</button>
+          <button type="button" onClick={() => setRequestOpen('degree')} className="xstyle-c86d4a9458">Хүсэлт гаргах</button>
           <ProfessionalProfileRecords mode={mode} awards={awards} degrees={degrees} />
         </>
       )}

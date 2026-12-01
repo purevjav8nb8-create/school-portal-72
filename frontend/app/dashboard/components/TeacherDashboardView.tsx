@@ -86,17 +86,17 @@ export default function TeacherDashboardView({
     && unreadNotificationKeys.has(`Хөтөлбөр:${returnedPlanNotificationId(programPlan.submittedAt, programPlan.reviewedAt)}`);
 
   return (
-    <main className="dashboard-compact" style={{ height: '100vh', overflow: 'hidden', backgroundColor: '#f8fafc', padding: 6 }}>
+    <main className={["dashboard-compact", "xstyle-10a2a63c34"].filter(Boolean).join(' ')} >
       <Header user={user} onLogout={onLogout} />
-      <div className="dashboard-grid" style={{ display: 'grid', gridTemplateColumns: '150px minmax(0, 1fr) 180px', gap: 8, marginTop: 7, height: 'calc(100vh - 100px)', alignItems: 'start' }}>
-        <aside style={{ height: '100%', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', paddingRight: 4 }}>
+      <div className={["dashboard-grid", "xstyle-2c60ecdb63"].filter(Boolean).join(' ')} >
+        <aside className="xstyle-23d736eead">
           <SideMenu activeCategory={activeCategory} setActiveCategory={handleCategoryChange} categories={categories} notificationCounts={notificationCounts} notificationError={notificationError} />
           <TeachingClassesPanel unit={teacher.unit} initialClasses={teacher.teaching_classes ?? []} />
         </aside>
-        <section style={{ minWidth: 0, height: '100%', overflowY: 'auto', overflowX: 'hidden', paddingRight: 4 }}>
-          <div className="dashboard-content" style={{ minHeight: 220, padding: 8, background: '#fff', borderRadius: 10, boxShadow: '0 2px 10px rgba(0,0,0,0.06)' }}>
-            {errorMessage && <p role="alert" style={{ color: '#b91c1c' }}>{errorMessage}</p>}
-            {successMessage && <p role="status" style={{ color: '#047857' }}>{successMessage}</p>}
+        <section className="xstyle-7d7e9fddbe">
+          <div className={["dashboard-content", "xstyle-d4aa1a27d5"].filter(Boolean).join(' ')} >
+            {errorMessage && <p role="alert" className="xstyle-e1799de988">{errorMessage}</p>}
+            {successMessage && <p role="status" className="xstyle-5a57910299">{successMessage}</p>}
             {activeCategory === 'Ирц' && (
               <>
                 <AttendanceTable
@@ -113,11 +113,11 @@ export default function TeacherDashboardView({
             {activeCategory === 'Хуваарь' && <TeachingSchedulePanel teachingSchedule={teachingSchedule} />}
             {activeCategory === 'Сургалт' && (
               <section>
-                <h2 style={{ marginTop: 0 }}>Миний сургалт</h2>
+                <h2 className="xstyle-0a3bd04ed3">Миний сургалт</h2>
                 <TrainingForm onAddTraining={async (training) => { await onTraining(training); }} />
                 {trainings.length === 0
                   ? <p>Сургалт бүртгэгдээгүй байна.</p>
-                  : <div style={{ display: 'grid', gap: 8 }}>{[...trainings]
+                  : <div className="xstyle-527b1a1e27">{[...trainings]
                     .sort((left, right) => right.endDate.localeCompare(left.endDate) || right.startDate.localeCompare(left.startDate) || right.createdAt.localeCompare(left.createdAt))
                     .map((item) => <RecordFeedCard
                       key={item.id}

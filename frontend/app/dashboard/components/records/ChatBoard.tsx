@@ -18,14 +18,14 @@ export default function ChatBoard({ isAdmin = false, showUnreadCount = false, on
   } = useChatBoard({ onConversationViewed });
 
   return (
-    <section style={{ display: 'grid', gap: 8, minHeight: 360 }}>
+    <section className="xstyle-b7edeff99d">
       <header>
-        <h2 style={{ margin: 0 }}>Чат</h2>
-        <p style={{ margin: '5px 0 0', color: '#64748b', fontSize: 13 }}>Хэрэглэгч хайж хувийн чат эхлүүлэх боломжтой.</p>
+        <h2 className="xstyle-7c9528ae61">Чат</h2>
+        <p className="xstyle-2f74daf88b">Хэрэглэгч хайж хувийн чат эхлүүлэх боломжтой.</p>
       </header>
-      {errorMessage && <p role="alert" style={{ margin: 0, color: '#b91c1c' }}>{errorMessage}</p>}
+      {errorMessage && <p role="alert" className="xstyle-c38bf8b3de">{errorMessage}</p>}
       {loading ? <p>Чат ачаалж байна...</p> : (
-        <div className="chat-layout" style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 250px) minmax(0, 1fr)', minHeight: 360, border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden' }}>
+        <div className={["chat-layout", "xstyle-ac703c8be4"].filter(Boolean).join(' ')} >
           <ChatSidebar
             conversations={conversations}
             selectedId={selectedId}

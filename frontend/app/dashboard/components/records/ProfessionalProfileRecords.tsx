@@ -31,7 +31,7 @@ interface Props {
 
 export default function ProfessionalProfileRecords({ mode, awards, degrees }: Props) {
   return (
-    <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+    <div className="xstyle-357551dc42">
       {mode === 'award' ? awards.map((item) => (
         <RecordFeedCard
           key={item.id}

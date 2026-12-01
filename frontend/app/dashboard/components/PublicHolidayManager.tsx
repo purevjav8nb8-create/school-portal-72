@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import styles from './TeacherDetailModal.module.css';
+import styles from '../../styles/TeacherDetailModal.module.css';
 import { listPublicHolidays, PublicHoliday, removePublicHoliday, savePublicHoliday, savePublicHolidays } from './publicHolidaysApi';
 import { parsePublicHolidayText } from './publicHolidayImport';
 import PublicHolidayList from './PublicHolidayList';
@@ -130,9 +130,9 @@ export default function PublicHolidayManager({ initialYear, onChanged }: Props) 
       <button type="button" className={styles.secondaryButton} onClick={() => setOpen((current) => !current)}>
         {open ? 'Тохиргоо хаах' : 'Амралтын өдөр оруулах'}
       </button>
-      {open && <section aria-label="Бүх нийтийн амралтын өдөр тохируулах" style={{ margin: '0 0 12px', padding: 14, border: '1px solid #dbeafe', borderRadius: 12, background: '#f8fbff' }}>
-        <h4 style={{ margin: '0 0 10px', fontSize: 14 }}>{validYear ? `${year} оны бүх нийтийн амралтын өдрүүд` : 'Он сонгоно уу'}</h4>
-        <label className={styles.field} style={{ maxWidth: 180, marginBottom: 10 }}>
+      {open && <section aria-label="Бүх нийтийн амралтын өдөр тохируулах" className="xstyle-b1fb157500">
+        <h4 className="xstyle-f3d08fb734">{validYear ? `${year} оны бүх нийтийн амралтын өдрүүд` : 'Он сонгоно уу'}</h4>
+        <label className={[styles.field, "xstyle-aae1d9a5ae"].filter(Boolean).join(' ')} >
           Жил
           <input
             className={styles.input}
@@ -148,22 +148,22 @@ export default function PublicHolidayManager({ initialYear, onChanged }: Props) 
             }}
           />
         </label>
-        <label className={styles.field} style={{ marginBottom: 10 }}>
+        <label className={[styles.field, "xstyle-6b6b924be1"].filter(Boolean).join(' ')} >
           Жилийн амралтын өдрүүдийг жагсаалтаар оруулах
           <textarea
-            className={styles.input}
+            className={[styles.input, "xstyle-0b03fa47ae"].filter(Boolean).join(' ')}
             rows={7}
             value={bulkText}
             onChange={(event) => setBulkText(event.target.value)}
             placeholder={'1-р сарын 1 - Пүрэв гараг\n7-р сарын 10-15 /Үндэсний их баяр наадам/ - Баасан, Бямба, Ням, Даваа, Мягмар, Лхагва гараг'}
-            style={{ resize: 'vertical' }}
+
           />
-          <small style={{ fontWeight: 400 }}>Мөр бүрийг жишээний хэлбэрээр оруулна. Жилийг дээрх талбараас авна; `/.../` доторх нэрийг амралтын өдөрт хадгална.</small>
+          <small className="xstyle-2d0173aa75">Мөр бүрийг жишээний хэлбэрээр оруулна. Жилийг дээрх талбараас авна; `/.../` доторх нэрийг амралтын өдөрт хадгална.</small>
         </label>
         <button type="button" className={styles.primaryButton} disabled={!validYear || saving || loading || !bulkText.trim()} onClick={() => void importHolidays()}>
           {saving ? 'Хадгалж байна...' : 'Жагсаалтыг хадгалах'}
         </button>
-        <form onSubmit={(event) => void addHoliday(event)} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', alignItems: 'end', gap: 10 }}>
+        <form onSubmit={(event) => void addHoliday(event)} className="xstyle-007ee1a675">
           <label className={styles.field}>
             Огноо
             <input
@@ -184,8 +184,8 @@ export default function PublicHolidayManager({ initialYear, onChanged }: Props) 
             {saving ? 'Хадгалж байна...' : 'Өдөр нэмэх'}
           </button>
         </form>
-        {errorMessage && <p role="alert" className={styles.error} style={{ marginTop: 10 }}>{errorMessage}</p>}
-        {successMessage && <p role="status" style={{ margin: '10px 0 0', color: '#15803d', fontSize: 13 }}>{successMessage}</p>}
+        {errorMessage && <p role="alert" className={[styles.error, "xstyle-8bb152de9c"].filter(Boolean).join(' ')} >{errorMessage}</p>}
+        {successMessage && <p role="status" className="xstyle-d39b1c766b">{successMessage}</p>}
         <PublicHolidayList
           loading={loading}
           validYear={validYear}

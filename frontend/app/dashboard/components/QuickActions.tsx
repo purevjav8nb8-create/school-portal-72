@@ -7,19 +7,7 @@ import { DashboardCategory, ReportGradeBand } from '../types';
 import ReportPreviewDialog from './records/ReportPreviewDialog';
 import ExternalLoginLinks from './ExternalLoginLinks';
 
-function buttonStyle(color: string) {
-  return {
-    backgroundColor: color,
-    color: 'white',
-    border: 'none',
-    padding: '9px 10px',
-    borderRadius: '10px',
-    fontWeight: 'bold' as const,
-    cursor: 'pointer',
-    fontSize: '12px',
-    width: '100%',
-  };
-}
+
 
 interface Props {
   unit: string;
@@ -117,16 +105,12 @@ export default function QuickActions({
 
   return (
     <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '12px',
-      }}
+      className="xstyle-9af32c91f0"
     >
-      {showReports && <button style={buttonStyle('#107c41')} onClick={() => void previewExcel()}>📊 Excel Тайлан татах</button>}
+      {showReports && <button className={["xstyle-e8ec85ebba", "xstyle-1e09f4d34d"].filter(Boolean).join(' ')}  onClick={() => void previewExcel()}>📊 Excel Тайлан татах</button>}
 
-      {showReports && <button style={buttonStyle('#dc2626')} onClick={() => void previewPdf()}>📄 PDF Тайлан татах</button>}
-      {showReports && errorMessage && <small role="alert" style={{ color: '#b91c1c' }}>{errorMessage}</small>}
+      {showReports && <button className={["xstyle-e8ec85ebba", "xstyle-b4862f538e"].filter(Boolean).join(' ')}  onClick={() => void previewPdf()}>📄 PDF Тайлан татах</button>}
+      {showReports && errorMessage && <small role="alert" className="xstyle-e1799de988">{errorMessage}</small>}
       <ExternalLoginLinks enableCredentialCopy={enableCredentialCopy} />
       <ReportPreviewDialog
         report={preview}

@@ -40,16 +40,6 @@ export default function ProgramPlanPanel({ programPlan, unit, subjects, busy: op
   const [busy, setBusy] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [uploadResetKey, setUploadResetKey] = useState(0);
-  const fieldStyle = {
-    width: '100%',
-    padding: '11px 12px',
-    border: '1px solid #cbd5e1',
-    borderRadius: 8,
-    background: '#fff',
-    color: '#172033',
-    boxSizing: 'border-box' as const,
-    fontFamily: 'Arial, sans-serif',
-  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -71,10 +61,10 @@ export default function ProgramPlanPanel({ programPlan, unit, subjects, busy: op
   };
 
   return (
-    <section style={{ display: 'grid', gap: 18, maxWidth: 720, fontFamily: 'Arial, sans-serif' }}>
+    <section className="xstyle-73e66a76d3">
       <header>
-        <h2 style={{ margin: 0, fontSize: 22, color: '#172033' }}>Хөтөлбөр, төлөвлөгөө</h2>
-        <p style={{ margin: '6px 0 0', color: '#64748b' }}>Материалаа илгээгээд баталгаажуулалтын төлөвөө эндээс харна.</p>
+        <h2 className="xstyle-82e5101ad1">Хөтөлбөр, төлөвлөгөө</h2>
+        <p className="xstyle-6498331997">Материалаа илгээгээд баталгаажуулалтын төлөвөө эндээс харна.</p>
       </header>
       <RecordFeedCard
         label="Хөтөлбөр, төлөвлөгөө"
@@ -91,14 +81,14 @@ export default function ProgramPlanPanel({ programPlan, unit, subjects, busy: op
             if (!window.confirm('Хөтөлбөр, төлөвлөгөөг устгах уу? Устгасны дараа дахин илгээж болно.')) return;
             await onDelete();
           }}
-          style={{ marginTop: 10, padding: '7px 12px', border: 0, borderRadius: 6, background: busy || operationBusy ? '#cbd5e1' : '#dc2626', color: '#fff', fontWeight: 700, cursor: busy || operationBusy ? 'not-allowed' : 'pointer' }}
+          className="xstyle-d24027ffbe" style={{ "background": (busy || operationBusy ? '#cbd5e1' : '#dc2626'), "cursor": (busy || operationBusy ? 'not-allowed' : 'pointer') }}
         >
           {busy || operationBusy ? 'Устгаж байна...' : 'Төлөвлөгөө устгах'}
         </button>}
       />
       <FloatingComposer title="Хөтөлбөр, төлөвлөгөө оруулах" label="Хөтөлбөр, төлөвлөгөө оруулах">
-      {(close) => <form onSubmit={async (event) => { await submit(event); if (documentUrl && grade && subject) close(); }} style={{ display: 'grid', gap: 12, padding: 16, border: '1px solid #e2e8f0', borderRadius: 8 }}>
-        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, fontFamily: 'Arial, sans-serif' }}>Хөтөлбөр илгээх</h3>
+      {(close) => <form onSubmit={async (event) => { await submit(event); if (documentUrl && grade && subject) close(); }} className="xstyle-3be3d706a0">
+        <h3 className="xstyle-67b886d034">Хөтөлбөр илгээх</h3>
         <ClassFields
           unit={unit}
           subjects={subjects}
@@ -118,9 +108,9 @@ export default function ProgramPlanPanel({ programPlan, unit, subjects, busy: op
             onUploaded={(file) => { setDocumentUrl(file.url); setDocumentName(file.name); setUploadError(''); }}
             onRemoved={() => { setDocumentUrl(''); setDocumentName(''); }}
           />
-          {uploadError && <small role="alert" style={{ color: '#b91c1c' }}>{uploadError}</small>}
-        <textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Тайлбар (заавал биш)" style={fieldStyle} />
-        <button type="submit" disabled={busy} style={{ padding: '8px 12px', border: 0, borderRadius: 6, background: busy ? '#cbd5e1' : '#0f766e', color: '#fff', fontWeight: 700, cursor: busy ? 'not-allowed' : 'pointer' }}>
+          {uploadError && <small role="alert" className="xstyle-e1799de988">{uploadError}</small>}
+        <textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Тайлбар (заавал биш)" className="xstyle-9a23448ec5" />
+        <button type="submit" disabled={busy} className="xstyle-bb7f257811" style={{ "background": (busy ? '#cbd5e1' : 'var(--school-teal)'), "cursor": (busy ? 'not-allowed' : 'pointer') }}>
           {busy ? 'Илгээж байна...' : 'Хөтөлбөр илгээх'}
         </button>
       </form>}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { messageStyle } from './academicScheduleStyles';
+
 import AcademicYearSection from './AcademicYearSection';
 import OvertimeReportSection from './OvertimeReportSection';
 import SchedulePreviewModal from './SchedulePreviewModal';
@@ -20,15 +20,15 @@ export default function AcademicSchedulePanel() {
   const previewStatus = previewTermId ? data.termStatuses[previewTermId] : undefined;
 
   return (
-    <section style={{ display: 'grid', gap: 16 }}>
+    <section className="xstyle-d7cadf5aff">
       <header>
-        <h2 style={{ margin: 0 }}>Хичээлийн жил, хуваарь, илүү цаг</h2>
-        <p style={{ margin: '6px 0 0', color: '#475569', fontSize: 13 }}>
+        <h2 className="xstyle-7c9528ae61">Хичээлийн жил, хуваарь, илүү цаг</h2>
+        <p className="xstyle-a3aba3d4de">
           Багш бүрийн долоо хоногийн норм 19 цаг. Хуваарь болон улирлын өдрүүдээр сарын бодит цаг, норм, илүү цагийг автоматаар бодно.
         </p>
       </header>
-      {errorMessage && <p role="alert" style={messageStyle('#b91c1c')}>{errorMessage}</p>}
-      {successMessage && <p role="status" style={messageStyle('#15803d')}>{successMessage}</p>}
+      {errorMessage && <p role="alert" className={["xstyle-444ba78f98", "xstyle-e1799de988"].filter(Boolean).join(' ')} >{errorMessage}</p>}
+      {successMessage && <p role="status" className={["xstyle-444ba78f98", "xstyle-44e9cdc483"].filter(Boolean).join(' ')} >{successMessage}</p>}
       <AcademicYearSection data={data} actions={actions} operations={operations} onPreview={setPreviewTermId} />
       <OvertimeReportSection
         startDate={data.draft.start_date}

@@ -1,6 +1,6 @@
 import { Teacher } from '../types';
 import AttendanceMonthGrid from './AttendanceMonthGrid';
-import styles from './TeacherDetailModal.module.css';
+import styles from '../../styles/TeacherDetailModal.module.css';
 
 interface Props {
   teacher: Teacher;

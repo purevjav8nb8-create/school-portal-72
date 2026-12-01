@@ -21,7 +21,7 @@ const allowedFormats = ['png', 'jpg', 'jpeg', 'webp', 'pdf', 'doc', 'docx', 'xls
 
 export default function AnnouncementAttachments({ attachments, onChange }: Props) {
   return (
-    <div style={{ display: 'grid', gap: 8 }}>
+    <div className="xstyle-527b1a1e27">
       <LosslessCloudinaryUpload
         label="Зураг, PDF эсвэл Office файл хавсаргах"
         formats={allowedFormats}
@@ -30,7 +30,7 @@ export default function AnnouncementAttachments({ attachments, onChange }: Props
         onUploaded={(attachment: UploadedFile) => onChange((current) => [...current, attachment])}
       />
       {attachments.map((attachment, index) => (
-        <div key={attachment.url} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+        <div key={attachment.url} className="xstyle-cb97f57098">
           <a href={attachment.url} target="_blank" rel="noreferrer">{attachment.name}</a>
           <button type="button" onClick={() => onChange((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Хасах</button>
         </div>

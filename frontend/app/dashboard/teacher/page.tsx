@@ -44,8 +44,8 @@ export default function TeacherDashboardPage() {
     !workspace.loading && !!workspace.user,
   );
 
-  if (workspace.loading) return <main style={{ padding: 32 }}>Ачаалж байна...</main>;
-  if (!workspace.user) return <main style={{ padding: 32 }} role="alert">{errorMessage || workspace.errorMessage || 'Багшийн мэдээлэл олдсонгүй.'}</main>;
+  if (workspace.loading) return <main className="xstyle-88e0bf24dc">Ачаалж байна...</main>;
+  if (!workspace.user) return <main className="xstyle-88e0bf24dc" role="alert">{errorMessage || workspace.errorMessage || 'Багшийн мэдээлэл олдсонгүй.'}</main>;
 
   const user = workspace.user;
   const unit: Teacher['unit'] = ['БАЗАН', 'БУЗАН', 'НУЗАН'].includes(user.unit) ? user.unit as Teacher['unit'] : 'БАЗАН';

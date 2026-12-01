@@ -27,26 +27,18 @@ export default function UnitTargetSelector({
   };
 
   return (
-    <fieldset style={{ margin: 0, padding: compact ? '5px 8px' : 8, border: '1px solid #cbd5e1', borderRadius: 8 }}>
-      {label && <legend style={{ fontSize: compact ? 12 : undefined }}>{label}</legend>}
+    <fieldset className="xstyle-b0e7e0ee51" style={{ "padding": (compact ? '5px 8px' : 8) }}>
+      {label && <legend style={{ "fontSize": (compact ? 12 : undefined) }}>{label}</legend>}
       <button
         type="button"
         aria-pressed={allSelected}
         onClick={selectAll}
-        style={{
-          marginRight: compact ? 8 : 10,
-          padding: compact ? '2px 6px' : '3px 8px',
-          border: `1px solid ${allSelected ? '#0f766e' : '#cbd5e1'}`,
-          borderRadius: 5,
-          background: allSelected ? '#ccfbf1' : '#fff',
-          color: '#134e4a',
-          cursor: 'pointer',
-        }}
+        className="xstyle-f0c511320e" style={{ "marginRight": (compact ? 8 : 10), "padding": (compact ? '2px 6px' : '3px 8px'), "border": (`1px solid ${allSelected ? 'var(--school-teal)' : '#cbd5e1'}`), "background": (allSelected ? '#ccfbf1' : '#fff') }}
       >
         Бүгд
       </button>
       {SCHOOL_UNITS.map((unit) => (
-        <label key={unit} style={{ marginRight: compact ? 8 : 10, fontSize: compact ? 12 : undefined }}>
+        <label key={unit} style={{ "marginRight": (compact ? 8 : 10), "fontSize": (compact ? 12 : undefined) }}>
           <input
             type="checkbox"
             checked={selectedUnits.includes(unit)}
@@ -56,7 +48,7 @@ export default function UnitTargetSelector({
         </label>
       ))}
       {selectedUnits.length === 0 && (
-        <small style={{ display: 'block', marginTop: 4, color: '#64748b' }}>
+        <small className="xstyle-39b51a0f6c">
           Хүлээн авагчийн нэгжийг сонгоно уу.
         </small>
       )}

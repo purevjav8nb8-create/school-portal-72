@@ -7,7 +7,7 @@ import { gradesForUnit, romanGrade } from './records/ClassFields';
 import { supabase } from '../../../lib/supabaseClient';
 
 type TeachingClass = NonNullable<Teacher['teaching_classes']>[number];
-const fieldStyle = { display: 'block', width: '100%', marginTop: 4, padding: 9, border: '1px solid #cbd5e1', borderRadius: 6, boxSizing: 'border-box' as const };
+
 
 interface Props {
   unit: string;
@@ -60,25 +60,25 @@ export default function TeachingClassesPanel({ unit, initialClasses }: Props) {
   };
 
   return (
-    <section style={{ display: 'grid', gap: 7, margin: '10px 0', padding: 8, border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 12 }}>
+    <section className="xstyle-c331855693">
       <strong>Даасан анги</strong>
       {classes.length === 0 && !addingClass && <>
         <span>Даасан анги оноогоогүй.</span>
-        <button type="button" disabled={saving} onClick={() => setAddingClass(true)} style={{ padding: 8, border: 0, borderRadius: 6, background: '#2563eb', color: '#fff', cursor: saving ? 'wait' : 'pointer', fontWeight: 700 }}>Даасан анги нэмэх</button>
+        <button type="button" disabled={saving} onClick={() => setAddingClass(true)} className="xstyle-f2706f2975" style={{ "cursor": (saving ? 'wait' : 'pointer') }}>Даасан анги нэмэх</button>
       </>}
       {(classes.length > 0 || addingClass) && <>
       {classes.map((item) => (
-        <div key={`${item.grade}-${item.section}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 8px', border: '1px solid #e2e8f0', borderRadius: 7, background: '#f8fafc' }}>
+        <div key={`${item.grade}-${item.section}`} className="xstyle-b79528c661">
           <span>{romanGrade(item.grade)} анги {item.section}</span>
-          <button type="button" disabled={saving} onClick={() => void saveClasses(classes.filter((current) => current !== item))} aria-label={`${item.grade}-р анги ${item.section} даасан ангиас хасах`} style={{ padding: '2px 6px', border: 0, borderRadius: 5, background: '#fee2e2', color: '#b91c1c', cursor: 'pointer' }}>×</button>
+          <button type="button" disabled={saving} onClick={() => void saveClasses(classes.filter((current) => current !== item))} aria-label={`${item.grade}-р анги ${item.section} даасан ангиас хасах`} className="xstyle-067f9f813d">×</button>
         </div>
       ))}
-      <label>Анги<select value={grade} onChange={(event) => setGrade(Number(event.target.value))} style={fieldStyle}>{grades.map((item) => <option key={item} value={item}>{romanGrade(item)} анги</option>)}</select></label>
-      <label>Бүлэг<select value={section} onChange={(event) => setSection(event.target.value)} style={fieldStyle}>{['А', 'Б', 'В', 'Г', 'Д', 'Е', 'Ё', 'Ж', 'З', 'С'].map((item) => <option key={item}>{item}</option>)}</select></label>
-      <button type="button" disabled={saving || classes.length >= 5} onClick={addClass} style={{ padding: 8, border: 0, borderRadius: 6, background: saving ? '#94a3b8' : '#2563eb', color: '#fff', cursor: saving ? 'wait' : 'pointer', fontWeight: 700 }}>{classes.length === 0 ? 'Сонгосон ангийг хадгалах' : 'Даасан анги нэмэх'}</button>
-      {classes.length === 0 && <button type="button" disabled={saving} onClick={() => setAddingClass(false)} style={{ padding: 8, border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff', color: '#334155', cursor: saving ? 'wait' : 'pointer' }}>Болих</button>}
+      <label>Анги<select value={grade} onChange={(event) => setGrade(Number(event.target.value))} className="xstyle-6063f96872">{grades.map((item) => <option key={item} value={item}>{romanGrade(item)} анги</option>)}</select></label>
+      <label>Бүлэг<select value={section} onChange={(event) => setSection(event.target.value)} className="xstyle-6063f96872">{['А', 'Б', 'В', 'Г', 'Д', 'Е', 'Ё', 'Ж', 'З', 'С'].map((item) => <option key={item}>{item}</option>)}</select></label>
+      <button type="button" disabled={saving || classes.length >= 5} onClick={addClass} className="xstyle-4aefd10696" style={{ "background": (saving ? '#94a3b8' : 'var(--school-primary)'), "cursor": (saving ? 'wait' : 'pointer') }}>{classes.length === 0 ? 'Сонгосон ангийг хадгалах' : 'Даасан анги нэмэх'}</button>
+      {classes.length === 0 && <button type="button" disabled={saving} onClick={() => setAddingClass(false)} className="xstyle-a6fb6cad17" style={{ "cursor": (saving ? 'wait' : 'pointer') }}>Болих</button>}
       </>}
-      {message && <small role="alert" style={{ color: '#b91c1c' }}>{message}</small>}
+      {message && <small role="alert" className="xstyle-e1799de988">{message}</small>}
     </section>
   );
 }

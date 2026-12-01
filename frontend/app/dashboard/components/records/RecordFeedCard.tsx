@@ -52,28 +52,28 @@ export default function RecordFeedCard({
   );
 
   return (
-    <article style={{ display: 'flex', alignItems: 'stretch', gap: 10, padding: 9, border: '1px solid #e2e8f0', borderRadius: 8, background: '#fff', fontWeight: unread ? 600 : 400 }}>
-      <div style={{ flex: '0 0 96px', width: 96, height: 68, display: 'grid', placeItems: 'center', overflow: 'hidden', borderRadius: 8, background: '#eff6ff', color: '#2563eb' }}>
+    <article className="xstyle-8be7060d77" style={{ "fontWeight": (unread ? 600 : 400) }}>
+      <div className="xstyle-a7721a21c2">
         {preview
           ? <FileAttachmentActions attachment={preview} inlinePreview previewWidth={96} previewHeight={68} />
           : previewPdf
             ? <FileAttachmentActions attachment={previewPdf} inlinePreview previewWidth={96} previewHeight={68} />
           : <FileText size={28} />}
       </div>
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <small style={{ color: '#047857' }}>{label}</small>
-        <h3 style={{ margin: '2px 0 4px', fontSize: 16, fontWeight: unread ? 700 : 400 }}>{title}</h3>
-        {description && <p style={{ margin: '0 0 5px', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{description}</p>}
-        {metadata && <p style={{ margin: '0 0 5px', color: '#475569', whiteSpace: 'pre-wrap' }}>{metadata}</p>}
-        {status && <span style={{ display: 'inline-block', marginBottom: 5, padding: '3px 8px', borderRadius: 999, background: '#f1f5f9', color: '#475569', fontSize: 12, fontWeight: unread ? 700 : 400 }}>{status}</span>}
-        {otherPdfPreviews.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 5 }}>
+      <div className="xstyle-7ea2042b69">
+        <small className="xstyle-5a57910299">{label}</small>
+        <h3 className="xstyle-92f8808899" style={{ "fontWeight": (unread ? 700 : 400) }}>{title}</h3>
+        {description && <p className="xstyle-8f3d19697f">{description}</p>}
+        {metadata && <p className="xstyle-f49b99f170">{metadata}</p>}
+        {status && <span className="xstyle-6a9e63d981" style={{ "fontWeight": (unread ? 700 : 400) }}>{status}</span>}
+        {otherPdfPreviews.length > 0 && <div className="xstyle-c504320822">
           {otherPdfPreviews.map((attachment) => <FileAttachmentActions key={attachment.url} attachment={attachment} inlinePreview previewWidth={144} previewHeight={100} />)}
         </div>}
-        {otherAttachments.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 5 }}>
+        {otherAttachments.length > 0 && <div className="xstyle-0d090c8bd9">
           {otherAttachments.map((attachment) => <FileAttachmentActions key={attachment.url} attachment={attachment} showName={false} />)}
         </div>}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          {(date || author) && <small style={{ color: '#64748b' }}>{date ? formatDate(date) : ''}{date && author ? ' · ' : ''}{author ? formatTeacherName(author) : ''}</small>}
+        <div className="xstyle-010c19df50">
+          {(date || author) && <small className="xstyle-9115531ad0">{date ? formatDate(date) : ''}{date && author ? ' · ' : ''}{author ? formatTeacherName(author) : ''}</small>}
           {action}
         </div>
       </div>

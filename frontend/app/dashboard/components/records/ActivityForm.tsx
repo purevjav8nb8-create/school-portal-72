@@ -39,15 +39,6 @@ export default function ActivityForm({ unit, subjects, onSubmit }: Props) {
   const [attachments, setAttachments] = useState<AnnouncementAttachment[]>([]);
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const fieldStyle = {
-    width: '100%',
-    padding: '11px 12px',
-    border: '1px solid #cbd5e1',
-    borderRadius: 8,
-    background: '#fff',
-    color: '#172033',
-    boxSizing: 'border-box' as const,
-  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -76,10 +67,10 @@ export default function ActivityForm({ unit, subjects, onSubmit }: Props) {
   const lessonAttendance = category === 'Хичээлд суусан';
 
   return (
-    <form onSubmit={submit} style={{ display: 'grid', gap: 10, padding: 14, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8 }}>
-      <h3 style={{ margin: 0 }}>Шинэ тэмдэглэл</h3>
-      {errorMessage && <p role="alert" style={{ color: '#b91c1c' }}>{errorMessage}</p>}
-      <select value={category} onChange={(event) => setCategory(event.target.value as ActivityCategory)} style={fieldStyle}>
+    <form onSubmit={submit} className="xstyle-3b970f75b0">
+      <h3 className="xstyle-7c9528ae61">Шинэ тэмдэглэл</h3>
+      {errorMessage && <p role="alert" className="xstyle-e1799de988">{errorMessage}</p>}
+      <select value={category} onChange={(event) => setCategory(event.target.value as ActivityCategory)} className="xstyle-7b788ce0d4">
         <option>Хичээлд суусан</option>
         <option>Сургалт, семинар</option>
         <option>Хурал, зөвлөгөөн</option>
@@ -95,15 +86,15 @@ export default function ActivityForm({ unit, subjects, onSubmit }: Props) {
           onSectionChange={setSection}
           onSubjectChange={setSubject}
         />
-      ) : <label style={{ display: 'grid', gap: 4, fontWeight: 600 }}>Гарчиг
-        <input required value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Гарчиг" style={fieldStyle} />
+      ) : <label className="xstyle-52939dd7b9">Гарчиг
+        <input required value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Гарчиг" className="xstyle-7b788ce0d4" />
       </label>}
-      <label style={{ display: 'grid', gap: 4, fontWeight: 600 }}>Огноо
-        <input required type="date" value={date} onChange={(event) => setDate(event.target.value)} style={fieldStyle} />
+      <label className="xstyle-52939dd7b9">Огноо
+        <input required type="date" value={date} onChange={(event) => setDate(event.target.value)} className="xstyle-7b788ce0d4" />
       </label>
-      <textarea rows={4} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Тэмдэглэл" style={fieldStyle} />
+      <textarea rows={4} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Тэмдэглэл" className="xstyle-7b788ce0d4" />
       <AnnouncementAttachments attachments={attachments} onChange={setAttachments} />
-      <button type="submit" disabled={busy} style={{ padding: '8px 12px', border: 0, borderRadius: 6, background: busy ? '#cbd5e1' : '#0f766e', color: '#fff', fontWeight: 700, cursor: busy ? 'wait' : 'pointer' }}>{busy ? 'Хадгалж байна...' : 'Илгээх'}</button>
+      <button type="submit" disabled={busy} className="xstyle-bb7f257811" style={{ "background": (busy ? '#cbd5e1' : 'var(--school-teal)'), "cursor": (busy ? 'wait' : 'pointer') }}>{busy ? 'Хадгалж байна...' : 'Илгээх'}</button>
     </form>
   );
 }

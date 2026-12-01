@@ -36,10 +36,10 @@ export default function EvaluationSummaryTable({
   onEvaluationViewed,
 }: Props) {
   return (
-    <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 12 }}>
+    <div className="xstyle-b6e2194ac5">
+      <table className="xstyle-b92495a9a6">
         <thead>
-          <tr>{['Анги', ...(!activeSubject ? ['Хичээл'] : []), ...evaluationLevels, 'Нийт', 'Дундаж', 'Багш (тоо)'].map((label) => <th key={label} style={{ padding: '4px 6px', background: '#fff' }}>{label}</th>)}</tr>
+          <tr>{['Анги', ...(!activeSubject ? ['Хичээл'] : []), ...evaluationLevels, 'Нийт', 'Дундаж', 'Багш (тоо)'].map((label) => <th key={label} className="xstyle-43e59ffc96">{label}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((item) => {
@@ -56,28 +56,24 @@ export default function EvaluationSummaryTable({
                     markViewed();
                   }
                 } : undefined}
-                style={{
-                  borderTop: '1px solid #e2e8f0',
-                  fontWeight: isUnread ? 600 : 400,
-                  cursor: isUnread ? 'pointer' : undefined,
-                }}
+                className="xstyle-1caff18334" style={{ "fontWeight": (isUnread ? 600 : 400), "cursor": (isUnread ? 'pointer' : undefined) }}
               >
-                <td style={{ padding: '4px 6px' }}>{item.grade}-{item.section}</td>
-                {!activeSubject && <td style={{ padding: '4px 6px' }}>{item.subject}</td>}
-                {evaluationLevels.map((level) => <td key={level} style={{ padding: '4px 6px' }}>{item.levels[level] ?? 0}</td>)}
-                <td style={{ padding: '4px 6px' }}>{item.students}</td>
-                <td style={{ padding: '4px 6px' }}>{item.average.toFixed(1)}</td>
-                <td style={{ padding: '4px 6px' }}>{item.teacherNames}{item.teacherCount ? ` (${item.teacherCount})` : ''}</td>
+                <td className="xstyle-0999b868a2">{item.grade}-{item.section}</td>
+                {!activeSubject && <td className="xstyle-0999b868a2">{item.subject}</td>}
+                {evaluationLevels.map((level) => <td key={level} className="xstyle-0999b868a2">{item.levels[level] ?? 0}</td>)}
+                <td className="xstyle-0999b868a2">{item.students}</td>
+                <td className="xstyle-0999b868a2">{item.average.toFixed(1)}</td>
+                <td className="xstyle-0999b868a2">{item.teacherNames}{item.teacherCount ? ` (${item.teacherCount})` : ''}</td>
               </tr>
             );
           })}
-          <tr style={{ borderTop: '2px solid #94a3b8', background: '#e2e8f0', fontWeight: 700 }}>
-            <td style={{ padding: '4px 6px' }}>Нэгтгэл</td>
-            {!activeSubject && <td style={{ padding: '4px 6px' }} />}
-            {evaluationLevels.map((level) => <td key={level} style={{ padding: '4px 6px' }}>{totals.levels[level]}</td>)}
-            <td style={{ padding: '4px 6px' }}>{totals.students}</td>
-            <td style={{ padding: '4px 6px' }}>{(totals.students ? totals.weightedScore / totals.students : 0).toFixed(1)}</td>
-            <td style={{ padding: '4px 6px' }} />
+          <tr className="xstyle-d219f45767">
+            <td className="xstyle-0999b868a2">Нэгтгэл</td>
+            {!activeSubject && <td className="xstyle-0999b868a2" />}
+            {evaluationLevels.map((level) => <td key={level} className="xstyle-0999b868a2">{totals.levels[level]}</td>)}
+            <td className="xstyle-0999b868a2">{totals.students}</td>
+            <td className="xstyle-0999b868a2">{(totals.students ? totals.weightedScore / totals.students : 0).toFixed(1)}</td>
+            <td className="xstyle-0999b868a2" />
           </tr>
         </tbody>
       </table>

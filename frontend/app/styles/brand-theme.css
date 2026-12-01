@@ -1,0 +1,17 @@
+:root {
+  --school-primary: #2563eb;
+  --school-primary-strong: #1d4ed8;
+  --school-primary-deep: #1e40af;
+  --school-primary-heading: #174a8b;
+  --school-primary-shadow: rgba(37, 99, 235, 0.2);
+  --school-primary-shadow-soft: rgba(37, 99, 235, 0.14);
+  --school-primary-light: #dbeafe;
+  --school-primary-tint: #eff6ff;
+  --school-primary-border: #bfdbfe;
+  --school-primary-surface: #f8fbff;
+  --school-accent: #fb923c;
+  --school-accent-active: #ea580c;
+  --school-teal: #0f766e;
+  --school-login-background-color: #edf5ff;
+  --school-login-background-image: url('/login-background.webp');
+}

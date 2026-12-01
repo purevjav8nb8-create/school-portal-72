@@ -89,8 +89,8 @@ export default function DashboardPage() {
     }
   };
 
-  if (loading) return <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>Ачаалж байна...</div>;
-  if (authError) return <div role="alert" style={{ padding: 24, color: '#b91c1c' }}>{authError}</div>;
+  if (loading) return <div className="xstyle-eda055ace4">Ачаалж байна...</div>;
+  if (authError) return <div role="alert" className="xstyle-2d0da22978">{authError}</div>;
   if (!user) return null;
 
   return (

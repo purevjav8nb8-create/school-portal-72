@@ -86,34 +86,34 @@ export default function VercelMonthlyUsageCard({
     : [];
 
   return (
-    <article style={{ padding: 14, border: '1px solid #cbd5e1', borderRadius: 10, background: '#fff', boxShadow: '0 1px 4px rgba(15,23,42,.04)' }}>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+    <article className="xstyle-4e102b5181">
+      <header className="xstyle-e9fb6e42e0">
         <div>
-          <h3 style={{ margin: 0, color: '#0f172a', fontSize: 16 }}>Vercel сарын хэрэглээ</h3>
-          <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 12 }}>
+          <h3 className="xstyle-671a90168b">Vercel сарын хэрэглээ</h3>
+          <p className="xstyle-45a85668f9">
             {usage ? `${usage.month} · Хадгалсан утгууд автоматаар харагдана.` : 'Энэ сарын Vercel Usage утгууд.'}
           </p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="xstyle-dc55c765f2">
           <a
             href="https://vercel.com/portal72/portal72/usage"
             target="_blank"
             rel="noopener noreferrer"
-            style={{ display: 'inline-block', border: '1px solid #2563eb', borderRadius: 7, padding: '6px 9px', color: '#2563eb', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}
+            className="xstyle-54d789181f"
           >
             Vercel Usage нээх
           </a>
-          <button type="button" onClick={draft ? () => setDraft(null) : startEditing} disabled={loading || saving} style={{ border: 0, borderRadius: 7, padding: '7px 10px', background: '#2563eb', color: '#fff', fontWeight: 700, cursor: loading || saving ? 'wait' : 'pointer' }}>
+          <button type="button" onClick={draft ? () => setDraft(null) : startEditing} disabled={loading || saving} className="xstyle-5b83179f01" style={{ "cursor": (loading || saving ? 'wait' : 'pointer') }}>
             {draft ? 'Болих' : 'Тоонууд оруулах'}
           </button>
         </div>
       </header>
-      {error && <p role="alert" style={{ margin: '8px 0', color: '#b91c1c', fontSize: 12 }}>{error}</p>}
-      {!usage && loading && <p style={{ margin: '12px 0', color: '#64748b', fontSize: 13 }}>Сарын хэрэглээг ачаалж байна...</p>}
+      {error && <p role="alert" className="xstyle-ad58828897">{error}</p>}
+      {!usage && loading && <p className="xstyle-d60a6c4912">Сарын хэрэглээг ачаалж байна...</p>}
       {draft
-        ? <form onSubmit={saveUsage} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10, marginTop: 12 }}>
+        ? <form onSubmit={saveUsage} className="xstyle-7e1b025c59">
           {monthlyUsageFields.map((field) => (
-            <label key={field.key} style={{ display: 'grid', gap: 4, color: '#334155', fontSize: 12, fontWeight: 600 }}>
+            <label key={field.key} className="xstyle-27bd6fa3d2">
               {field.label} ({field.unit})
               <input
                 type="number"
@@ -122,27 +122,27 @@ export default function VercelMonthlyUsageCard({
                 required
                 value={draft[field.key]}
                 onChange={(event) => setDraft({ ...draft, [field.key]: event.target.value })}
-                style={{ width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: 6, padding: '8px 9px', color: '#0f172a' }}
+                className="xstyle-53c960735c"
               />
             </label>
           ))}
-          <p style={{ gridColumn: '1 / -1', margin: 0, color: '#64748b', fontSize: 11 }}>
+          <p className="xstyle-85393da348">
             ISR Reads нь 8 KB-ийн уншилтын нэгжээр хэмжигддэг бөгөөд Hobby-д тогтсон сарын квотгүй тул хувийн зураас харуулахгүй.
           </p>
-          {saveError && <p role="alert" style={{ gridColumn: '1 / -1', margin: 0, color: '#b91c1c', fontSize: 12 }}>{saveError}</p>}
-          <button type="submit" disabled={saving} style={{ gridColumn: '1 / -1', justifySelf: 'start', border: 0, borderRadius: 7, padding: '8px 12px', background: saving ? '#94a3b8' : '#15803d', color: '#fff', fontWeight: 700, cursor: saving ? 'wait' : 'pointer' }}>
+          {saveError && <p role="alert" className="xstyle-a5e9d0746d">{saveError}</p>}
+          <button type="submit" disabled={saving} className="xstyle-3d5c00203a" style={{ "background": (saving ? '#94a3b8' : '#15803d'), "cursor": (saving ? 'wait' : 'pointer') }}>
             {saving ? 'Хадгалж байна...' : 'Хадгалах'}
           </button>
         </form>
-        : usage && <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
+        : usage && <div className="xstyle-af6c05c70e">
           {quotaMetrics.map((metric) => (
             <MetricProgress key={metric.name} metric={{ ...metric, points: [{ date: usage.month, value: metric.total }] }} />
           ))}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-            <strong style={{ color: '#334155', fontSize: 13 }}>ISR Reads (8 KB-н нэгж)</strong>
-            <span style={{ color: '#0f172a', fontSize: 12, fontWeight: 700 }}>{usage.isr_reads.toLocaleString('mn-MN')}</span>
+          <div className="xstyle-40348ab8c4">
+            <strong className="xstyle-91869e1461">ISR Reads (8 KB-н нэгж)</strong>
+            <span className="xstyle-54fd62789a">{usage.isr_reads.toLocaleString('mn-MN')}</span>
           </div>
-          <small style={{ color: '#64748b', fontSize: 11 }}>
+          <small className="xstyle-90d3dc3101">
             Дараагийн календарь сарын эхэнд хэрэглээ автоматаар 0-оос эхэлнэ.
             {usage.updated_at ? ` Сүүлд хадгалсан: ${new Date(usage.updated_at).toLocaleString('mn-MN')}.` : ' Одоогоор утга оруулаагүй.'}
           </small>
@@ -164,27 +164,27 @@ function AnalyticsSummary({
   month: string;
 }) {
   return (
-    <div style={{ display: 'grid', gap: 8, paddingTop: 10, borderTop: '1px solid #e2e8f0' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <strong style={{ color: '#334155', fontSize: 13 }}>Vercel Web Analytics · {analytics?.month ?? month}</strong>
-        {analytics?.status === 'connected' && <span style={{ color: '#15803d', fontSize: 11, fontWeight: 700 }}>Шууд холбогдсон</span>}
+    <div className="xstyle-f7a08891a4">
+      <div className="xstyle-40348ab8c4">
+        <strong className="xstyle-91869e1461">Vercel Web Analytics · {analytics?.month ?? month}</strong>
+        {analytics?.status === 'connected' && <span className="xstyle-51c0e2453e">Шууд холбогдсон</span>}
       </div>
-      <p style={{ margin: 0, color: '#64748b', fontSize: 11 }}>
+      <p className="xstyle-7a60199922">
         Хуудасны бодит үзэлт ба давтагдаагүй хэрэглэгчийг Vercel API-аас авна. Энэ нь transfer/CDN/ISR usage биш.
       </p>
       {loading
-        ? <small style={{ color: '#64748b' }}>Analytics мэдээлэл ачаалж байна...</small>
+        ? <small className="xstyle-9115531ad0">Analytics мэдээлэл ачаалж байна...</small>
         : error
-          ? <p role="alert" style={{ margin: 0, color: '#b91c1c', fontSize: 12 }}>{error}</p>
+          ? <p role="alert" className="xstyle-0057755c2c">{error}</p>
           : analytics?.status === 'connected'
-            ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
-              <div><small style={{ color: '#64748b' }}>Хуудас үзэлт</small><div style={{ fontWeight: 700 }}>{analytics.pageviews?.toLocaleString('mn-MN')}</div></div>
-              <div><small style={{ color: '#64748b' }}>Давтагдаагүй хэрэглэгч</small><div style={{ fontWeight: 700 }}>{analytics.visitors?.toLocaleString('mn-MN')}</div></div>
+            ? <div className="xstyle-ad9b0713ff">
+              <div><small className="xstyle-9115531ad0">Хуудас үзэлт</small><div className="xstyle-80fb5c3a2f">{analytics.pageviews?.toLocaleString('mn-MN')}</div></div>
+              <div><small className="xstyle-9115531ad0">Давтагдаагүй хэрэглэгч</small><div className="xstyle-80fb5c3a2f">{analytics.visitors?.toLocaleString('mn-MN')}</div></div>
             </div>
-            : <p role={analytics?.status === 'error' ? 'alert' : 'status'} style={{ margin: 0, color: analytics?.status === 'error' ? '#b91c1c' : '#64748b', fontSize: 12 }}>
+            : <p role={analytics?.status === 'error' ? 'alert' : 'status'} className="xstyle-7f2f75dd15" style={{ "color": (analytics?.status === 'error' ? '#b91c1c' : '#64748b') }}>
               {analytics?.message ?? 'Vercel Web Analytics тохиргоо хүлээгдэж байна.'}
             </p>}
-      {analytics?.updated_at && <small style={{ color: '#64748b', fontSize: 10 }}>API-аас сүүлд авсан: {new Date(analytics.updated_at).toLocaleString('mn-MN')}</small>}
+      {analytics?.updated_at && <small className="xstyle-154d1fea69">API-аас сүүлд авсан: {new Date(analytics.updated_at).toLocaleString('mn-MN')}</small>}
     </div>
   );
 }

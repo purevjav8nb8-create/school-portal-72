@@ -3,7 +3,7 @@ import { Teacher } from '../types';
 import AttendanceMonthGrid from './AttendanceMonthGrid';
 import { subjectsForUnit } from './records/ClassFields';
 import { OvertimeTeacher } from './schoolScheduleApi';
-import styles from './TeacherDetailModal.module.css';
+import styles from '../../styles/TeacherDetailModal.module.css';
 
 export type TeacherEditForm = {
   first_name: string;
@@ -74,7 +74,7 @@ export default function TeacherDetailBody({
             <span className={styles.monthBadge}>{selectedMonth}</span>
           </div>
           <div className={`${styles.formActions} ${styles.substituteActions}`}>
-            <label className={styles.field} style={{ width: 180 }}>
+            <label className={[styles.field, "xstyle-b4192195fa"].filter(Boolean).join(' ')} >
               Орлон заасан цаг
               <input
                 className={styles.input}
@@ -91,7 +91,7 @@ export default function TeacherDetailBody({
             </button>
           </div>
           {overtimeTeacher && (
-            <p className={styles.empty} style={{ marginTop: 10 }}>
+            <p className={[styles.empty, "xstyle-8bb152de9c"].filter(Boolean).join(' ')} >
               Бодит цаг: {overtimeTeacher.actual_hours} · Норм: {overtimeTeacher.norm_hours} · Илүү цаг: {overtimeTeacher.overtime_hours}
             </p>
           )}

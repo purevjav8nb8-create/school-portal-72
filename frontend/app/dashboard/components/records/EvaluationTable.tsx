@@ -27,9 +27,9 @@ export default function EvaluationTable({
   });
 
   return (
-    <div style={{ display: 'grid', gap: 10 }}>
-      {classes.length === 0 ? <p style={{ padding: 12 }}>Одоогоор үнэлгээ оруулаагүй байна.</p> : [...subjectGroups.entries()].map(([subjectName, subjectClasses]) => (
-        <section key={subjectName} style={{ display: 'grid', gap: 8 }}>
+    <div className="xstyle-e6f2bea738">
+      {classes.length === 0 ? <p className="xstyle-4457bb9638">Одоогоор үнэлгээ оруулаагүй байна.</p> : [...subjectGroups.entries()].map(([subjectName, subjectClasses]) => (
+        <section key={subjectName} className="xstyle-527b1a1e27">
           {subjectClasses.map(({ className, rows, counts, students, average, date }) => (
             <RecordFeedCard
               key={className}
@@ -41,7 +41,7 @@ export default function EvaluationTable({
               action={<button type="button" onClick={async () => {
                     if (!window.confirm('Энэ үнэлгээний мөрийг устгах уу?')) return;
                     await Promise.all(rows.map((row) => onDelete(row.id)));
-                  }} style={deleteButton} aria-label="Үнэлгээ устгах" title="Үнэлгээ устгах"><Trash2 size={14} strokeWidth={2} /></button>}
+                  }} className="xstyle-435fa8e1ac" aria-label="Үнэлгээ устгах" title="Үнэлгээ устгах"><Trash2 size={14} strokeWidth={2} /></button>}
             />
           ))}
           <RecordFeedCard
@@ -55,5 +55,3 @@ export default function EvaluationTable({
     </div>
   );
 }
-
-const deleteButton = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 5, border: 0, borderRadius: 5, background: '#fee2e2', color: '#b91c1c', cursor: 'pointer' };

@@ -73,19 +73,19 @@ export default function DataUsagePanel() {
   }, []);
 
   return (
-    <section style={{ display: 'grid', gap: 12 }}>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+    <section className="xstyle-564c62e75b">
+      <header className="xstyle-448c78b33d">
         <div>
-          <h2 style={{ margin: 0, color: '#0f172a', fontSize: 20 }}>Data ашиглалт</h2>
-          <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 12 }}>API хэмжүүр, өдөр тутмын график болон Vercel сарын квотын явцыг харуулна.</p>
+          <h2 className="xstyle-59cf568133">Data ашиглалт</h2>
+          <p className="xstyle-45a85668f9">API хэмжүүр, өдөр тутмын график болон Vercel сарын квотын явцыг харуулна.</p>
         </div>
-        <button type="button" onClick={() => void loadUsage()} disabled={loading} style={{ border: 0, borderRadius: 7, padding: '8px 12px', background: loading ? '#94a3b8' : '#2563eb', color: '#fff', fontWeight: 700, cursor: loading ? 'wait' : 'pointer' }}>
+        <button type="button" onClick={() => void loadUsage()} disabled={loading} className="xstyle-f5a11000aa" style={{ "background": (loading ? '#94a3b8' : 'var(--school-primary)'), "cursor": (loading ? 'wait' : 'pointer') }}>
           {loading ? 'Шинэчилж байна...' : 'Шинэчлэх'}
         </button>
       </header>
-      {updatedAt && <small style={{ color: '#64748b' }}>Сүүлд шинэчилсэн: {updatedAt}</small>}
-      {error && <p role="alert" style={{ margin: 0, color: '#b91c1c' }}>{error}</p>}
-      {loading && providers.length === 0 && <p style={{ color: '#64748b' }}>Хэрэглээний мэдээлэл ачаалж байна...</p>}
+      {updatedAt && <small className="xstyle-9115531ad0">Сүүлд шинэчилсэн: {updatedAt}</small>}
+      {error && <p role="alert" className="xstyle-c38bf8b3de">{error}</p>}
+      {loading && providers.length === 0 && <p className="xstyle-9115531ad0">Хэрэглээний мэдээлэл ачаалж байна...</p>}
       <VercelMonthlyUsageCard
         usage={monthlyUsage}
         analytics={vercelAnalytics}
@@ -95,17 +95,17 @@ export default function DataUsagePanel() {
         analyticsError={analyticsError}
         onSaved={setMonthlyUsage}
       />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 10 }}>
+      <div className="xstyle-05bcd094c3">
         {providers.map((provider) => (
-          <article key={provider.id} style={{ minWidth: 0, padding: 12, border: '1px solid #e2e8f0', borderRadius: 10, background: '#fff', boxShadow: '0 1px 4px rgba(15,23,42,.04)' }}>
-            <header style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 5 }}>
-              <h3 style={{ margin: 0, color: '#0f172a', fontSize: 16 }}>{provider.name}</h3>
-              <span style={{ color: statusColors[provider.status], fontSize: 11, fontWeight: 700 }}>{statusLabels[provider.status]}</span>
+          <article key={provider.id} className="xstyle-54a4e1bcb5">
+            <header className="xstyle-3b91670c7e">
+              <h3 className="xstyle-671a90168b">{provider.name}</h3>
+              <span className="xstyle-7ed5afb42b" style={{ "color": (statusColors[provider.status]) }}>{statusLabels[provider.status]}</span>
             </header>
-            {provider.message && <p style={{ margin: '5px 0', color: provider.status === 'error' ? '#b91c1c' : '#64748b', fontSize: 12, lineHeight: 1.5 }}>{provider.message}</p>}
+            {provider.message && <p className="xstyle-c2694d0f3a" style={{ "color": (provider.status === 'error' ? '#b91c1c' : '#64748b') }}>{provider.message}</p>}
             {provider.metrics.length > 0
-              ? <div style={{ display: 'grid', gap: 12 }}>{provider.metrics.map((metric) => <MetricProgress key={`${provider.id}-${metric.name}`} metric={metric} />)}</div>
-              : !provider.message && <p style={{ margin: '12px 0 0', color: '#64748b', fontSize: 12 }}>Одоогоор харуулах хэмжүүр алга.</p>}
+              ? <div className="xstyle-564c62e75b">{provider.metrics.map((metric) => <MetricProgress key={`${provider.id}-${metric.name}`} metric={metric} />)}</div>
+              : !provider.message && <p className="xstyle-6b3858c142">Одоогоор харуулах хэмжүүр алга.</p>}
           </article>
         ))}
       </div>
