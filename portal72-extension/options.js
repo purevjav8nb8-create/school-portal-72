@@ -1,30 +1,28 @@
-import { decryptVault, encryptVault } from './vault.js';
+import { decryptVault, encryptVault, normalizeCredentialRecords } from './vault.js';
 
 const VAULT_KEY = 'portal72EncryptedVault';
-const slots = ['gmail', 'mozaik', 'medle', 'lms'];
+const slots = ['moes', 'medle', 'esis'];
 let activePassphrase = '';
 
 function readRecords() {
-  return Object.fromEntries(slots.map((slot) => [
-    slot,
-    {
-      username: document.querySelector(`#${slot}-username`).value.trim(),
-      password: document.querySelector(`#${slot}-password`).value,
-    },
+  return Object.fromEntries(slots.flatMap((slot) => [
+    [`${slot}_id`, document.querySelector(`#${slot}-username`).value.trim()],
+    [`${slot}_pass`, document.querySelector(`#${slot}-password`).value],
   ]));
 }
 
 function displayRecords(records) {
+  const credentials = normalizeCredentialRecords(records);
   for (const slot of slots) {
-    document.querySelector(`#${slot}-username`).value = records[slot]?.username ?? '';
-    document.querySelector(`#${slot}-password`).value = records[slot]?.password ?? '';
+    document.querySelector(`#${slot}-username`).value = credentials[slot].username;
+    document.querySelector(`#${slot}-password`).value = credentials[slot].password;
   }
 }
 
 async function unlockWith(passphrase) {
   const { [VAULT_KEY]: vault } = await chrome.storage.local.get(VAULT_KEY);
   if (!vault) throw new Error('Vault олдсонгүй. Шинэ vault үүсгэнэ үү.');
-  const records = await decryptVault(passphrase, vault);
+  const records = normalizeCredentialRecords(await decryptVault(passphrase, vault));
   activePassphrase = passphrase;
   displayRecords(records);
   document.querySelector('#credentials-form').hidden = false;
@@ -51,7 +49,7 @@ document.querySelector('#create-button').addEventListener('click', async () => {
   const { [VAULT_KEY]: existingVault } = await chrome.storage.local.get(VAULT_KEY);
   if (existingVault && !window.confirm('Одоогийн vault-ийг устгаж шинээр үүсгэх үү? Хуучин нууц үг сэргээгдэхгүй.')) return;
   activePassphrase = passphrase;
-  displayRecords({ gmail: {}, mozaik: {}, medle: {}, lms: {} });
+  displayRecords({ moes_id: '', moes_pass: '', medle_id: '', medle_pass: '', esis_id: '', esis_pass: '' });
   document.querySelector('#credentials-form').hidden = false;
   document.querySelector('#status').textContent = 'Шинэ vault бэлэн. Бүртгэлүүдээ оруулаад шифрлэж хадгална уу.';
 });
@@ -74,7 +72,7 @@ document.querySelector('#credentials-form').addEventListener('submit', async (ev
 
 document.querySelector('#lock-options-button').addEventListener('click', async () => {
   activePassphrase = '';
-  displayRecords({ gmail: {}, mozaik: {}, medle: {}, lms: {} });
+  displayRecords({ moes_id: '', moes_pass: '', medle_id: '', medle_pass: '', esis_id: '', esis_pass: '' });
   document.querySelector('#credentials-form').hidden = true;
   document.querySelector('#master-password').value = '';
   await chrome.runtime.sendMessage({ type: 'portal72-lock' });

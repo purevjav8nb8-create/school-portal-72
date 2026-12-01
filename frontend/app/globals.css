@@ -917,7 +917,7 @@ body {
 .login-3d-card .login-field input {
   color: #53617b;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .login-3d-card .login-field input::placeholder {

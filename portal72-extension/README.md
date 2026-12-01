@@ -1,11 +1,10 @@
 # Portal72 Login Helper
 
-The extension autofills four teacher accounts on a fixed list of HTTPS sign-in sites:
+The extension autofills three credential sets on a fixed list of HTTPS sign-in sites:
 
-- Gmail: Google sign-in pages at `accounts.google.com`
-- Mozaik: `mozaweb.mn`
-- Medle Office: Outlook / Microsoft sign-in pages
-- Ih Nüdel LMS: `ub72.nuudelms.mn`
+- MOES (`moes_id`, `moes_pass`): Gmail and Mozaik
+- Medle (`medle_id`, `medle_pass`): Outlook / Microsoft sign-in pages
+- ESIS (`esis_id`, `esis_pass`): `ub72.nuudelms.mn`
 
 The Portal72 LMS shortcut opens the class list directly; an existing LMS browser session works without this extension. Install the extension only if you want encrypted credential autofill. It does not sign in automatically.
 
@@ -26,9 +25,11 @@ It does not submit login forms. Teachers review the filled values and click **Si
 2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
 3. Turn on **Developer mode**, select **Load unpacked**, and choose the `portal72-extension` folder.
 4. Open the extension's **Details → Extension options** page.
-5. Create a unique master passphrase with at least 12 characters. Enter each site's username and password in its own section, then select **Шифрлэж хадгалах**.
+5. Create a unique master passphrase with at least 12 characters. Enter the MOES, Medle, and ESIS usernames and passwords in their sections, then select **Шифрлэж хадгалах**.
 6. Use the extension icon and **Vault нээх** once after starting the browser. The extension will fill matching sign-in forms while the vault is unlocked. Teachers still click the site's sign-in button.
 7. Select **Vault түгжих** before leaving a shared or unattended computer.
+
+Existing vaults remain compatible when opened: the previous Gmail entry is used for MOES (or the Mozaik entry if Gmail is empty), the Medle entry is retained, and the LMS entry is used for ESIS. Saving the vault writes the new credential-field names.
 
 If Chrome or Edge reports that an extension is blocked by school policy, the organization's browser administrator must distribute/allow it through the browser management policy. Do not disable browser security controls.
 

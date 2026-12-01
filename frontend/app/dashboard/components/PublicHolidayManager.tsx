@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import styles from './TeacherDetailModal.module.css';
 import { listPublicHolidays, PublicHoliday, removePublicHoliday, savePublicHoliday, savePublicHolidays } from './publicHolidaysApi';
 import { parsePublicHolidayText } from './publicHolidayImport';
+import PublicHolidayList from './PublicHolidayList';
 
 interface Props {
   initialYear: number;
@@ -185,17 +186,13 @@ export default function PublicHolidayManager({ initialYear, onChanged }: Props) 
         </form>
         {errorMessage && <p role="alert" className={styles.error} style={{ marginTop: 10 }}>{errorMessage}</p>}
         {successMessage && <p role="status" style={{ margin: '10px 0 0', color: '#15803d', fontSize: 13 }}>{successMessage}</p>}
-        {loading ? <p style={{ margin: '12px 0 0', color: '#64748b' }}>Жагсаалт ачаалж байна...</p>
-          : !validYear ? null
-            : holidays.length === 0 ? <p className={styles.empty} style={{ marginTop: 12 }}>Энэ жил амралтын өдөр бүртгээгүй байна.</p>
-              : <ul style={{ display: 'grid', gap: 6, margin: '12px 0 0', padding: 0, listStyle: 'none' }}>
-                {holidays.map((holiday) => <li key={holiday.date} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '7px 10px', border: '1px solid #e2e8f0', borderRadius: 8, background: '#fff' }}>
-                  <span><strong>{holiday.date}</strong> · {holiday.name}</span>
-                  <button type="button" className={styles.button} disabled={deletingDate === holiday.date} onClick={() => void deleteHoliday(holiday)}>
-                    {deletingDate === holiday.date ? 'Устгаж байна...' : 'Устгах'}
-                  </button>
-                </li>)}
-              </ul>}
+        <PublicHolidayList
+          loading={loading}
+          validYear={validYear}
+          holidays={holidays}
+          deletingDate={deletingDate}
+          onDelete={(holiday) => void deleteHoliday(holiday)}
+        />
       </section>}
     </div>
   );

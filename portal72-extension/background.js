@@ -1,4 +1,4 @@
-import { decryptVault } from './vault.js';
+import { decryptVault, normalizeCredentialRecords } from './vault.js';
 
 const SESSION_KEY = 'portal72VaultPassphrase';
 const VAULT_KEY = 'portal72EncryptedVault';
@@ -9,12 +9,12 @@ function credentialSlotForUrl(value) {
   const { hostname, pathname, searchParams } = url;
   if (hostname === 'accounts.google.com'
     && (/^\/(?:signin|v3\/signin)\//i.test(pathname) || /^\/ServiceLogin$/i.test(pathname))) {
-    return 'gmail';
+    return 'moes';
   }
   if ((hostname === 'mozaweb.mn' || hostname === 'www.mozaweb.mn')
     && pathname.toLowerCase() === '/user.php'
     && searchParams.get('cmd') === 'login') {
-    return 'mozaik';
+    return 'moes';
   }
   if (hostname === 'login.microsoftonline.com'
     && /^\/[^/]+\/(?:login|oauth2)(?:\/|$)/i.test(pathname)) {
@@ -25,7 +25,7 @@ function credentialSlotForUrl(value) {
     return 'medle';
   }
   if (hostname === 'ub72.nuudelms.mn' && /^\/login\/?$/i.test(pathname)) {
-    return 'lms';
+    return 'esis';
   }
   return null;
 }
@@ -94,7 +94,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return;
       }
       try {
-        const records = await decryptVault(passphrase, vault);
+        const records = normalizeCredentialRecords(await decryptVault(passphrase, vault));
         sendResponse({ ok: true, credential: records[slot] ?? null });
       } catch {
         await chrome.storage.session.remove(SESSION_KEY);

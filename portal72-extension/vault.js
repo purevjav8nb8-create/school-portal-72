@@ -2,6 +2,28 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const ITERATIONS = 310_000;
 
+export function normalizeCredentialRecords(records) {
+  const saved = records && typeof records === 'object' ? records : {};
+  const legacyMoes = saved.moes
+    ?? (saved.gmail?.username ? saved.gmail : saved.mozaik ?? saved.gmail ?? {});
+  const legacyMedle = saved.medle ?? {};
+  const legacyEsis = saved.esis ?? saved.lms ?? {};
+  return {
+    moes: {
+      username: saved.moes_id ?? legacyMoes.username ?? '',
+      password: saved.moes_pass ?? legacyMoes.password ?? '',
+    },
+    medle: {
+      username: saved.medle_id ?? legacyMedle.username ?? '',
+      password: saved.medle_pass ?? legacyMedle.password ?? '',
+    },
+    esis: {
+      username: saved.esis_id ?? legacyEsis.username ?? '',
+      password: saved.esis_pass ?? legacyEsis.password ?? '',
+    },
+  };
+}
+
 function toBase64(bytes) {
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);

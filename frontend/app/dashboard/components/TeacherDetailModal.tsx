@@ -4,8 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { backendBaseUrl, fetchWithAuth } from '../../../lib/backendApi';
 import { supabase } from '../../../lib/supabaseClient';
 import { Teacher } from '../types';
-import { subjectsForUnit } from './records/ClassFields';
-import AttendanceMonthGrid from './AttendanceMonthGrid';
+import TeacherDetailBody, { TeacherEditForm } from './TeacherDetailBody';
 import styles from './TeacherDetailModal.module.css';
 import {
   getOvertimeReport,
@@ -29,7 +28,7 @@ export default function TeacherDetailModal({ teacher, selectedMonth, onClose, on
   const [academicYear, setAcademicYear] = useState('');
   const [substituteDraft, setSubstituteDraft] = useState(0);
   const [savingSubstitute, setSavingSubstitute] = useState(false);
-  const [form, setForm] = useState(() => teacher ? {
+  const [form, setForm] = useState<TeacherEditForm | null>(() => teacher ? {
     first_name: teacher.first_name,
     last_name: teacher.last_name,
     unit: teacher.unit,
@@ -155,86 +154,28 @@ export default function TeacherDetailModal({ teacher, selectedMonth, onClose, on
           </div>
         </header>
 
-        <div className={styles.body}>
-          {editing && form && (
-            <form className={styles.form} onSubmit={saveTeacher}>
-              <label className={styles.field}>Овог<input className={styles.input} required value={form.last_name} onChange={(event) => setForm({ ...form, last_name: event.target.value })} /></label>
-              <label className={styles.field}>Нэр<input className={styles.input} required value={form.first_name} onChange={(event) => setForm({ ...form, first_name: event.target.value })} /></label>
-              <label className={styles.field}>Нэгж<select className={styles.input} value={form.unit} onChange={(event) => setForm({ ...form, unit: event.target.value as Teacher['unit'], subject: '' })}>
-                <option value="БАЗАН">БАЗАН</option><option value="БУЗАН">БУЗАН</option><option value="НУЗАН">НУЗАН</option>
-              </select></label>
-              <label className={styles.field}>Заах хичээл<select className={styles.input} required value={form.subject} onChange={(event) => setForm({ ...form, subject: event.target.value })}>
-                <option value="" disabled>Заах хичээл сонгох</option>
-                {subjectsForUnit(form.unit).map((subject) => <option key={subject}>{subject}</option>)}
-              </select></label>
-              {errorMessage && <p className={styles.error} role="alert">{errorMessage}</p>}
-              <div className={styles.formActions}>
-                <button className={styles.primaryButton} type="submit" disabled={saving}>{saving ? 'Хадгалж байна...' : 'Хадгалах'}</button>
-                <button className={styles.secondaryButton} type="button" onClick={() => { setEditing(false); setErrorMessage(''); }}>Буцах</button>
-              </div>
-            </form>
-          )}
-
-          <div className={styles.stats}>
-            <Stat label="Сарын ирц" value={`${rate}%`} />
-            <Stat label="Бүртгэлтэй өдөр" value={String(records.length)} />
-            <Stat label="7 хоногийн норм" value="19" />
-            <Stat label="Хуваарийн/илүү цаг" value={`${overtimeTeacher?.scheduled_hours ?? 0} / ${overtimeTeacher?.overtime_hours ?? teacher.overtime_hours ?? 0}`} />
-          </div>
-
-          {academicYear && (
-            <section className={styles.section}>
-              <div className={styles.sectionHeader}>
-                <h3 className={styles.sectionTitle}>Орлон заасан цаг</h3>
-                <span className={styles.monthBadge}>{selectedMonth}</span>
-              </div>
-              <div className={`${styles.formActions} ${styles.substituteActions}`}>
-                <label className={styles.field} style={{ width: 180 }}>
-                  Орлон заасан цаг
-                  <input
-                    className={styles.input}
-                    type="number"
-                    min={0}
-                    max={400}
-                    step={0.5}
-                    value={substituteDraft}
-                    onChange={(event) => setSubstituteDraft(Math.max(0, Number(event.target.value)))}
-                  />
-                </label>
-                <button className={`${styles.primaryButton} ${styles.substituteButton}`} type="button" disabled={savingSubstitute} onClick={() => void saveSubstitute()}>
-                  {savingSubstitute ? 'Хадгалж байна...' : 'Орлон цаг нэмэх'}
-                </button>
-              </div>
-              {overtimeTeacher && (
-                <p className={styles.empty} style={{ marginTop: 10 }}>
-                  Бодит цаг: {overtimeTeacher.actual_hours} · Норм: {overtimeTeacher.norm_hours} · Илүү цаг: {overtimeTeacher.overtime_hours}
-                </p>
-              )}
-            </section>
-          )}
-
-          <section className={styles.section}>
-            <div className={styles.sectionHeader}><h3 className={styles.sectionTitle}>Даасан анги</h3></div>
-            {homeroomClasses.length === 0 ? <p className={styles.empty}>Даасан анги сонгоогүй байна.</p> : (
-              <ul className={styles.classList}>{homeroomClasses.map((item) => (
-                <li className={styles.classItem} key={`${item.grade}-${item.section}`}>{item.grade}-р анги · {item.section} бүлэг</li>
-              ))}</ul>
-            )}
-          </section>
-
-          <section className={styles.section}>
-            <div className={styles.sectionHeader}>
-              <h3 className={styles.sectionTitle}>Сарын ирц</h3>
-              <span className={styles.monthBadge}>{selectedMonth}</span>
-            </div>
-            <AttendanceMonthGrid month={selectedMonth} records={records} />
-          </section>
-        </div>
+        <TeacherDetailBody
+          teacher={teacher}
+          selectedMonth={selectedMonth}
+          editing={editing}
+          form={form}
+          setForm={setForm}
+          saving={saving}
+          errorMessage={errorMessage}
+          onSaveTeacher={saveTeacher}
+          onCancelEdit={() => { setEditing(false); setErrorMessage(''); }}
+          records={records}
+          rate={rate}
+          overtimeTeacher={overtimeTeacher}
+          overtimeHours={teacher.overtime_hours ?? 0}
+          academicYear={academicYear}
+          substituteDraft={substituteDraft}
+          setSubstituteDraft={setSubstituteDraft}
+          savingSubstitute={savingSubstitute}
+          onSaveSubstitute={() => void saveSubstitute()}
+          homeroomClasses={homeroomClasses}
+        />
       </section>
     </div>
   );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return <div className={styles.stat}><span className={styles.statLabel}>{label}</span><b className={styles.statValue}>{value}</b></div>;
 }

@@ -1,0 +1,110 @@
+from fastapi import APIRouter, Header, HTTPException
+from fastapi.responses import Response
+
+from schemas.teacher_records import ActivityReview, ProgramPlanApprovalAssets, ProgramPlanReview
+from services.program_plan_approval import (
+    create_approval_composite,
+    get_approval_assets,
+    list_manager_approval_assets,
+    save_approval_assets,
+)
+from services.teacher_auth import require_admin, require_primary_admin
+from services.teacher_records import (
+    create_program_plan_approval_pdf,
+    delete_program_plan,
+    list_teacher_records,
+    return_program_plan,
+    review_activity,
+    review_program_plan,
+)
+
+router = APIRouter()
+
+
+@router.get("/review")
+def get_teacher_records_for_review(authorization: str | None = Header(default=None)):
+    require_admin(authorization)
+    return list_teacher_records()
+
+
+@router.get("/review/program-plan/approval-assets")
+def get_program_plan_approval_assets(authorization: str | None = Header(default=None)):
+    user = require_admin(authorization)
+    return get_approval_assets(user)
+
+
+@router.get("/review/program-plan/approval-assets/managers")
+def get_manager_program_plan_approval_assets(authorization: str | None = Header(default=None)):
+    require_primary_admin(authorization)
+    return list_manager_approval_assets()
+
+
+@router.put("/review/program-plan/approval-assets")
+def set_program_plan_approval_assets(
+    assets: ProgramPlanApprovalAssets,
+    authorization: str | None = Header(default=None),
+):
+    user = require_admin(authorization)
+    if not assets.composite_url:
+        raise HTTPException(status_code=422, detail="Гарын үсэг, тамганы тунгалаг нийлмэл зураг шаардлагатай.")
+    return save_approval_assets(user, assets.signature_url, assets.stamp_url, assets.composite_url)
+
+
+@router.post("/review/program-plan/approval-assets/composite")
+def create_program_plan_approval_composite(
+    assets: ProgramPlanApprovalAssets,
+    authorization: str | None = Header(default=None),
+):
+    require_admin(authorization)
+    content = create_approval_composite(assets.signature_url, assets.stamp_url)
+    return Response(content=content, media_type="image/png")
+
+
+@router.patch("/review/{user_id}/program-plan")
+def set_program_plan_review(
+    user_id: str,
+    review: ProgramPlanReview,
+    authorization: str | None = Header(default=None),
+):
+    require_admin(authorization)
+    return {"program_plan": review_program_plan(user_id, review)}
+
+
+@router.delete("/review/{user_id}/program-plan")
+def remove_program_plan(
+    user_id: str,
+    authorization: str | None = Header(default=None),
+):
+    require_admin(authorization)
+    delete_program_plan(user_id)
+    return {"deleted": True}
+
+
+@router.post("/review/{user_id}/program-plan/return")
+def return_teacher_program_plan(
+    user_id: str,
+    authorization: str | None = Header(default=None),
+):
+    require_admin(authorization)
+    return {"program_plan": return_program_plan(user_id)}
+
+
+@router.post("/review/{user_id}/program-plan/approved-pdf")
+def get_program_plan_approval_pdf(
+    user_id: str,
+    authorization: str | None = Header(default=None),
+):
+    approver = require_admin(authorization)
+    content = create_program_plan_approval_pdf(user_id, approver)
+    return Response(content=content, media_type="application/pdf")
+
+
+@router.patch("/review/{user_id}/activities/{activity_id}")
+def set_activity_review(
+    user_id: str,
+    activity_id: str,
+    review: ActivityReview,
+    authorization: str | None = Header(default=None),
+):
+    require_admin(authorization)
+    return {"activity": review_activity(user_id, activity_id, review)}
