@@ -39,4 +39,4 @@ Replace the extension folder with a reviewed release, then select **Reload** on 
 
 ## Supabase
 
-The extension does not read or write Supabase login fields; credentials remain in the encrypted browser vault. The optional [schema migration](../backend-python/migrations/20261201_external_login_credentials.sql) adds nullable `teacher_profiles` columns for future test integration only. Do not store real passwords in these fields, teacher records, or Auth metadata.
+The extension does not read or write Supabase login fields; credentials remain in the encrypted browser vault. The optional [schema migration](../backend-python/migrations/20261201_external_login_credentials.sql) adds nullable `teacher_profiles` columns for future test integration only. The [manual test-data script](../backend-python/scripts/fill_test_external_credentials.sql) writes the shared dummy password `123456` to teacher rows; run it only against an isolated test database, never production. Do not store real passwords in these fields, teacher records, or Auth metadata.
