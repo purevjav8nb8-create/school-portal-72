@@ -26,11 +26,14 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
     reset: 'Нууц үг солих',
   }[panel];
   const actionStyle = {
-    display: 'flex',
+    display: 'inline-flex',
     alignItems: 'center',
+    justifySelf: 'start' as const,
     gap: 8,
-    width: '100%',
-    padding: '9px 10px',
+    width: 'fit-content',
+    maxWidth: '100%',
+    minHeight: 36,
+    padding: '8px 12px',
     border: 'none',
     borderRadius: 10,
     background: '#f1f5f9',
@@ -39,15 +42,16 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
     fontWeight: 700,
     textAlign: 'left' as const,
     cursor: 'pointer',
+    whiteSpace: 'normal' as const,
   };
-  const backButton = <button type="button" onClick={() => setPanel('menu')} style={{ ...actionStyle, justifyContent: 'center' }}>Буцах</button>;
+  const backButton = <button type="button" onClick={() => setPanel('menu')} style={{ ...actionStyle, border: '1px solid #cbd5e1', background: '#f8fafc', color: '#475569' }}>Буцах</button>;
 
   return <section style={{ display: 'grid', gap: 8, marginTop: 16 }}>
     <FloatingComposer
       title={panelTitle}
       label="Багшийн үйлдлүүд"
       onOpen={() => setPanel('menu')}
-      trigger={<button type="button" style={{ ...actionStyle, justifyContent: 'center', borderRadius: 24, background: '#0f766e', color: '#fff' }} disabled={tools.busy}>Багш</button>}
+      trigger={<button type="button" style={{ ...actionStyle, justifyContent: 'center', borderRadius: 24, background: '#fb923c', color: '#fff' }} disabled={tools.busy}>Багш</button>}
     >
       {(close) => <>
         {panel === 'menu' ? <div style={{ display: 'grid', gap: 8 }}>

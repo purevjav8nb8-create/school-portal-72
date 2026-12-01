@@ -47,16 +47,16 @@
   border-radius: 5px !important;
 }
 
-.dashboard-compact label:has(input[required], select[required], textarea[required])::before,
-.dashboard-compact label.required-field-label::before {
+.dashboard-compact .dashboard-content label:has(input[required], select[required], textarea[required])::before,
+.dashboard-compact .dashboard-content label.required-field-label::before {
   content: '*';
   margin-right: 4px;
   color: #dc2626;
 }
 
 .dashboard-compact [role='dialog'] {
-  padding: 14px !important;
-  border-radius: 9px !important;
+  padding: 18px !important;
+  border-radius: 14px !important;
 }
 
 .dashboard-compact [role='dialog'] > header { padding-bottom: 8px !important; }

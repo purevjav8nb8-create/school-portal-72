@@ -110,10 +110,12 @@ export default function TrainingForm({ onAddTraining }: Props) {
           color: 'white',
           border: 'none',
           padding: '10px 20px',
-          borderRadius: '6px',
+          borderRadius: '8px',
           fontWeight: 'bold',
           cursor: 'pointer',
-          width: '100%',
+          width: 'fit-content',
+          maxWidth: '100%',
+          justifySelf: 'start',
         }}
       >
         Нэмэх & Хадгалах

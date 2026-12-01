@@ -21,7 +21,8 @@ type TeacherDraft = {
   moes_id: string;
   moes_pass: string;
 };
-const actionStyle = { display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '7px 10px', border: 'none', borderRadius: 24, background: '#fb923c', color: '#fff', fontWeight: 600, fontSize: 12, cursor: 'pointer', textAlign: 'left' as const, boxShadow: '0 2px 6px rgba(251, 146, 60, 0.25)' };
+const actionStyle = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', justifySelf: 'start' as const, gap: 8, width: 'fit-content', maxWidth: '100%', minHeight: 36, padding: '8px 12px', border: 'none', borderRadius: 8, background: '#fb923c', color: '#fff', fontWeight: 600, fontSize: 12, cursor: 'pointer', whiteSpace: 'normal' as const };
+const backStyle = { display: 'inline-flex', alignItems: 'center', justifySelf: 'start' as const, width: 'fit-content', maxWidth: '100%', minHeight: 34, padding: '7px 11px', border: '1px solid #cbd5e1', borderRadius: 8, background: '#f8fafc', color: '#475569', fontWeight: 600, fontSize: 12, cursor: 'pointer' };
 const fieldStyle = { width: '100%', boxSizing: 'border-box' as const, padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, background: '#f8fafc', color: '#1e293b', fontSize: 13, outline: 'none' };
 const passwordToggleStyle = { position: 'absolute' as const, right: 6, top: 0, bottom: 0, display: 'grid', placeItems: 'center', width: 34, border: 0, background: 'transparent', color: '#64748b', cursor: 'pointer' };
 
@@ -87,7 +88,7 @@ export default function AdminTeacherCreationTools({
     </div>
   );
   return showResetMode ? <form onSubmit={(event) => void onResetPassword(event, onClose)} style={{ display: 'grid', gap: 12 }}>
-        <button type="button" onClick={onBack} style={{ ...actionStyle, width: 'auto', justifyContent: 'center' }}>Буцах</button>
+        <button type="button" onClick={onBack} style={backStyle}>Буцах</button>
         <div style={labelStyle}>
           <label htmlFor="password-user-search">Хэрэглэгч</label>
           <div style={{ position: 'relative' }}>
@@ -137,7 +138,7 @@ export default function AdminTeacherCreationTools({
         </label>
         <button type="submit" disabled={busy || !selectedUserId} style={{ ...submitStyle, justifyContent: 'center' }}>{busy ? 'Шинэчилж байна...' : 'Нууц үг шинэчлэх'}</button>
       </form> : <form onSubmit={async (event) => { if (await onAddTeacher(event)) onClose(); }} style={{ display: 'grid', gap: 12 }}>
-        <button type="button" onClick={onBack} style={{ ...actionStyle, width: 'auto', justifyContent: 'center' }}>Буцах</button>
+        <button type="button" onClick={onBack} style={backStyle}>Буцах</button>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}><input type="checkbox" checked={isManager} onChange={(event) => setIsManager(event.target.checked)} /> Сургалтын менежер</label>
         <label style={labelStyle}>Овог<input required placeholder="Овог" value={teacher.last_name} onChange={(event) => setTeacher({ ...teacher, last_name: event.target.value })} style={fieldStyle} /></label>
         <label style={labelStyle}>Нэр<input required placeholder="Нэр" value={teacher.first_name} onChange={(event) => setTeacher({ ...teacher, first_name: event.target.value })} style={fieldStyle} /></label>
@@ -176,4 +177,4 @@ export default function AdminTeacherCreationTools({
 }
 
 const labelStyle = { display: 'grid', gap: 4, fontWeight: 600 as const };
-const submitStyle = { ...actionStyle, justifyContent: 'center' as const, borderRadius: 9, padding: '10px 12px' };
+const submitStyle = { ...actionStyle, padding: '9px 14px' };

@@ -5,7 +5,7 @@ import { Trash2 } from 'lucide-react';
 import { Teacher } from '../types';
 import { formatTeacherName } from '../utils/teacherName';
 
-const actionStyle = { display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '7px 10px', border: 'none', borderRadius: 24, background: '#fb923c', color: '#fff', fontWeight: 600, fontSize: 12, cursor: 'pointer', textAlign: 'left' as const, boxShadow: '0 2px 6px rgba(251, 146, 60, 0.25)' };
+const actionStyle = { display: 'inline-flex', alignItems: 'center', justifySelf: 'start' as const, gap: 8, width: 'fit-content', maxWidth: '100%', minHeight: 36, padding: '8px 12px', border: 'none', borderRadius: 8, background: '#fb923c', color: '#fff', fontWeight: 600, fontSize: 12, cursor: 'pointer', whiteSpace: 'normal' as const };
 const fieldStyle = { width: '100%', boxSizing: 'border-box' as const, padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, background: '#f8fafc', color: '#1e293b', fontSize: 13, outline: 'none' };
 
 export default function AdminTeacherAccountTools({
