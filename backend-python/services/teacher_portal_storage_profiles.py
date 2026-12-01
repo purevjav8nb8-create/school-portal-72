@@ -13,7 +13,7 @@ def list_teacher_profiles() -> list[dict[str, Any]]:
     )
 
 
-def save_teacher_profile(user, external_credentials: dict[str, str | None] | None = None) -> None:
+def upsert_teacher_profile(user, external_credentials: dict[str, str | None] | None = None) -> None:
     metadata = user.user_metadata or {}
     app_metadata = user.app_metadata or {}
     email = (user.email or "").lower()
