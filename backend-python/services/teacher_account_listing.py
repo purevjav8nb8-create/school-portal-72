@@ -6,7 +6,7 @@ from services.attendance_automation import ensure_today_attendance, has_teacher_
 from services.mock_school_data import load_mock_school_data, mock_data_enabled
 from services.teacher_portal_storage import list_teacher_portal_data_by_id, list_teacher_profiles
 
-def list_teacher_accounts() -> list[dict[str, Any]]:
+def list_teacher_accounts(include_records: bool = False) -> list[dict[str, Any]]:
     if mock_data_enabled():
         ensure_today_attendance()
         accounts = []
@@ -50,7 +50,11 @@ def list_teacher_accounts() -> list[dict[str, Any]]:
         raise HTTPException(status_code=503, detail="Supabase backend тохируулагдаагүй байна.")
     profiles = [profile for profile in list_teacher_profiles() if has_teacher_identity(profile)]
     ensure_today_attendance(profiles)
-    portal_by_teacher = list_teacher_portal_data_by_id()
+    portal_by_teacher = list_teacher_portal_data_by_id(
+        ("trainings", "evaluations", "teaching_classes")
+        if include_records
+        else ("teaching_classes",)
+    )
     teacher_ids = [
         str(profile["user_id"])
         for profile in profiles

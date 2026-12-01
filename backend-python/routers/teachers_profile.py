@@ -4,14 +4,69 @@ from schemas.teacher_records import ActivityCreate, AwardCreate, EvaluationCreat
 from schemas.teachers import HomeroomClassesUpdate, TrainingCreate
 from services.teacher_auth import require_teacher
 from services.teacher_portal import add_evaluation, add_my_activity, add_my_award, add_my_professional_degree, add_my_training, delete_evaluation, delete_my_program_plan, get_my_program_plan, get_my_teacher_data, submit_program_plan, update_my_teaching_classes
-from services.school_schedule import calculate_my_monthly_overtime
+from services.teacher_portal_common import teacher_attendance_records
+from services.teacher_portal_profile import get_my_profile_summary, homeroom_evaluations
+from services.teacher_portal_storage import get_portal_collection
+from services.school_schedule import calculate_my_monthly_overtime, get_teacher_schedule_assignments
 
 router = APIRouter()
+
+
+def _my_collection(authorization: str | None, collection: str) -> list:
+    user = require_teacher(authorization)
+    return get_portal_collection(str(user.id), collection) or []
+
 
 @router.get("/me")
 def get_my_profile(authorization: str | None = Header(default=None)):
     user = require_teacher(authorization)
     return get_my_teacher_data(user)
+
+@router.get("/me/profile")
+def get_my_profile_only(authorization: str | None = Header(default=None)):
+    user = require_teacher(authorization)
+    return get_my_profile_summary(user)
+
+@router.get("/me/attendance")
+def get_my_attendance(
+    month: str | None = None,
+    authorization: str | None = Header(default=None),
+):
+    user = require_teacher(authorization)
+    records = teacher_attendance_records(user)
+    if month:
+        records = [item for item in records if str(item.get("date", "")).startswith(month)]
+    return {"attendance": records}
+
+@router.get("/me/schedule")
+def get_my_schedule(authorization: str | None = Header(default=None)):
+    user = require_teacher(authorization)
+    return {"teaching_schedule": get_teacher_schedule_assignments(str(user.id))}
+
+@router.get("/me/trainings")
+def list_my_trainings(authorization: str | None = Header(default=None)):
+    return {"trainings": _my_collection(authorization, "trainings")}
+
+@router.get("/me/evaluations")
+def list_my_evaluations(authorization: str | None = Header(default=None)):
+    return {"evaluations": _my_collection(authorization, "evaluations")}
+
+@router.get("/me/homeroom-evaluations")
+def list_my_homeroom_evaluations(authorization: str | None = Header(default=None)):
+    user = require_teacher(authorization)
+    return {"homeroom_evaluations": homeroom_evaluations(user)}
+
+@router.get("/me/activities")
+def list_my_activities(authorization: str | None = Header(default=None)):
+    return {"activities": _my_collection(authorization, "activities")}
+
+@router.get("/me/awards")
+def list_my_awards(authorization: str | None = Header(default=None)):
+    return {"awards": _my_collection(authorization, "awards")}
+
+@router.get("/me/professional-degrees")
+def list_my_professional_degrees(authorization: str | None = Header(default=None)):
+    return {"professional_degrees": _my_collection(authorization, "professional_degrees")}
 
 @router.get("/me/schedule-overtime")
 def get_my_schedule_overtime(

@@ -40,7 +40,10 @@ class TeacherPortalEvaluationTests(unittest.TestCase):
         }
         with (
             patch("services.teacher_portal_profile.mock_data_enabled", return_value=False),
-            patch("services.teacher_portal_profile.teacher_portal_data", return_value=own_portal),
+            patch(
+                "services.teacher_portal_profile.get_portal_collection",
+                return_value=own_portal["teaching_classes"],
+            ),
             patch("services.teacher_portal_profile.list_portal_records", return_value=records),
         ):
             result = homeroom_evaluations(user)

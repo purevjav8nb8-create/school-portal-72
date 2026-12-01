@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { backendBaseUrl, fetchWithAuth } from '../../../lib/backendApi';
 import { Teacher } from '../types';
 import { accessToken, CreatedTeacher, ManagedUser, requestAdminJson, toTeacher } from './adminTeacherToolsApi';
@@ -24,15 +24,17 @@ export default function useAdminTeacherTools(
     return () => window.clearTimeout(timer);
   }, [message]);
 
-  useEffect(() => {
-    let active = true;
-    void requestAdminJson('/api/teachers/users').then((result) => {
-      if (active) setManagedUsers(result as ManagedUser[]);
-    }).catch((error) => {
-      if (active) setMessage(error instanceof Error ? error.message : 'Хэрэглэгчдийн жагсаалт уншигдсангүй.');
-    });
-    return () => { active = false; };
-  }, []);
+  const usersLoaded = useRef(false);
+  const loadUsers = () => {
+    if (usersLoaded.current) return;
+    usersLoaded.current = true;
+    requestAdminJson('/api/teachers/users')
+      .then((result) => setManagedUsers(result as ManagedUser[]))
+      .catch((error) => {
+        usersLoaded.current = false;
+        setMessage(error instanceof Error ? error.message : 'Хэрэглэгчдийн жагсаалт уншигдсангүй.');
+      });
+  };
 
   const run = async (action: () => Promise<void>, fallback: string) => {
     setBusy(true);
@@ -135,6 +137,6 @@ export default function useAdminTeacherTools(
   return {
     busy, message, teacher, setTeacher, isManager, setIsManager, selectedTeacherId, setSelectedTeacherId,
     targetPassword, setTargetPassword, managedUsers, confirmDelete, setConfirmDelete,
-    addTeacher, importTeachers, deleteTeacher, resetTeacherPassword, downloadTemplate,
+    addTeacher, importTeachers, deleteTeacher, resetTeacherPassword, downloadTemplate, loadUsers,
   };
 }

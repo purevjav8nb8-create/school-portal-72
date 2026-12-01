@@ -22,7 +22,11 @@ export default function DashboardPage() {
   const [selectedTeacher, setSelectedTeacher] = useState<Teacher | null>(null);
   const [reportGradeBand, setReportGradeBand] = useState<ReportGradeBand>('all');
   const [reportSubject, setReportSubject] = useState('');
-  const { teachers, setTeachers, displayTeachers, errorMessage: teacherLoadError } = useTeachers(activeUnit, !loading && !!user);
+  const { teachers, setTeachers, displayTeachers, errorMessage: teacherLoadError } = useTeachers(
+    activeUnit,
+    !loading && !!user,
+    activeCategory === 'Сургалт',
+  );
   const { counts: notificationCounts, unreadItems, errorMessage: notificationError, markItemRead } = useNotifications(
     user?.role ?? 'admin',
     undefined,

@@ -53,10 +53,12 @@ router = APIRouter(prefix="/api/teachers", tags=["Teachers"])
 
 
 @router.get("")
-def get_teachers(authorization: str | None = Header(default=None)):
+def get_teachers(
+    include: str = "",
+    authorization: str | None = Header(default=None),
+):
     require_admin(authorization)
-    return list_teacher_accounts()
-
+    return list_teacher_accounts(include_records=include == "records")
 
 @router.post("")
 def add_teacher(

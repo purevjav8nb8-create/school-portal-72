@@ -1,27 +1,36 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { backendBaseUrl, fetchWithAuth } from '../../../lib/backendApi';
 import { Teacher } from '../types';
 
 const apiUrl = backendBaseUrl;
 const retryDelays = [500, 1500] as const;
 
-export function useTeachers(activeUnit: string, enabled = true) {
+type Level = 'none' | 'light' | 'records';
+
+export function useTeachers(activeUnit: string, enabled = true, withRecords = false) {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [errorMessage, setErrorMessage] = useState('');
+  const loadedLevel = useRef<Level>('none');
 
   useEffect(() => {
     if (!enabled) return;
+    const level: Level = withRecords ? 'records' : 'light';
+    // Бүтэн өгөгдөл аль хэдийн ачаалагдсан бол, эсвэл ижил түвшин бол дахин татахгүй.
+    if (loadedLevel.current === 'records' || loadedLevel.current === level) return;
+
     let active = true;
+    const url = `${apiUrl}/api/teachers${withRecords ? '?include=records' : ''}`;
     const loadTeachers = async () => {
       for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
         if (!active) return;
         try {
-          const response = await fetchWithAuth(`${apiUrl}/api/teachers`);
+          const response = await fetchWithAuth(url);
           if (response.ok) {
             const records = await response.json() as Teacher[];
             if (active && Array.isArray(records)) {
               setTeachers(records);
               setErrorMessage('');
+              loadedLevel.current = level;
             }
             return;
           }
@@ -43,7 +52,7 @@ export function useTeachers(activeUnit: string, enabled = true) {
     return () => {
       active = false;
     };
-  }, [enabled]);
+  }, [enabled, withRecords]);
 
   const displayTeachers =
     activeUnit === 'НИЙТ'

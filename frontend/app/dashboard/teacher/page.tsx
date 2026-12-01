@@ -10,8 +10,8 @@ import useTeacherWorkspace from './useTeacherWorkspace';
 import useTeacherRecordActions from './useTeacherRecordActions';
 
 export default function TeacherDashboardPage() {
-  const workspace = useTeacherWorkspace();
   const [activeCategory, setActiveCategory] = useState<DashboardCategory>('Ирц');
+  const workspace = useTeacherWorkspace(activeCategory);
   const [selectedMonth, setSelectedMonth] = useState(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;

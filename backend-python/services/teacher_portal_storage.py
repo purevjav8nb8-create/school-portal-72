@@ -154,7 +154,10 @@ def get_teacher_portal_data(user) -> dict[str, Any]:
     return data
 
 
-def list_teacher_portal_data_by_id() -> dict[str, dict[str, Any]]:
+def list_teacher_portal_data_by_id(
+    collections: tuple[str, ...] | None = None,
+) -> dict[str, dict[str, Any]]:
+    selected = collections or _PORTAL_COLLECTIONS
     data: dict[str, dict[str, Any]] = {}
     if mock_data_enabled():
         from services.mock_school_data import load_mock_school_data
@@ -162,11 +165,11 @@ def list_teacher_portal_data_by_id() -> dict[str, dict[str, Any]]:
         for teacher in load_mock_school_data()["teachers"]:
             data[str(teacher.get("auth_id", ""))] = {
                 key: teacher.get(key, [] if key != "program_plan" else None)
-                for key in _PORTAL_COLLECTIONS
+                for key in selected
             }
         return data
 
-    for collection in _PORTAL_COLLECTIONS:
+    for collection in selected:
         rows = list_portal_records(collection)
         for row in rows:
             teacher_id = str(row.get("teacher_id", ""))
@@ -184,7 +187,7 @@ def list_teacher_portal_data_by_id() -> dict[str, dict[str, Any]]:
                 portal[collection].append(row.get("payload"))
     for portal in data.values():
         portal["teaching_classes_updated_at"] = None
-    try:
+    if "teaching_classes" in selected:
         results = _all_rows(
             _client().table("teacher_teaching_class_sets").select("teacher_id,updated_at"),
             "Багшийн мэдээллийг Supabase-ээс уншиж чадсангүй.",
@@ -196,8 +199,6 @@ def list_teacher_portal_data_by_id() -> dict[str, dict[str, Any]]:
                 {key: [] if key != "program_plan" else None for key in _PORTAL_COLLECTIONS},
             )
             portal["teaching_classes_updated_at"] = row.get("updated_at")
-    except HTTPException:
-        raise
     return data
 
 

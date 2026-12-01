@@ -3,18 +3,15 @@ from typing import Any
 from fastapi import HTTPException
 from services.mock_school_data import get_mock_teacher_by_id, load_mock_school_data, mock_data_enabled
 from services.teacher_portal_common import teacher_attendance_records, teacher_portal_data
-from services.teacher_portal_storage import list_portal_records
+from services.teacher_portal_storage import get_portal_collection, list_portal_records
 from services.school_schedule import calculate_my_monthly_overtime, get_teacher_schedule_assignments
 
+
 def homeroom_evaluations(user) -> list[dict[str, Any]]:
-    metadata = user.user_metadata or {}
-    own_portal = teacher_portal_data(user)
-    if mock_data_enabled():
-        own_teacher = get_mock_teacher_by_id(user.id)
-        own_portal = own_teacher or {}
+    own_classes = get_portal_collection(str(user.id), "teaching_classes") or []
     homeroom_classes = {
         (item.get("grade"), item.get("section"))
-        for item in own_portal.get("teaching_classes", [])
+        for item in own_classes
         if item.get("homeroom")
     }
     if not homeroom_classes:
@@ -52,6 +49,7 @@ def homeroom_evaluations(user) -> list[dict[str, Any]]:
                 })
     return sorted(received, key=lambda item: (item.get("evaluation_date", ""), item.get("createdAt", "")), reverse=True)
 
+
 def get_my_program_plan(user) -> dict[str, Any] | None:
     if mock_data_enabled():
         teacher = get_mock_teacher_by_id(user.id)
@@ -84,39 +82,23 @@ def _my_schedule_metrics(user) -> dict[str, Any]:
     except Exception:
         return {}
 
-def get_my_teacher_data(user) -> dict[str, Any]:
-    schedule_metrics = _my_schedule_metrics(user)
-    if mock_data_enabled():
-        teacher = get_mock_teacher_by_id(user.id)
-        if teacher is None:
-            raise HTTPException(status_code=404, detail="Загвар багш олдсонгүй.")
-        return {
-            "profile": {
-                "user_id": str(user.id),
-                "last_name": teacher["last_name"],
-                "first_name": teacher["first_name"],
-                "email": teacher["email"],
-                "unit": teacher["unit"],
-                "subject": teacher["subject"],
-                "subjects": [teacher["subject"]],
-                "role": "teacher",
-                "teaching_classes": teacher.get("teaching_classes", []),
-                **schedule_metrics,
-            },
-            "teaching_schedule": get_teacher_schedule_assignments(str(user.id)),
-            "attendance": teacher.get("attendance", []),
-            "trainings": teacher.get("trainings", []),
-            "evaluations": teacher.get("evaluations", []),
-            "program_plan": teacher.get("program_plan"),
-            "activities": teacher.get("activities", []),
-            "awards": teacher.get("awards", []),
-            "professional_degrees": teacher.get("professional_degrees", []),
-            "homeroom_evaluations": homeroom_evaluations(user),
-        }
+
+def _mock_profile(user, teacher: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "user_id": str(user.id),
+        "last_name": teacher["last_name"],
+        "first_name": teacher["first_name"],
+        "email": teacher["email"],
+        "unit": teacher["unit"],
+        "subject": teacher["subject"],
+        "subjects": [teacher["subject"]],
+        "role": "teacher",
+        "teaching_classes": teacher.get("teaching_classes", []),
+    }
 
 
+def _auth_profile(user) -> dict[str, Any]:
     metadata = user.user_metadata or {}
-    portal = teacher_portal_data(user)
     identity_data = next(
         (identity.identity_data or {} for identity in (user.identities or []) if identity.identity_data),
         {},
@@ -140,16 +122,51 @@ def get_my_teacher_data(user) -> dict[str, Any]:
             first_name = first_name or full_name
 
     return {
-        "profile": {
-            "last_name": last_name or "",
-            "first_name": first_name or email_name or "Багш",
-            "email": user.email or "",
-            "unit": metadata.get("unit") or "Нэгж бүртгэгдээгүй",
-            "subject": metadata.get("subject") or "Мэргэжил бүртгэгдээгүй",
-            "subjects": metadata.get("subjects") or ([metadata["subject"]] if metadata.get("subject") else []),
-            "lms_username": metadata.get("lms_username", ""),
-            **schedule_metrics,
-        },
+        "user_id": str(user.id),
+        "last_name": last_name or "",
+        "first_name": first_name or email_name or "Багш",
+        "email": user.email or "",
+        "unit": metadata.get("unit") or "Нэгж бүртгэгдээгүй",
+        "subject": metadata.get("subject") or "Мэргэжил бүртгэгдээгүй",
+        "subjects": metadata.get("subjects") or ([metadata["subject"]] if metadata.get("subject") else []),
+        "lms_username": metadata.get("lms_username", ""),
+    }
+
+
+def get_my_profile_summary(user) -> dict[str, Any]:
+    """Хөнгөн профайл: ирц, үнэлгээ, хуваарь, цагийн тооцоо зэргийг татахгүй."""
+    if mock_data_enabled():
+        teacher = get_mock_teacher_by_id(user.id)
+        if teacher is None:
+            raise HTTPException(status_code=404, detail="Загвар багш олдсонгүй.")
+        return {"profile": _mock_profile(user, teacher)}
+    profile = _auth_profile(user)
+    profile["teaching_classes"] = get_portal_collection(str(user.id), "teaching_classes") or []
+    return {"profile": profile}
+
+
+def get_my_teacher_data(user) -> dict[str, Any]:
+    schedule_metrics = _my_schedule_metrics(user)
+    if mock_data_enabled():
+        teacher = get_mock_teacher_by_id(user.id)
+        if teacher is None:
+            raise HTTPException(status_code=404, detail="Загвар багш олдсонгүй.")
+        return {
+            "profile": {**_mock_profile(user, teacher), **schedule_metrics},
+            "teaching_schedule": get_teacher_schedule_assignments(str(user.id)),
+            "attendance": teacher.get("attendance", []),
+            "trainings": teacher.get("trainings", []),
+            "evaluations": teacher.get("evaluations", []),
+            "program_plan": teacher.get("program_plan"),
+            "activities": teacher.get("activities", []),
+            "awards": teacher.get("awards", []),
+            "professional_degrees": teacher.get("professional_degrees", []),
+            "homeroom_evaluations": homeroom_evaluations(user),
+        }
+
+    portal = teacher_portal_data(user)
+    return {
+        "profile": {**_auth_profile(user), **schedule_metrics},
         "attendance": teacher_attendance_records(user),
         "trainings": portal.get("trainings", []),
         "evaluations": portal.get("evaluations", []),

@@ -1,16 +1,45 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TeacherTraining } from '../components/TeacherDashboardView';
 import { TeacherActivity } from '../components/records/ActivityPanel';
 import { EvaluationRecord } from '../components/records/EvaluationPanel';
 import { ProgramPlan } from '../components/records/ProgramPlanPanel';
-import { UserProfile } from '../types';
+import { DashboardCategory, UserProfile } from '../types';
 import type { TeachingScheduleAssignment } from '../types';
 import { AttendanceRecord } from '../utils/attendance';
-import { loadTeacherProgramPlan, loadTeacherWorkspace, TeacherWorkspace } from './teacherWorkspaceApi';
+import {
+  loadTeacherProgramPlan,
+  loadTeacherResource,
+  loadTeacherWorkspace,
+  TeacherWorkspace,
+} from './teacherWorkspaceApi';
 
-export default function useTeacherWorkspace() {
+type Resource =
+  | 'attendance'
+  | 'schedule'
+  | 'trainings'
+  | 'evaluations'
+  | 'homeroom-evaluations'
+  | 'activities'
+  | 'awards'
+  | 'professional-degrees';
+
+// Tab бүр нээгдэхэд л татах өгөгдлүүд.
+const RESOURCES_BY_CATEGORY: Partial<Record<DashboardCategory, Resource[]>> = {
+  'Ирц': ['attendance'],
+  'Хуваарь': ['schedule'],
+  'Сургалт': ['trainings'],
+  'Үнэлгээ': ['evaluations', 'schedule', 'homeroom-evaluations'],
+  'Оролцоо': ['activities'],
+  'Шагнал': ['awards'],
+  'Зэрэг': ['professional-degrees'],
+};
+
+const ACTIVE_PLAN_REFRESH_MS = 30_000;
+const IDLE_PLAN_REFRESH_MS = 120_000;
+
+export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [trainings, setTrainings] = useState<TeacherTraining[]>([]);
@@ -22,7 +51,10 @@ export default function useTeacherWorkspace() {
   const [homeroomEvaluations, setHomeroomEvaluations] = useState<NonNullable<TeacherWorkspace['homeroom_evaluations']>>([]);
   const [teachingSchedule, setTeachingSchedule] = useState<TeachingScheduleAssignment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pending, setPending] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
+  const requested = useRef(new Set<string>());
+  const ready = !loading && !!user;
 
   useEffect(() => {
     let active = true;
@@ -34,17 +66,13 @@ export default function useTeacherWorkspace() {
         return;
       }
       if (result.workspace) {
-        const workspace = result.workspace;
-        setUser({ ...workspace.profile, unit: workspace.profile.unit.trim().toUpperCase(), teaching_classes: workspace.profile.teaching_classes ?? workspace.teaching_classes ?? [], role: 'teacher' });
-        setAttendance(workspace.attendance);
-        setTrainings(workspace.trainings);
-        setEvaluations(workspace.evaluations);
-        setProgramPlan(workspace.program_plan);
-        setActivities(workspace.activities ?? []);
-        setAwards(workspace.awards ?? []);
-        setDegrees(workspace.professional_degrees ?? []);
-        setHomeroomEvaluations(workspace.homeroom_evaluations ?? []);
-        setTeachingSchedule(workspace.teaching_schedule ?? []);
+        const profile = result.workspace.profile;
+        setUser({
+          ...profile,
+          unit: profile.unit.trim().toUpperCase(),
+          teaching_classes: profile.teaching_classes ?? [],
+          role: 'teacher',
+        });
       }
       if (result.fallbackUser) setUser(result.fallbackUser);
       if (result.errorMessage) setErrorMessage(result.errorMessage);
@@ -54,12 +82,71 @@ export default function useTeacherWorkspace() {
     return () => { active = false; };
   }, []);
 
+  // Нэг түлхүүрийг нэг л удаа татна. Алдаа гарвал дахин оролдох боломжтой.
+  const ensure = useCallback((key: string, load: () => Promise<void>) => {
+    if (requested.current.has(key)) return;
+    requested.current.add(key);
+    setPending((count) => count + 1);
+    load()
+      .catch((error: unknown) => {
+        requested.current.delete(key);
+        setErrorMessage(error instanceof Error ? error.message : 'Мэдээлэл уншигдсангүй.');
+      })
+      .finally(() => setPending((count) => count - 1));
+  }, []);
+
+  const loadResource = useCallback(async (key: Resource) => {
+    switch (key) {
+      case 'attendance':
+        setAttendance((await loadTeacherResource<{ attendance: AttendanceRecord[] }>('attendance')).attendance);
+        break;
+      case 'schedule':
+        setTeachingSchedule((await loadTeacherResource<{ teaching_schedule: TeachingScheduleAssignment[] }>('schedule')).teaching_schedule);
+        break;
+      case 'trainings':
+        setTrainings((await loadTeacherResource<{ trainings: TeacherTraining[] }>('trainings')).trainings);
+        break;
+      case 'evaluations':
+        setEvaluations((await loadTeacherResource<{ evaluations: EvaluationRecord[] }>('evaluations')).evaluations);
+        break;
+      case 'homeroom-evaluations':
+        setHomeroomEvaluations((await loadTeacherResource<{ homeroom_evaluations: NonNullable<TeacherWorkspace['homeroom_evaluations']> }>('homeroom-evaluations')).homeroom_evaluations);
+        break;
+      case 'activities':
+        setActivities((await loadTeacherResource<{ activities: TeacherActivity[] }>('activities')).activities);
+        break;
+      case 'awards':
+        setAwards((await loadTeacherResource<{ awards: TeacherWorkspace['awards'] }>('awards')).awards);
+        break;
+      case 'professional-degrees':
+        setDegrees((await loadTeacherResource<{ professional_degrees: TeacherWorkspace['professional_degrees'] }>('professional-degrees')).professional_degrees);
+        break;
+    }
+  }, []);
+
+  // Хөтөлбөрийн төлөв (буцаасан мэдэгдлийн badge-д хэрэгтэй) нэвтрэх үед нэг удаа.
   useEffect(() => {
-    if (loading || !user) return;
+    if (!ready) return;
+    ensure('program-plan', async () => {
+      setProgramPlan(await loadTeacherProgramPlan());
+    });
+  }, [ready, ensure]);
+
+  // Идэвхтэй tab-ын өгөгдлийг л татна.
+  useEffect(() => {
+    if (!ready) return;
+    (RESOURCES_BY_CATEGORY[activeCategory] ?? []).forEach((key) => {
+      ensure(key, () => loadResource(key));
+    });
+  }, [activeCategory, ready, ensure, loadResource]);
+
+  // Хөтөлбөрийн төлөв: Хөтөлбөр tab дээр 30 сек, бусад үед 120 сек, tab нуугдсан үед зогсоно.
+  useEffect(() => {
+    if (!ready) return;
     let active = true;
     let refreshing = false;
     const refreshProgramPlan = async () => {
-      if (refreshing) return;
+      if (refreshing || document.visibilityState !== 'visible') return;
       refreshing = true;
       try {
         const latestPlan = await loadTeacherProgramPlan();
@@ -72,19 +159,20 @@ export default function useTeacherWorkspace() {
         refreshing = false;
       }
     };
-    const interval = window.setInterval(() => { void refreshProgramPlan(); }, 30_000);
+    const delay = activeCategory === 'Хөтөлбөр' ? ACTIVE_PLAN_REFRESH_MS : IDLE_PLAN_REFRESH_MS;
+    const interval = window.setInterval(() => { void refreshProgramPlan(); }, delay);
     window.addEventListener('focus', refreshProgramPlan);
     return () => {
       active = false;
       window.clearInterval(interval);
       window.removeEventListener('focus', refreshProgramPlan);
     };
-  }, [loading, user]);
+  }, [ready, activeCategory]);
 
   return {
     user, attendance, trainings, setTrainings, evaluations, setEvaluations, programPlan, setProgramPlan,
     activities, setActivities, awards, setAwards, degrees, setDegrees, homeroomEvaluations,
     teachingSchedule,
-    loading, errorMessage, setErrorMessage,
+    loading, tabLoading: pending > 0, errorMessage, setErrorMessage,
   };
 }

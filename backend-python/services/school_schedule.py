@@ -1096,7 +1096,7 @@ def calculate_my_monthly_overtime(user: Any, month: date) -> dict[str, Any]:
     years = year_result.data or []
     if not years:
         raise HTTPException(status_code=409, detail="Сонгосон сар хичээлийн жилд бүртгэгдээгүй байна.")
-    report = calculate_monthly_overtime(str(years[0]["academic_year"]), month)
+    report = calculate_monthly_overtime(str(years[0]["academic_year"]), month, str(user.id))
     own = next(
         (item for item in report["teachers"] if item["teacher_id"] == str(user.id)),
         None,
@@ -1116,7 +1116,11 @@ def calculate_my_monthly_overtime(user: Any, month: date) -> dict[str, Any]:
     }
 
 
-def calculate_monthly_overtime(academic_year: str, month: date) -> dict[str, Any]:
+def calculate_monthly_overtime(
+    academic_year: str,
+    month: date,
+    only_teacher_id: str | None = None,
+) -> dict[str, Any]:
     month = _month_start(month)
     school_year = _get_academic_year(academic_year)
     year_start = date.fromisoformat(str(school_year["start_date"])[:10])
@@ -1167,13 +1171,19 @@ def calculate_monthly_overtime(academic_year: str, month: date) -> dict[str, Any
 
     teacher_lessons: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for lesson in lessons:
-        teacher_lessons[str(lesson["teacher_id"])].append(lesson)
-    substitute_result = _execute(
+        lesson_teacher_id = str(lesson["teacher_id"])
+        if only_teacher_id and lesson_teacher_id != only_teacher_id:
+            continue
+        teacher_lessons[lesson_teacher_id].append(lesson)
+
+    substitute_query = (
         _client().table(_SUBSTITUTE_TABLE).select("teacher_id,hours")
         .eq("academic_year", academic_year)
-        .eq("work_month", month.isoformat()),
-        "Орлон заасан цаг уншигдсангүй.",
+        .eq("work_month", month.isoformat())
     )
+    if only_teacher_id:
+        substitute_query = substitute_query.eq("teacher_id", only_teacher_id)
+    substitute_result = _execute(substitute_query, "Орлон заасан цаг уншигдсангүй.")
     substitute_by_teacher = {
         str(item["teacher_id"]): float(item.get("hours") or 0)
         for item in (substitute_result.data or [])
@@ -1184,9 +1194,11 @@ def calculate_monthly_overtime(academic_year: str, month: date) -> dict[str, Any
         if teacher.get("role") != "teacher":
             continue
         teacher_id = str(teacher.get("user_id") or "")
-        own_lessons = teacher_lessons.get(teacher_id, [])
         if not teacher_id:
             continue
+        if only_teacher_id and teacher_id != only_teacher_id:
+            continue
+        own_lessons = teacher_lessons.get(teacher_id, [])
         hours = _calculate_teacher_month(
             own_lessons,
             terms,

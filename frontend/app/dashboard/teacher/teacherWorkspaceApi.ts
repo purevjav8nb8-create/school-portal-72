@@ -22,14 +22,33 @@ export type TeacherWorkspace = {
   homeroom_evaluations?: (EvaluationRecord & { evaluator?: string; evaluator_id?: string; evaluator_email?: string })[];
 };
 
+export type TeacherProfileResponse = { profile: UserProfile };
+
 type LoadResult = {
-  workspace?: TeacherWorkspace;
+  workspace?: TeacherProfileResponse;
   fallbackUser?: UserProfile;
   errorMessage?: string;
   redirect?: '/' | '/dashboard/admin';
   clearMockToken?: boolean;
 };
 
+async function readJson<T>(response: Response): Promise<T> {
+  let result: unknown;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error(`Серверийн хариу буруу байна (${response.status}).`);
+  }
+  if (!response.ok) {
+    const detail = typeof result === 'object' && result !== null && 'detail' in result
+      ? String((result as { detail: unknown }).detail)
+      : 'Мэдээлэл уншигдсангүй.';
+    throw new Error(detail);
+  }
+  return result as T;
+}
+
+/** Нэвтрэх үед зөвхөн профайлыг татна. Бусад өгөгдлийг tab бүр өөрөө loadTeacherResource-оор татна. */
 export async function loadTeacherWorkspace(): Promise<LoadResult> {
   const mockToken = window.localStorage.getItem('school-portal-mock-token');
   let session: Session | null = null;
@@ -50,9 +69,8 @@ export async function loadTeacherWorkspace(): Promise<LoadResult> {
   if (!authUser && !mockToken) return { redirect: '/' };
   if (mockToken && !authUser) {
     try {
-      const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/me`, { headers: { Authorization: `Bearer ${mockToken}` } });
-      const workspace = await response.json() as TeacherWorkspace;
-      if (!response.ok) throw new Error('Загвар багшийн мэдээлэл уншигдсангүй.');
+      const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/me/profile`);
+      const workspace = await readJson<TeacherProfileResponse>(response);
       return { workspace };
     } catch {
       return { redirect: '/', clearMockToken: true };
@@ -66,10 +84,9 @@ export async function loadTeacherWorkspace(): Promise<LoadResult> {
   if (!session) return { redirect: '/' };
 
   try {
-    const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/me`, { headers: { Authorization: `Bearer ${session.access_token}` } });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.detail ?? 'Багшийн мэдээлэл уншигдсангүй.');
-    return { workspace: result as TeacherWorkspace };
+    const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/me/profile`);
+    const workspace = await readJson<TeacherProfileResponse>(response);
+    return { workspace };
   } catch (error) {
     const metadata = authUser!.user_metadata ?? {};
     return {
@@ -89,22 +106,13 @@ export async function loadTeacherWorkspace(): Promise<LoadResult> {
   }
 }
 
+/** /api/teachers/me/<path> endpoint-оос нэг төрлийн өгөгдөл татна. */
+export async function loadTeacherResource<T>(path: string): Promise<T> {
+  const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/me/${path}`);
+  return readJson<T>(response);
+}
+
 export async function loadTeacherProgramPlan(): Promise<ProgramPlan | undefined> {
-  const mockToken = window.localStorage.getItem('school-portal-mock-token');
-  let session: Session | null = null;
-  try {
-    const result = await supabase.auth.getSession();
-    if (result.error) throw result.error;
-    session = result.data.session;
-  } catch (error) {
-    if (!mockToken) throw error;
-  }
-  const accessToken = session?.access_token ?? mockToken;
-  if (!accessToken) throw new Error('Дахин нэвтэрнэ үү.');
-  const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/me/program-plan`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
-  const result = await response.json() as { detail?: string; program_plan?: ProgramPlan | null };
-  if (!response.ok) throw new Error(result.detail ?? 'Хөтөлбөрийн төлөв шинэчлэгдсэнгүй.');
+  const result = await loadTeacherResource<{ program_plan?: ProgramPlan | null }>('program-plan');
   return result.program_plan ?? undefined;
 }

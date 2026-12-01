@@ -14,6 +14,7 @@ from services.school_schedule import (
     get_schedule_status,
     _parse_schedule_file,
     _parse_schedule_rows,
+    calculate_my_monthly_overtime,
     get_teacher_schedule_assignments,
     import_teacher_schedule,
     validate_teacher_schedule_assignment,
@@ -23,6 +24,27 @@ from services.school_schedule import (
 
 
 class SchoolScheduleTests(unittest.TestCase):
+    def test_my_monthly_overtime_scopes_report_to_current_teacher(self):
+        user = SimpleNamespace(id="teacher-1")
+        client = Mock()
+        client.table.return_value.select.return_value.lte.return_value.gte.return_value.order.return_value.execute.return_value = SimpleNamespace(
+            data=[{"academic_year": "2026-2027"}],
+        )
+        report = {
+            "academic_year": "2026-2027",
+            "month": "2026-11",
+            "teachers": [{"teacher_id": "teacher-1", "overtime_hours": 2}],
+        }
+
+        with (
+            patch("services.school_schedule._client", return_value=client),
+            patch("services.school_schedule.calculate_monthly_overtime", return_value=report) as calculate,
+        ):
+            result = calculate_my_monthly_overtime(user, date(2026, 11, 1))
+
+        calculate.assert_called_once_with("2026-2027", date(2026, 11, 1), "teacher-1")
+        self.assertEqual(result["teachers"], report["teachers"])
+
     def test_schedule_status_only_matches_the_exact_uploaded_term(self):
         table = Mock()
         table.select.return_value.eq.return_value.execute.return_value = SimpleNamespace(data=[{

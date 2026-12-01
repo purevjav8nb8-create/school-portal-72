@@ -31,6 +31,7 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
       onResetPassword={tools.resetTeacherPassword}
       onDownloadTemplate={tools.downloadTemplate}
       onImport={tools.importTeachers}
+      onNeedUsers={tools.loadUsers}
     />
     <AdminTeacherAccountTools
       teachers={teachers}

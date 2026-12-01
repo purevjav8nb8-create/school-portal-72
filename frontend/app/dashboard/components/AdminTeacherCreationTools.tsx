@@ -15,7 +15,7 @@ const fieldStyle = { width: '100%', boxSizing: 'border-box' as const, padding: '
 export default function AdminTeacherCreationTools({
   busy, canManagePasswords, teacher, setTeacher, isManager, setIsManager, managedUsers, selectedUserId,
   setSelectedUserId, targetPassword, setTargetPassword, onAddTeacher, onResetPassword,
-  onDownloadTemplate, onImport,
+  onDownloadTemplate, onImport, onNeedUsers,
 }: {
   busy: boolean;
   canManagePasswords: boolean;
@@ -32,6 +32,7 @@ export default function AdminTeacherCreationTools({
   onResetPassword: (event: FormEvent<HTMLFormElement>, close: () => void) => Promise<boolean>;
   onDownloadTemplate: () => void;
   onImport: (file?: File) => Promise<boolean>;
+  onNeedUsers: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [resetMode, setResetMode] = useState(false);
@@ -46,7 +47,7 @@ export default function AdminTeacherCreationTools({
   return <>
     <FloatingComposer title={showResetMode ? 'Нууц үг шинэчлэх' : 'Шинэ хэрэглэгч нэмэх'} label="Багш нэмэх" onOpen={() => setResetMode(false)} headerAction={showResetMode ? <button type="button" onClick={() => setResetMode(false)} style={{ ...actionStyle, width: 'auto', padding: '6px 9px' }}>Багш нэмэх</button> : <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
       <button type="button" onClick={onDownloadTemplate} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 9px', border: 0, borderRadius: 8, background: '#fb923c', color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}><FileUp size={13} /> Загвар файл</button>
-      {canManagePasswords && <button type="button" onClick={() => setResetMode(true)} style={{ ...actionStyle, width: 'auto', padding: '6px 9px', borderRadius: 8 }}>Нууц үг солих</button>}
+      {canManagePasswords && <button type="button" onClick={() => { onNeedUsers(); setResetMode(true); }} style={{ ...actionStyle, width: 'auto', padding: '6px 9px', borderRadius: 8 }}>Нууц үг солих</button>}
     </div>} trigger={<button type="button" style={actionStyle} disabled={busy}><UserPlus size={17} /> Багш нэмэх</button>}>
       {(close) => showResetMode ? <form onSubmit={(event) => void onResetPassword(event, close)} style={{ display: 'grid', gap: 12 }}>
         <div style={labelStyle}>
