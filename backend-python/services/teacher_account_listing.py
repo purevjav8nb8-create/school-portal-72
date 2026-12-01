@@ -42,7 +42,6 @@ def list_teacher_accounts(include_records: bool = False) -> list[dict[str, Any]]
                     0,
                     sum(item.get("weekly_hours", 0) for item in teacher.get("teaching_classes", [])) - 19,
                 ),
-                "lms_username": "",
                 "daily_records": attendance_records,
             })
         return accounts
@@ -110,7 +109,6 @@ def list_teacher_accounts(include_records: bool = False) -> list[dict[str, Any]]
             "evaluation_records": portal.get("evaluations", []),
             "rating": 0,
             "monthly_login_count": 0,
-            "lms_username": profile.get("lms_username", ""),
             "daily_records": attendance_records,
             "teaching_classes": portal.get("teaching_classes", []),
             "weekly_teaching_hours": weekly_hours,

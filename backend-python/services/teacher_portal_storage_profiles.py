@@ -7,7 +7,7 @@ from services import teacher_portal_storage_common as common
 def list_teacher_profiles() -> list[dict[str, Any]]:
     return common._all_rows(
         common._client().table("teacher_profiles").select(
-            "user_id,email,first_name,last_name,unit,subject,role,lms_username"
+            "user_id,email,first_name,last_name,unit,subject,role"
         ),
         "Багшийн бүртгэл уншигдсангүй.",
     )
@@ -30,7 +30,6 @@ def save_teacher_profile(user, external_credentials: dict[str, str | None] | Non
         "unit": str(metadata.get("unit") or ""),
         "subject": str(metadata.get("subject") or ""),
         "role": role,
-        "lms_username": str(metadata.get("lms_username") or ""),
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     if external_credentials is not None:

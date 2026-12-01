@@ -54,6 +54,7 @@ class TeacherAccountListingTests(unittest.TestCase):
             teachers = list_teacher_accounts()
 
         admin.list_users.assert_not_called()
+        self.assertNotIn("lms_username", teachers[0])
         self.assertEqual(teachers[0]["daily_records"], [{"date": "2026-11-15", "status": "Ирсэн"}])
         client.table.assert_called_with("teacher_attendance")
 

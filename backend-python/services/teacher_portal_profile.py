@@ -129,7 +129,6 @@ def _auth_profile(user) -> dict[str, Any]:
         "unit": metadata.get("unit") or "Нэгж бүртгэгдээгүй",
         "subject": metadata.get("subject") or "Мэргэжил бүртгэгдээгүй",
         "subjects": metadata.get("subjects") or ([metadata["subject"]] if metadata.get("subject") else []),
-        "lms_username": metadata.get("lms_username", ""),
     }
 
 

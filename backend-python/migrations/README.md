@@ -10,7 +10,7 @@ For the current project, where `teacher_profiles` already has `esis_id`, `esis_p
 
 1. In Supabase Dashboard, select the same project used by the Render backend's `SUPABASE_URL`.
 2. Open **SQL Editor** → **New query**.
-3. Open `school_portal_setup.sql`, find the section starting with `-- Source: 20261201_external_login_credential_encryption.sql`, and run that section through the end of the file. It adds `shared_login_pass`, `moes_id`, and `moes_pass`, and documents the encrypted password columns.
+3. Open `school_portal_setup.sql`, find the section starting with `-- Source: 20261201_external_login_credential_encryption.sql`, and run that section through the end of the file. It adds `shared_login_pass`, `moes_id`, and `moes_pass`, migrates a non-empty legacy `lms_username` into `esis_id` when `esis_id` is blank, and then removes the obsolete `lms_username` column and Auth metadata.
 4. Verify the seven columns:
 
    ```sql

@@ -287,7 +287,6 @@ create table if not exists public.teacher_profiles (
     unit text not null default '',
     subject text not null default '',
     role text not null check (role in ('teacher', 'manager', 'admin')),
-    lms_username text not null default '',
     updated_at timestamptz not null default now()
 );
 
@@ -441,7 +440,7 @@ $$;
 create index if not exists teacher_profiles_role_email_idx on public.teacher_profiles (role, email);
 
 insert into public.teacher_profiles (
-    user_id, email, first_name, last_name, unit, subject, role, lms_username
+    user_id, email, first_name, last_name, unit, subject, role
 )
 select
     users.id,
@@ -454,8 +453,7 @@ select
         when users.raw_app_meta_data ->> 'role' in ('admin', 'manager') then users.raw_app_meta_data ->> 'role'
         when lower(users.email) = 'admin@moes.edu.mn' then 'admin'
         else 'teacher'
-    end,
-    coalesce(users.raw_user_meta_data ->> 'lms_username', '')
+    end
 from auth.users as users
 where users.raw_app_meta_data ->> 'role' in ('admin', 'manager')
    or lower(users.email) = 'admin@moes.edu.mn'
@@ -721,7 +719,36 @@ comment on column public.teacher_profiles.moes_id is
     'Optional MOES login identifier; visible only to the authenticated teacher.';
 comment on column public.teacher_profiles.moes_pass is
     'Fernet-encrypted MOES login password; decrypt only in the authenticated teacher endpoint.';
-comment on column public.teacher_profiles.medle_pass is
-    'Fernet-encrypted Medle login password; decrypt only in the authenticated teacher endpoint.';
-comment on column public.teacher_profiles.esis_pass is
-    'Fernet-encrypted ESIS login password; decrypt only in the authenticated teacher endpoint.';
+
+do $$
+begin
+    if exists (
+        select 1
+        from information_schema.columns
+        where table_schema = 'public'
+          and table_name = 'teacher_profiles'
+          and column_name = 'lms_username'
+    ) then
+        execute $sql$
+            update public.teacher_profiles
+            set esis_id = nullif(btrim(lms_username), '')
+            where nullif(btrim(esis_id), '') is null
+              and nullif(btrim(lms_username), '') is not null
+        $sql$;
+    end if;
+end
+$$;
+
+alter table public.teacher_profiles
+    drop column if exists lms_username;
+
+update public.teacher_profiles as profile
+set esis_id = nullif(btrim(users.raw_user_meta_data ->> 'lms_username'), '')
+from auth.users as users
+where profile.user_id = users.id
+  and nullif(btrim(profile.esis_id), '') is null
+  and nullif(btrim(users.raw_user_meta_data ->> 'lms_username'), '') is not null;
+
+update auth.users
+set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) - 'lms_username'
+where raw_user_meta_data ? 'lms_username';
