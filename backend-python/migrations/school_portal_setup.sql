@@ -714,7 +714,7 @@ alter table public.teacher_profiles
     add column if not exists moes_pass text;
 
 comment on column public.teacher_profiles.shared_login_pass is
-    'Fernet-encrypted password shared by the Gmail and Mozaik login flows.';
+    'Legacy Fernet-encrypted shared password; Gmail and Mozaik now use moes_id and moes_pass.';
 comment on column public.teacher_profiles.moes_id is
     'Optional MOES login identifier; visible only to the authenticated teacher.';
 comment on column public.teacher_profiles.moes_pass is

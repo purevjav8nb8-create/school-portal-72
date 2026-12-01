@@ -35,17 +35,30 @@ class ExternalLoginCredentialTests(unittest.TestCase):
 
         with patch.dict(os.environ, {"EXTERNAL_CREDENTIALS_ENCRYPTION_KEY": key}):
             stored = encrypt_teacher_external_passwords(teacher)
-            self.assertNotEqual(stored["shared_login_pass"], "portal-password")
             self.assertNotEqual(stored["esis_pass"], "esis-password")
             self.assertNotEqual(stored["medle_pass"], "medle-password")
             self.assertNotEqual(stored["moes_pass"], "moes-password")
-            self.assertEqual(decrypt_password(stored["shared_login_pass"]), "portal-password")
             self.assertEqual(decrypt_password(stored["esis_pass"]), "esis-password")
             self.assertEqual(decrypt_password(stored["medle_pass"]), "medle-password")
             self.assertEqual(decrypt_password(stored["moes_pass"]), "moes-password")
+        self.assertNotIn("shared_login_pass", stored)
         self.assertEqual(stored["esis_id"], "esis-user")
         self.assertEqual(stored["medle_id"], "medle-user")
         self.assertEqual(stored["moes_id"], "moes-user")
+
+    def test_portal_password_is_not_stored_as_an_external_login_credential(self):
+        teacher = TeacherCreate(
+            first_name="Test",
+            last_name="Teacher",
+            email="teacher@moes.edu.mn",
+            unit="БАЗАН",
+            subject="Математик",
+            password="portal-password",
+        )
+        with patch.dict(os.environ, {}, clear=True):
+            stored = encrypt_teacher_external_passwords(teacher)
+        self.assertNotIn("shared_login_pass", stored)
+        self.assertIsNone(stored["moes_pass"])
 
     def test_password_storage_requires_encryption_key(self):
         teacher = TeacherCreate(
@@ -70,7 +83,7 @@ class ExternalLoginCredentialTests(unittest.TestCase):
         key = Fernet.generate_key()
         cipher = Fernet(key)
         profile = {
-            "shared_login_pass": cipher.encrypt(b"shared-password").decode("ascii"),
+            "shared_login_pass": cipher.encrypt(b"legacy-shared-password").decode("ascii"),
             "esis_id": "esis-user",
             "esis_pass": cipher.encrypt(b"esis-password").decode("ascii"),
             "medle_id": "medle-user",
@@ -100,7 +113,7 @@ class ExternalLoginCredentialTests(unittest.TestCase):
 
         self.assertEqual(query.eq.call_count, 5)
         query.eq.assert_called_with("user_id", "teacher-id")
-        self.assertEqual(credentials["gmail"], {"username": "teacher@moes.edu.mn", "password": "shared-password"})
+        self.assertEqual(credentials["gmail"], {"username": "moes-user", "password": "moes-password"})
         self.assertEqual(credentials["mozaik"], credentials["gmail"])
         self.assertEqual(credentials["nuudel"], {"username": "esis-user", "password": "esis-password"})
         self.assertEqual(credentials["medle"], {"username": "medle-user", "password": "medle-password"})

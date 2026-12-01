@@ -31,14 +31,12 @@ def _cipher() -> Fernet:
 
 def encrypt_teacher_external_passwords(teacher: TeacherCreate) -> dict[str, str | None]:
     passwords = {
-        "shared_login_pass": teacher.password,
         "esis_pass": teacher.esis_pass,
         "medle_pass": teacher.medle_pass,
         "moes_pass": teacher.moes_pass,
     }
     if not any(passwords.values()):
         return {
-            "shared_login_pass": None,
             "esis_pass": None,
             "medle_pass": None,
             "moes_pass": None,
@@ -77,8 +75,8 @@ def decrypt_password(value: str | None, cipher: Fernet | None = None) -> str:
 def get_my_external_login_credentials(user: Any, provider: ExternalLoginProvider) -> dict[str, str]:
     email = str(getattr(user, "email", "") or "")
     provider_fields = {
-        "gmail": ("shared_login_pass", None),
-        "mozaik": ("shared_login_pass", None),
+        "gmail": ("moes_pass", "moes_id"),
+        "mozaik": ("moes_pass", "moes_id"),
         "nuudel": ("esis_pass", "esis_id"),
         "medle": ("medle_pass", "medle_id"),
         "moes": ("moes_pass", "moes_id"),

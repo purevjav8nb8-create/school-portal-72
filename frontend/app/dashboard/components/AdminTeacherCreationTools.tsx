@@ -156,7 +156,7 @@ export default function AdminTeacherCreationTools({
           )}
         </label>
         {!isManager && <>
-          <small style={{ color: '#64748b' }}>Дээрх нууц үгийг Portal, Gmail, Mozaik-д ашиглана. MOES-ийн нэвтрэх мэдээллийг доорх тусдаа талбарт оруулна.</small>
+          <small style={{ color: '#64748b' }}>Дээрх нууц үгийг Portal-д ашиглана. Gmail болон Mozaik-д доорх MOES хэрэглэгчийн нэр, нууц үгийг ашиглана.</small>
           <label style={labelStyle}>Их Нүүдэл · ESIS хэрэглэгчийн нэр<input autoComplete="off" value={teacher.esis_id} onChange={(event) => setTeacher({ ...teacher, esis_id: event.target.value })} style={fieldStyle} /></label>
           <label style={labelStyle}>Их Нүүдэл · ESIS нууц үг
             {passwordInput(teacher.esis_pass, (esis_pass) => setTeacher({ ...teacher, esis_pass }), showEsisPassword, () => setShowEsisPassword((shown) => !shown))}
