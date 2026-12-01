@@ -1,9 +1,8 @@
 'use client';
 
-import { ChangeEvent, Dispatch, FormEvent, SetStateAction, useRef, useState } from 'react';
-import { Eye, EyeOff, FileUp, UserPlus } from 'lucide-react';
+import { Dispatch, FormEvent, SetStateAction, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { Teacher } from '../types';
-import FloatingComposer from './records/FloatingComposer';
 import { subjectsForUnit } from './records/ClassFields';
 import { ManagedUser } from './adminTeacherToolsApi';
 import { formatTeacherName } from '../utils/teacherName';
@@ -27,12 +26,11 @@ const fieldStyle = { width: '100%', boxSizing: 'border-box' as const, padding: '
 const passwordToggleStyle = { position: 'absolute' as const, right: 6, top: 0, bottom: 0, display: 'grid', placeItems: 'center', width: 34, border: 0, background: 'transparent', color: '#64748b', cursor: 'pointer' };
 
 export default function AdminTeacherCreationTools({
-  busy, canManagePasswords, teacher, setTeacher, isManager, setIsManager, managedUsers, selectedUserId,
-  setSelectedUserId, targetPassword, setTargetPassword, onAddTeacher, onResetPassword,
-  onDownloadTemplate, onImport, onNeedUsers,
+  mode, busy, teacher, setTeacher, isManager, setIsManager, managedUsers, selectedUserId,
+  setSelectedUserId, targetPassword, setTargetPassword, onAddTeacher, onResetPassword, onBack, onClose,
 }: {
+  mode: 'add' | 'reset';
   busy: boolean;
-  canManagePasswords: boolean;
   teacher: TeacherDraft;
   setTeacher: Dispatch<SetStateAction<TeacherDraft>>;
   isManager: boolean;
@@ -44,13 +42,10 @@ export default function AdminTeacherCreationTools({
   setTargetPassword: Dispatch<SetStateAction<string>>;
   onAddTeacher: (event: React.FormEvent<HTMLFormElement>) => Promise<boolean>;
   onResetPassword: (event: FormEvent<HTMLFormElement>, close: () => void) => Promise<boolean>;
-  onDownloadTemplate: () => void;
-  onImport: (file?: File) => Promise<boolean>;
-  onNeedUsers: () => void;
+  onBack: () => void;
+  onClose: () => void;
 }) {
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [resetMode, setResetMode] = useState(false);
-  const showResetMode = canManagePasswords && resetMode;
+  const showResetMode = mode === 'reset';
   const [userSearch, setUserSearch] = useState('');
   const [userOptionsOpen, setUserOptionsOpen] = useState(false);
   const [showResetPassword, setShowResetPassword] = useState(false);
@@ -91,12 +86,8 @@ export default function AdminTeacherCreationTools({
       </button>
     </div>
   );
-  return <>
-    <FloatingComposer title={showResetMode ? 'Нууц үг шинэчлэх' : 'Шинэ хэрэглэгч нэмэх'} label="Багш нэмэх" onOpen={() => setResetMode(false)} headerAction={showResetMode ? <button type="button" onClick={() => setResetMode(false)} style={{ ...actionStyle, width: 'auto', padding: '6px 9px' }}>Багш нэмэх</button> : <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-      <button type="button" onClick={onDownloadTemplate} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 9px', border: 0, borderRadius: 8, background: '#fb923c', color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}><FileUp size={13} /> Загвар файл</button>
-      {canManagePasswords && <button type="button" onClick={() => { onNeedUsers(); setResetMode(true); }} style={{ ...actionStyle, width: 'auto', padding: '6px 9px', borderRadius: 8 }}>Нууц үг солих</button>}
-    </div>} trigger={<button type="button" style={actionStyle} disabled={busy}><UserPlus size={17} /> Багш нэмэх</button>}>
-      {(close) => showResetMode ? <form onSubmit={(event) => void onResetPassword(event, close)} style={{ display: 'grid', gap: 12 }}>
+  return showResetMode ? <form onSubmit={(event) => void onResetPassword(event, onClose)} style={{ display: 'grid', gap: 12 }}>
+        <button type="button" onClick={onBack} style={{ ...actionStyle, width: 'auto', justifyContent: 'center' }}>Буцах</button>
         <div style={labelStyle}>
           <label htmlFor="password-user-search">Хэрэглэгч</label>
           <div style={{ position: 'relative' }}>
@@ -145,7 +136,8 @@ export default function AdminTeacherCreationTools({
           {passwordInput(targetPassword, setTargetPassword, showResetPassword, () => setShowResetPassword((shown) => !shown), { required: true, minLength: 8 })}
         </label>
         <button type="submit" disabled={busy || !selectedUserId} style={{ ...submitStyle, justifyContent: 'center' }}>{busy ? 'Шинэчилж байна...' : 'Нууц үг шинэчлэх'}</button>
-      </form> : <form onSubmit={async (event) => { if (await onAddTeacher(event)) close(); }} style={{ display: 'grid', gap: 12 }}>
+      </form> : <form onSubmit={async (event) => { if (await onAddTeacher(event)) onClose(); }} style={{ display: 'grid', gap: 12 }}>
+        <button type="button" onClick={onBack} style={{ ...actionStyle, width: 'auto', justifyContent: 'center' }}>Буцах</button>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}><input type="checkbox" checked={isManager} onChange={(event) => setIsManager(event.target.checked)} /> Сургалтын менежер</label>
         <label style={labelStyle}>Овог<input required placeholder="Овог" value={teacher.last_name} onChange={(event) => setTeacher({ ...teacher, last_name: event.target.value })} style={fieldStyle} /></label>
         <label style={labelStyle}>Нэр<input required placeholder="Нэр" value={teacher.first_name} onChange={(event) => setTeacher({ ...teacher, first_name: event.target.value })} style={fieldStyle} /></label>
@@ -180,15 +172,7 @@ export default function AdminTeacherCreationTools({
         </>}
         {isManager && <small style={{ color: '#b45309' }}>Нууц үгийг зөвхөн админ өөрчилнө.</small>}
         <button type="submit" disabled={busy} style={submitStyle}>{busy ? 'Нэмж байна...' : `${isManager ? 'Менежер' : 'Багш'} үүсгэх`}</button>
-      </form>}
-    </FloatingComposer>
-    <button type="button" title="Багана: first_name, last_name, email, unit, subject, password, esis_id, esis_pass, medle_id, medle_pass, moes_id, moes_pass" style={actionStyle} disabled={busy} onClick={() => fileInput.current?.click()}><FileUp size={17} /> Excel оруулах</button>
-    <small style={{ color: '#64748b' }}>Загвар файлд Gmail/Mozaik, Их Нүүдэл, Medle Office, MOES-ийн нэвтрэх мэдээллийн баганууд орсон.</small>
-    <input ref={fileInput} type="file" accept=".xlsx,.csv" hidden onChange={async (event: ChangeEvent<HTMLInputElement>) => {
-      await onImport(event.target.files?.[0]);
-      event.target.value = '';
-    }} />
-  </>;
+      </form>;
 }
 
 const labelStyle = { display: 'grid', gap: 4, fontWeight: 600 as const };
