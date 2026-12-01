@@ -12,6 +12,9 @@ TEACHER_COLUMNS = (
     ("Имэйл", "email"),
     ("Нэгж", "unit"),
     ("Заах хичээл", "subject"),
+    ("ESIS ID", "esis_id"),
+    ("Medle ID", "medle_id"),
+    ("MOES ID", "moes_id"),
 )
 UNIT_ORDER = ("БАЗАН", "БУЗАН", "НУЗАН")
 

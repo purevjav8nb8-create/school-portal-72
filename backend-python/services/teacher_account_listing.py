@@ -6,7 +6,10 @@ from services.attendance_automation import ensure_today_attendance, has_teacher_
 from services.mock_school_data import load_mock_school_data, mock_data_enabled
 from services.teacher_portal_storage import list_teacher_portal_data_by_id, list_teacher_profiles
 
-def list_teacher_accounts(include_records: bool = False) -> list[dict[str, Any]]:
+def list_teacher_accounts(
+    include_records: bool = False,
+    include_external_login_ids: bool = False,
+) -> list[dict[str, Any]]:
     if mock_data_enabled():
         ensure_today_attendance()
         accounts = []
@@ -43,11 +46,21 @@ def list_teacher_accounts(include_records: bool = False) -> list[dict[str, Any]]
                     sum(item.get("weekly_hours", 0) for item in teacher.get("teaching_classes", [])) - 19,
                 ),
                 "daily_records": attendance_records,
+                **({
+                    "esis_id": teacher.get("esis_id") or "",
+                    "medle_id": teacher.get("medle_id") or "",
+                    "moes_id": teacher.get("moes_id") or "",
+                } if include_external_login_ids else {}),
             })
         return accounts
     if supabase is None:
         raise HTTPException(status_code=503, detail="Supabase backend тохируулагдаагүй байна.")
-    profiles = [profile for profile in list_teacher_profiles() if has_teacher_identity(profile)]
+    profile_rows = (
+        list_teacher_profiles(include_external_login_ids=True)
+        if include_external_login_ids
+        else list_teacher_profiles()
+    )
+    profiles = [profile for profile in profile_rows if has_teacher_identity(profile)]
     ensure_today_attendance(profiles)
     portal_by_teacher = list_teacher_portal_data_by_id(
         ("trainings", "evaluations", "teaching_classes")
@@ -113,5 +126,10 @@ def list_teacher_accounts(include_records: bool = False) -> list[dict[str, Any]]
             "teaching_classes": portal.get("teaching_classes", []),
             "weekly_teaching_hours": weekly_hours,
             "overtime_hours": max(0, weekly_hours - 19),
+            **({
+                "esis_id": profile.get("esis_id") or "",
+                "medle_id": profile.get("medle_id") or "",
+                "moes_id": profile.get("moes_id") or "",
+            } if include_external_login_ids else {}),
         })
     return teachers

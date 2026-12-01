@@ -4,11 +4,12 @@ from typing import Any
 from services import teacher_portal_storage_common as common
 
 
-def list_teacher_profiles() -> list[dict[str, Any]]:
+def list_teacher_profiles(include_external_login_ids: bool = False) -> list[dict[str, Any]]:
+    fields = "user_id,email,first_name,last_name,unit,subject,role"
+    if include_external_login_ids:
+        fields += ",esis_id,medle_id,moes_id"
     return common._all_rows(
-        common._client().table("teacher_profiles").select(
-            "user_id,email,first_name,last_name,unit,subject,role"
-        ),
+        common._client().table("teacher_profiles").select(fields),
         "Багшийн бүртгэл уншигдсангүй.",
     )
 

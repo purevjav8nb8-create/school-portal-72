@@ -69,7 +69,9 @@ def export_teacher_directory(
     authorization: str | None = Header(default=None),
 ):
     require_admin(authorization)
-    workbook = create_teacher_directory_workbook(list_teacher_accounts())
+    workbook = create_teacher_directory_workbook(
+        list_teacher_accounts(include_external_login_ids=True)
+    )
     return StreamingResponse(
         workbook,
         headers={"Content-Disposition": 'attachment; filename="teacher-directory.xlsx"'},

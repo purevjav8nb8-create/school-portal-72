@@ -7,7 +7,7 @@ from services.teacher_directory_export import create_teacher_directory_workbook
 
 
 class TeacherDirectoryExportTests(unittest.TestCase):
-    def test_workbook_contains_directory_and_unit_summary_without_credentials(self):
+    def test_workbook_includes_external_login_ids_but_never_passwords(self):
         workbook_file = create_teacher_directory_workbook([
             {
                 "last_name": "Бат",
@@ -15,6 +15,9 @@ class TeacherDirectoryExportTests(unittest.TestCase):
                 "email": "bagsh@moes.edu.mn",
                 "unit": "БАЗАН",
                 "subject": "Математик",
+                "esis_id": "esis-user",
+                "medle_id": "medle-user",
+                "moes_id": "moes-user",
                 "password": "do-not-export",
                 "esis_pass": "do-not-export",
                 "medle_pass": "do-not-export",
@@ -35,11 +38,11 @@ class TeacherDirectoryExportTests(unittest.TestCase):
         directory = workbook["Багш нар"]
         self.assertEqual(
             [cell.value for cell in directory[1]],
-            ["Овог", "Нэр", "Имэйл", "Нэгж", "Заах хичээл"],
+            ["Овог", "Нэр", "Имэйл", "Нэгж", "Заах хичээл", "ESIS ID", "Medle ID", "MOES ID"],
         )
         self.assertEqual(
             [cell.value for cell in directory[2]],
-            ["Бат", "Болормаа", "bagsh@moes.edu.mn", "БАЗАН", "Математик"],
+            ["Бат", "Болормаа", "bagsh@moes.edu.mn", "БАЗАН", "Математик", "esis-user", "medle-user", "moes-user"],
         )
         self.assertEqual(directory["A2"].data_type, "s")
         exported_values = [
