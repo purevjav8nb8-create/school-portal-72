@@ -53,6 +53,47 @@ class VercelBillingTests(unittest.TestCase):
 
         asyncio.run(run_test())
 
+    def test_team_slug_is_sent_as_slug(self):
+        async def run_test():
+            requests = []
+
+            async def handler(request):
+                requests.append(request)
+                return httpx.Response(200, text="")
+
+            with patch.dict(os.environ, {
+                "VERCEL_TOKEN": "vercel-token",
+                "VERCEL_TEAM_ID": "school-team",
+            }, clear=True):
+                async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+                    result = await get_vercel_fast_data_transfer(client)
+
+            self.assertEqual(len(requests), 1)
+            self.assertEqual(requests[0].url.params["slug"], "school-team")
+            self.assertNotIn("teamId", requests[0].url.params)
+            self.assertEqual(result["status"], "no_data")
+
+        asyncio.run(run_test())
+
+    def test_not_found_error_explains_team_configuration(self):
+        async def run_test():
+            async def handler(request):
+                return httpx.Response(404)
+
+            with patch.dict(os.environ, {
+                "VERCEL_TOKEN": "vercel-token",
+                "VERCEL_TEAM_ID": "team_missing",
+            }, clear=True):
+                async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+                    result = await get_vercel_fast_data_transfer(client)
+
+            self.assertEqual(result["status"], "error")
+            self.assertIn("404", result["message"])
+            self.assertIn("team_missing", result["message"])
+            self.assertIn("VERCEL_TOKEN", result["message"])
+
+        asyncio.run(run_test())
+
     def test_unknown_unit_is_reported(self):
         async def run_test():
             async def handler(request):
