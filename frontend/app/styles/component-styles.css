@@ -2314,6 +2314,26 @@
   cursor: pointer !important;
 }
 
+.learning-objective-add-button {
+  justify-self: end;
+  align-self: end;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--school-teal);
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.learning-objective-add-button:hover {
+  background: #0f766e;
+}
+
 .xstyle-b92cf0563c {
   position: fixed !important;
   inset: 0 !important;

@@ -75,7 +75,7 @@ export default function LearningObjectivesPanel() {
           {subjects.map((subject) => {
             const record = recordsBySubject.get(subject);
             return (
-              <article key={subject} style={{ border: '1px solid #cbd5e1', borderRadius: 10, padding: 14, display: 'grid', gap: 10 }}>
+              <article key={subject} style={{ minHeight: 88, border: '1px solid #cbd5e1', borderRadius: 10, padding: 14, display: 'grid', gridTemplateRows: '1fr auto', gap: 10 }}>
                 <strong>{subject}</strong>
                 {record ? (
                   <>
@@ -90,8 +90,7 @@ export default function LearningObjectivesPanel() {
                     type="button"
                     onClick={() => { setUploadSubject(subject); setUploadOpen(true); }}
                     aria-label={`${grade}-р ангийн ${subject} суралцахуйн зорилт нэмэх`}
-                    className="xstyle-0083022612"
-                    style={{ justifySelf: 'start' }}
+                    className="learning-objective-add-button"
                   >
                     +
                   </button>
