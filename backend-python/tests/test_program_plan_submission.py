@@ -20,6 +20,7 @@ class ProgramPlanSubmissionTests(unittest.TestCase):
         with (
             patch("services.teacher_portal_submissions.validate_teacher_class"),
             patch("services.teacher_portal_submissions.get_portal_collection", return_value=[]),
+            patch("services.teacher_portal_submissions.curriculum_alignment_enabled", return_value=True),
             patch("services.teacher_portal_submissions.list_learning_objectives", return_value=[]),
             patch("services.teacher_portal_submissions.read_plan_text", return_value="тэгшитгэл бодох"),
             patch("services.teacher_portal_submissions.replace_portal_collection"),
@@ -28,6 +29,29 @@ class ProgramPlanSubmissionTests(unittest.TestCase):
 
         self.assertEqual(result["documentName"], "7-р ангийн хөтөлбөр.pdf")
         self.assertEqual(result["alignment_status"], "no_objectives")
+
+    def test_alignment_can_be_disabled_without_blocking_plan_submission(self):
+        submission = ProgramPlanSubmit(
+            documentUrl="https://res.cloudinary.com/test/image/upload/plan.pdf",
+            documentName="plan.pdf",
+            grade=7,
+            subject="Математик",
+        )
+        user = SimpleNamespace(id="teacher-1")
+
+        with (
+            patch("services.teacher_portal_submissions.validate_teacher_class"),
+            patch("services.teacher_portal_submissions.get_portal_collection", return_value=[]),
+            patch("services.teacher_portal_submissions.curriculum_alignment_enabled", return_value=False),
+            patch("services.teacher_portal_submissions.list_learning_objectives") as list_objectives,
+            patch("services.teacher_portal_submissions.read_plan_text", return_value="тэгшитгэл бодох"),
+            patch("services.teacher_portal_submissions.replace_portal_collection"),
+        ):
+            result = submit_program_plan(user, submission)
+
+        self.assertEqual(result["alignment_status"], "disabled")
+        self.assertNotIn("plan_text", result)
+        list_objectives.assert_not_called()
 
     def test_rejects_duplicate_grade_and_subject_plan(self):
         submission = ProgramPlanSubmit(

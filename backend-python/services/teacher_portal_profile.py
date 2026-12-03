@@ -4,7 +4,12 @@ from fastapi import HTTPException
 from services.mock_school_data import get_mock_teacher_by_id, load_mock_school_data, mock_data_enabled
 from services.teacher_portal_common import teacher_attendance_records, teacher_portal_data
 from services.teacher_portal_storage import get_portal_collection, list_portal_records
-from services.curriculum_alignment import assess_alignment, normalize_subject
+from services.curriculum_alignment import (
+    alignment_disabled_result,
+    assess_alignment,
+    curriculum_alignment_enabled,
+    normalize_subject,
+)
 from services.learning_objectives import list_learning_objectives
 from services.school_schedule import calculate_my_monthly_overtime, get_teacher_schedule_assignments
 
@@ -63,17 +68,24 @@ def get_my_program_plan(user) -> dict[str, Any] | None:
 
 def get_my_program_plans(user) -> list[dict[str, Any]]:
     plans = get_portal_collection(str(user.id), "program_plans") or []
-    objectives = {
-        (item.get("grade"), normalize_subject(str(item.get("subject", "")))): item
-        for item in list_learning_objectives()
-    }
+    alignment_enabled = curriculum_alignment_enabled()
+    objectives = {}
+    if alignment_enabled:
+        objectives = {
+            (item.get("grade"), normalize_subject(str(item.get("subject", "")))): item
+            for item in list_learning_objectives()
+        }
     results = []
     for plan in plans:
         result = {
             **plan,
-            **assess_alignment(
-                plan.get("plan_text", ""),
-                objectives.get((plan.get("grade"), normalize_subject(str(plan.get("subject", "")))), {}).get("objective_text"),
+            **(
+                assess_alignment(
+                    plan.get("plan_text", ""),
+                    objectives.get((plan.get("grade"), normalize_subject(str(plan.get("subject", "")))), {}).get("objective_text"),
+                )
+                if alignment_enabled
+                else alignment_disabled_result()
             ),
         }
         result.pop("plan_text", None)

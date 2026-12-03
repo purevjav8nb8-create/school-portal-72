@@ -8,7 +8,12 @@ from fastapi import HTTPException
 from database import supabase
 from schemas.teacher_records import ActivityReview, ProgramPlanReview
 from services.program_plan_approval import create_approved_pdf, get_approval_assets
-from services.curriculum_alignment import assess_alignment, normalize_subject
+from services.curriculum_alignment import (
+    alignment_disabled_result,
+    assess_alignment,
+    curriculum_alignment_enabled,
+    normalize_subject,
+)
 from services.learning_objectives import list_learning_objectives
 from services.mock_school_data import get_mock_teacher_by_id, load_mock_school_data, mock_data_enabled
 from services.teacher_portal_storage import (
@@ -42,10 +47,13 @@ def _get_teacher(user_id: str):
 
 
 def list_teacher_records() -> list[dict[str, Any]]:
-    objectives = {
-        (item.get("grade"), normalize_subject(str(item.get("subject", "")))): item
-        for item in list_learning_objectives()
-    }
+    alignment_enabled = curriculum_alignment_enabled()
+    objectives = {}
+    if alignment_enabled:
+        objectives = {
+            (item.get("grade"), normalize_subject(str(item.get("subject", "")))): item
+            for item in list_learning_objectives()
+        }
 
     def enrich_plans(plans, owner_id: str):
         enriched = []
@@ -53,9 +61,13 @@ def list_teacher_records() -> list[dict[str, Any]]:
             item = {
                 **plan,
                 "id": str(plan.get("id") or f"legacy-{owner_id}-{index}"),
-                **assess_alignment(
-                    plan.get("plan_text", ""),
-                    objectives.get((plan.get("grade"), normalize_subject(str(plan.get("subject", "")))), {}).get("objective_text"),
+                **(
+                    assess_alignment(
+                        plan.get("plan_text", ""),
+                        objectives.get((plan.get("grade"), normalize_subject(str(plan.get("subject", "")))), {}).get("objective_text"),
+                    )
+                    if alignment_enabled
+                    else alignment_disabled_result()
                 ),
             }
             item.pop("plan_text", None)

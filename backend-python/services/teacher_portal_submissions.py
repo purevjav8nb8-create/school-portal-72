@@ -8,7 +8,13 @@ from services.mock_school_data import get_mock_teacher_by_id, mock_data_enabled,
 from services.attendance_automation import school_today
 from services.teacher_portal_common import validate_teacher_class
 from services.teacher_portal_storage import get_portal_collection, replace_portal_collection
-from services.curriculum_alignment import assess_alignment, normalize_subject, read_plan_text
+from services.curriculum_alignment import (
+    alignment_disabled_result,
+    assess_alignment,
+    curriculum_alignment_enabled,
+    normalize_subject,
+    read_plan_text,
+)
 from services.learning_objectives import list_learning_objectives
 
 def add_my_award(user, submission: AwardCreate) -> dict[str, Any]:
@@ -93,15 +99,23 @@ def submit_program_plan(user, submission: ProgramPlanSubmit) -> dict[str, Any]:
             status_code=409,
             detail="Энэ анги, хичээлийн төлөвлөгөө бүртгэлтэй байна. Өмнөхийг устгаад дахин оруулна уу.",
         )
-    objective = next(
-        (
-            item for item in list_learning_objectives()
-            if item.get("grade") == submission.grade
-            and normalize_subject(str(item.get("subject", ""))) == normalize_subject(submission.subject)
-        ),
-        None,
-    )
+    alignment_enabled = curriculum_alignment_enabled()
+    objective = None
+    if alignment_enabled:
+        objective = next(
+            (
+                item for item in list_learning_objectives()
+                if item.get("grade") == submission.grade
+                and normalize_subject(str(item.get("subject", ""))) == normalize_subject(submission.subject)
+            ),
+            None,
+        )
     plan_text = read_plan_text(submission.documentUrl, submission.documentName)
+    alignment = (
+        assess_alignment(plan_text, objective.get("objective_text") if objective else None)
+        if alignment_enabled
+        else alignment_disabled_result()
+    )
     program_plan = {
         "id": str(uuid4()),
         "documentUrl": submission.documentUrl,
@@ -114,8 +128,8 @@ def submit_program_plan(user, submission: ProgramPlanSubmit) -> dict[str, Any]:
         "returned": False,
         "review_status": "pending",
         "submittedAt": datetime.now(timezone.utc).isoformat(),
-        "plan_text": plan_text,
-        **assess_alignment(plan_text, objective.get("objective_text") if objective else None),
+        **({"plan_text": plan_text} if alignment_enabled else {}),
+        **alignment,
     }
     replace_portal_collection(user, "program_plans", [*plans, program_plan])
     return program_plan

@@ -70,6 +70,7 @@ function AlignmentStatus({ plan }: { plan: AdminProgramPlan }) {
     misaligned: { label: 'Суралцахуйн зорилттой нийцээгүй', color: '#dc2626' },
     no_objectives: { label: 'Суралцахуйн зорилт ороогүй', color: '#d97706' },
     unreadable: { label: 'Автоматаар шалгаж чадсангүй', color: '#64748b' },
+    disabled: { label: 'Нийцлийн шалгалт түр идэвхгүй', color: '#64748b' },
   } as const;
   const status = statuses[plan.alignment_status ?? 'no_objectives'];
   return (

@@ -1,13 +1,26 @@
+import os
 import unittest
 from io import BytesIO
+from unittest.mock import patch
 from unittest.mock import patch
 
 from openpyxl import Workbook
 
-from services.curriculum_alignment import assess_alignment, normalize_subject, read_xlsx
+from services.curriculum_alignment import (
+    assess_alignment,
+    curriculum_alignment_enabled,
+    normalize_subject,
+    read_xlsx,
+)
 
 
 class CurriculumAlignmentTests(unittest.TestCase):
+    def test_alignment_feature_flag_is_off_by_default_and_can_be_enabled(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertFalse(curriculum_alignment_enabled())
+        with patch.dict(os.environ, {"CURRICULUM_ALIGNMENT_ENABLED": "true"}, clear=True):
+            self.assertTrue(curriculum_alignment_enabled())
+
     def test_classifies_text_overlap_and_reports_matched_terms(self):
         result = assess_alignment(
             "Сурагч тэгшитгэлийг бодож, бодлогыг шийдвэрлэнэ.",

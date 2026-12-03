@@ -1,4 +1,5 @@
 import math
+import os
 import re
 from io import BytesIO
 from typing import Any
@@ -21,6 +22,16 @@ _STOP_WORDS = {
     "сурагч", "сурагчид", "суралцагч", "суралцахуйн", "зорилт", "зорилго",
     "мэдлэг", "чадвар", "хандлага", "хичээл", "анги", "сэдэв",
 }
+
+
+def curriculum_alignment_enabled() -> bool:
+    return os.getenv("CURRICULUM_ALIGNMENT_ENABLED", "false").strip().casefold() in {
+        "1", "true", "yes", "on",
+    }
+
+
+def alignment_disabled_result() -> dict[str, Any]:
+    return {"alignment_status": "disabled", "alignment_score": None, "matched_terms": []}
 
 
 def read_xlsx(url: str) -> tuple[list[dict[str, Any]], str]:

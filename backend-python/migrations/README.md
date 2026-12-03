@@ -6,7 +6,7 @@ The individual SQL migrations have been consolidated into [`school_portal_setup.
 
 For an existing project, run [`20261203_curriculum_alignment.sql`](./20261203_curriculum_alignment.sql) in the Supabase SQL Editor before deploying this feature. It preserves current plan payloads while changing storage to allow multiple plans per teacher, and creates the grade/subject learning-objective table. New projects get these changes from `school_portal_setup.sql`.
 
-The automatic alignment indicator compares readable words in the submitted PDF/XLSX with the uploaded objective workbook. It is a keyword-overlap signal, not a semantic or pedagogical evaluation; scanned PDFs that contain no selectable text show that automatic checking was unavailable.
+The existing keyword-overlap alignment check is disabled by default. Set the backend-only `CURRICULUM_ALIGNMENT_ENABLED=true` to re-enable it for testing; it is not an AI or pedagogical evaluation. When disabled, plans and objective workbooks can still be submitted and managed, and plan review shows that alignment checking is temporarily disabled.
 
 ## Existing Supabase project
 

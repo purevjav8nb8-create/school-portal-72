@@ -19,7 +19,7 @@ export type ProgramPlan = {
   review_status?: 'pending' | 'returned' | 'approved';
   submittedAt: string;
   reviewedAt?: string;
-  alignment_status?: 'aligned' | 'misaligned' | 'no_objectives' | 'unreadable';
+  alignment_status?: 'aligned' | 'misaligned' | 'no_objectives' | 'unreadable' | 'disabled';
 };
 
 interface Props {
