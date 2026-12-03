@@ -995,11 +995,16 @@
 
 .xstyle-e9fb6e42e0 {
   display: flex !important;
-  align-items: center !important;
+  align-items: flex-start !important;
   justify-content: space-between !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
   gap: 8px !important;
   margin-bottom: 8px !important;
+}
+
+.xstyle-e9fb6e42e0 > div:first-child {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
 }
 
 .xstyle-671a90168b {
@@ -1165,14 +1170,16 @@
 
 .vercel-usage-add-button {
   display: inline-grid !important;
-  width: 36px !important;
-  height: 36px !important;
+  width: 28px !important;
+  height: 28px !important;
+  flex: 0 0 28px !important;
+  margin-left: auto !important;
   place-items: center !important;
   border: 0 !important;
   border-radius: 8px !important;
   background: #2563eb !important;
   color: #fff !important;
-  font-size: 24px !important;
+  font-size: 20px !important;
   font-weight: 600 !important;
   line-height: 1 !important;
   cursor: pointer !important;

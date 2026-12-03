@@ -11,7 +11,7 @@ const monthlyUsageFields: Array<{
   unit: string;
   step: string;
 }> = [
-  { key: 'fast_data_transfer_gb', label: 'Fast Data Transfer', unit: 'GB', step: '0.00000001' },
+  { key: 'fast_data_transfer_gb', label: 'Fast Data Transfer', unit: 'MB', step: '0.01' },
 ];
 
 const vercelUsageUrl = 'https://vercel.com/portal72/portal72/usage';
@@ -41,7 +41,7 @@ export default function VercelMonthlyUsageCard({
 
   const startEditing = () => {
     setDraft({
-      fast_data_transfer_gb: String(usage?.fast_data_transfer_gb ?? 0),
+      fast_data_transfer_gb: String(Number(((usage?.fast_data_transfer_gb ?? 0) * 1000).toFixed(2))),
       fast_origin_transfer_gb: String(usage?.fast_origin_transfer_gb ?? 0),
       cdn_requests: String(usage?.cdn_requests ?? 0),
       isr_reads: String(usage?.isr_reads ?? 0),
@@ -69,7 +69,7 @@ export default function VercelMonthlyUsageCard({
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          fast_data_transfer_gb: Number(draft.fast_data_transfer_gb),
+          fast_data_transfer_gb: Number(draft.fast_data_transfer_gb) / 1000,
           fast_origin_transfer_gb: Number(draft.fast_origin_transfer_gb),
           cdn_requests: Number(draft.cdn_requests),
           isr_reads: Number(draft.isr_reads),
