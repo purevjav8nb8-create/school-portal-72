@@ -5,6 +5,7 @@ import { EVALUATION_SUBJECTS_BY_UNIT, SUBJECTS, SUBJECTS_BY_UNIT } from './Class
 import LearningObjectiveUploadDialog from './LearningObjectiveUploadDialog';
 import LearningObjectiveFileCard from './LearningObjectiveFileCard';
 import LearningObjectiveWorkbookViewer from './LearningObjectiveWorkbookViewer';
+import ManagerGeminiSettings from '../ManagerGeminiSettings';
 import { deleteLearningObjective, type LearningObjective, listLearningObjectives } from './learningObjectivesApi';
 
 const subjects = [...new Map([
@@ -18,7 +19,7 @@ function normalizeSubject(subject: string) {
   return subject.trim().normalize('NFC').replace(/\s+/g, '').toLocaleLowerCase('mn-MN');
 }
 
-export default function LearningObjectivesPanel() {
+export default function LearningObjectivesPanel({ isManager }: { isManager: boolean }) {
   const [records, setRecords] = useState<LearningObjective[]>([]);
   const [grade, setGrade] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -83,6 +84,7 @@ export default function LearningObjectivesPanel() {
     <section>
       <header className="xstyle-60a8e58e9b">
         <h2 className="xstyle-0a3bd04ed3">Суралцахуйн зорилт</h2>
+        {isManager && <ManagerGeminiSettings />}
       </header>
       <p>Анги сонгоод хичээл бүрийн зорилтын XLSX файлыг нэмэх, харах эсвэл устгана.</p>
       <p>Нийцлийн шалгалт идэвхжсэн үед төлөвлөгөөний агуулгыг суралцахуйн зорилттой харьцуулна. AI-ийн хариуг менежер заавал нягтална.</p>
