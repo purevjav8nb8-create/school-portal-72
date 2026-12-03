@@ -122,17 +122,14 @@ async def get_vercel_fast_data_transfer(client: httpx.AsyncClient) -> dict[str, 
 
     if response.is_error:
         if response.status_code == 404:
-            team_context = (
-                f"'{team_id}' багийн ID эсвэл slug"
-                if team_id
-                else "VERCEL_TEAM_ID тохиргоо"
-            )
+            team_context = f" ({team_id})" if team_id else ""
             return _result(
                 status="error",
                 message=(
-                    f"Vercel Billing API 404: {team_context}-г шалгана уу. "
-                    "Render backend дээр зөв багийн ID (team_...) эсвэл slug тохируулж, "
-                    "VERCEL_TOKEN тухайн багт нэвтрэх эрхтэй эсэхийг шалгана уу."
+                    f"Vercel Billing API 404{team_context}: тухайн багт Billing endpoint "
+                    "идэвхгүй эсвэл сонгосон хугацаанд тооцооны мөр байхгүй байна. "
+                    "Энэ нь заавал багийн ID буруу гэсэн үг биш; багийн Billing тохиргоо "
+                    "болон billing эрхийг шалгана уу."
                 ),
             )
         return _result(

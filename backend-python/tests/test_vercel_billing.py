@@ -75,7 +75,7 @@ class VercelBillingTests(unittest.TestCase):
 
         asyncio.run(run_test())
 
-    def test_not_found_error_explains_team_configuration(self):
+    def test_not_found_error_explains_billing_endpoint_or_missing_costs(self):
         async def run_test():
             async def handler(request):
                 return httpx.Response(404)
@@ -90,7 +90,9 @@ class VercelBillingTests(unittest.TestCase):
             self.assertEqual(result["status"], "error")
             self.assertIn("404", result["message"])
             self.assertIn("team_missing", result["message"])
-            self.assertIn("VERCEL_TOKEN", result["message"])
+            self.assertIn("endpoint", result["message"])
+            self.assertIn("тооцооны мөр байхгүй", result["message"])
+            self.assertIn("заавал багийн ID буруу гэсэн үг биш", result["message"])
 
         asyncio.run(run_test())
 
