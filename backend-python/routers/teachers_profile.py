@@ -1,6 +1,6 @@
 from datetime import date
 from typing import Literal
-from fastapi import APIRouter, Header, Response
+from fastapi import APIRouter, BackgroundTasks, Header, Response
 from schemas.teacher_records import ActivityCreate, AwardCreate, EvaluationCreate, ProfessionalDegreeCreate, ProgramPlanSubmit
 from schemas.teachers import HomeroomClassesUpdate, TrainingCreate
 from services.teacher_auth import require_teacher
@@ -101,10 +101,11 @@ def get_my_program_plans_status(authorization: str | None = Header(default=None)
 @router.post("/me/program-plans")
 def create_my_program_plan(
     submission: ProgramPlanSubmit,
+    background_tasks: BackgroundTasks,
     authorization: str | None = Header(default=None),
 ):
     user = require_teacher(authorization)
-    return {"program_plan": submit_program_plan(user, submission)}
+    return {"program_plan": submit_program_plan(user, submission, background_tasks)}
 
 @router.delete("/me/program-plans/{plan_id}")
 def remove_my_program_plan_by_id(plan_id: str, authorization: str | None = Header(default=None)):
@@ -156,10 +157,11 @@ def remove_my_evaluation(
 @router.put("/me/program-plan")
 def submit_my_program_plan(
     submission: ProgramPlanSubmit,
+    background_tasks: BackgroundTasks,
     authorization: str | None = Header(default=None),
 ):
     user = require_teacher(authorization)
-    return {"program_plan": submit_program_plan(user, submission)}
+    return {"program_plan": submit_program_plan(user, submission, background_tasks)}
 
 @router.delete("/me/program-plan")
 def remove_my_program_plan(authorization: str | None = Header(default=None)):

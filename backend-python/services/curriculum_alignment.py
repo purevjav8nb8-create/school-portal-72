@@ -30,6 +30,12 @@ def curriculum_alignment_enabled() -> bool:
     }
 
 
+def curriculum_ai_enabled() -> bool:
+    return os.getenv("CURRICULUM_AI_ENABLED", "false").strip().casefold() in {
+        "1", "true", "yes", "on",
+    }
+
+
 def alignment_disabled_result() -> dict[str, Any]:
     return {"alignment_status": "disabled", "alignment_score": None, "matched_terms": []}
 

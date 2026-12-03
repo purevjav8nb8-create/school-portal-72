@@ -23,6 +23,7 @@ from routers.teachers_admin_reviews import (
     set_program_plan_review,
     router as reviews_router,
 )
+from routers.teachers_admin_gemini import router as gemini_router
 from routers.teachers_admin_schedule import (
     MockLoginRequest,
     add_public_holiday,
@@ -45,6 +46,7 @@ from routers.teachers_admin_schedule import (
 router = APIRouter()
 router.include_router(schedule_router)
 router.include_router(reviews_router)
+router.include_router(gemini_router)
 router.include_router(accounts_router)
 
 __all__ = [

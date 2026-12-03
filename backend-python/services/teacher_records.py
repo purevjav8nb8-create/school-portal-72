@@ -15,6 +15,7 @@ from services.curriculum_alignment import (
     normalize_subject,
 )
 from services.learning_objectives import list_learning_objectives
+from services.curriculum_gemini_review import list_curriculum_reviews
 from services.mock_school_data import get_mock_teacher_by_id, load_mock_school_data, mock_data_enabled
 from services.teacher_portal_storage import (
     get_portal_collection,
@@ -48,6 +49,7 @@ def _get_teacher(user_id: str):
 
 def list_teacher_records() -> list[dict[str, Any]]:
     alignment_enabled = curriculum_alignment_enabled()
+    gemini_reviews = {} if mock_data_enabled() else list_curriculum_reviews()
     objectives = {}
     if alignment_enabled:
         objectives = {
@@ -58,9 +60,10 @@ def list_teacher_records() -> list[dict[str, Any]]:
     def enrich_plans(plans, owner_id: str):
         enriched = []
         for index, plan in enumerate(plans):
+            plan_id = str(plan.get("id") or f"legacy-{owner_id}-{index}")
             item = {
                 **plan,
-                "id": str(plan.get("id") or f"legacy-{owner_id}-{index}"),
+                "id": plan_id,
                 **(
                     assess_alignment(
                         plan.get("plan_text", ""),
@@ -70,6 +73,17 @@ def list_teacher_records() -> list[dict[str, Any]]:
                     else alignment_disabled_result()
                 ),
             }
+            review = gemini_reviews.get((owner_id, plan_id))
+            if review:
+                item["gemini_review"] = {
+                    "status": review.get("status", "needs_review"),
+                    "summary": (review.get("result") or {}).get("summary", ""),
+                    "evidence": (review.get("result") or {}).get("evidence", []),
+                    "confidence": (review.get("result") or {}).get("confidence"),
+                    "model": review.get("model", ""),
+                    "error_code": review.get("error_code", ""),
+                    "updated_at": review.get("updated_at"),
+                }
             item.pop("plan_text", None)
             enriched.append(item)
         return enriched

@@ -38,6 +38,15 @@ export type AdminProgramPlan = {
   alignment_status?: 'aligned' | 'misaligned' | 'no_objectives' | 'unreadable' | 'disabled';
   alignment_score?: number | null;
   matched_terms?: string[];
+  gemini_review?: {
+    status: 'pending' | 'aligned' | 'partially_aligned' | 'misaligned' | 'needs_review' | 'failed' | 'unconfigured' | 'no_objectives' | 'disabled';
+    summary?: string;
+    evidence?: string[];
+    confidence?: number | null;
+    model?: string;
+    error_code?: string;
+    updated_at?: string;
+  };
 };
 
 export type TeacherRecords = {

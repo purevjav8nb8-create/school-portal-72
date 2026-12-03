@@ -2,6 +2,7 @@
 
 import AttendanceTable from './AttendanceTable';
 import AdminTeacherTools from './AdminTeacherTools';
+import ManagerGeminiSettings from './ManagerGeminiSettings';
 import Header from './Header';
 import QuickActions from './QuickActions';
 import SideMenu from './SideMenu';
@@ -72,6 +73,7 @@ export default function AdminDashboardView({
               categories={['Ирц', 'Хуваарь', 'Хянах', 'Суралцахуйн зорилт', 'Үнэлгээ', 'Мэдээлэл', 'Оролцоо', 'Сургалт', 'Судалгаа', 'Зар', 'Чат']}
             />
             <AdminTeacherTools teachers={teachers} onTeachersAdded={onTeachersAdded} onTeacherRemoved={onTeacherRemoved} canManagePasswords={user.role === 'admin'} />
+            {user.role === 'manager' && <ManagerGeminiSettings />}
           </div>
           <button
             type="button"

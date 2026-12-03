@@ -46,6 +46,7 @@ export default function PlanReviewList({
               {plan.note && <p className="xstyle-7633d447d5">{plan.note}</p>}
               {plan.returned || plan.review_status === 'returned' ? <strong className="xstyle-e1799de988">Засуулахаар буцаасан</strong> : null}
               <AlignmentStatus plan={plan} />
+              <GeminiReviewStatus plan={plan} />
               {plan.submittedAt && <small className="xstyle-7ba16b6bfa">{new Date(plan.submittedAt).toLocaleString('mn-MN')}</small>}
               <PlanActions
                 approved={plan.approved}
@@ -65,6 +66,7 @@ export default function PlanReviewList({
 }
 
 function AlignmentStatus({ plan }: { plan: AdminProgramPlan }) {
+  if (plan.gemini_review && plan.alignment_status === 'disabled') return null;
   const statuses = {
     aligned: { label: 'Суралцахуйн зорилттой нийцсэн', color: '#15803d' },
     misaligned: { label: 'Суралцахуйн зорилттой нийцээгүй', color: '#dc2626' },
@@ -83,6 +85,39 @@ function AlignmentStatus({ plan }: { plan: AdminProgramPlan }) {
         ? <small style={{ display: 'block', fontWeight: 400 }}>Таарсан үг: {plan.matched_terms.join(', ')}</small>
         : null}
     </p>
+  );
+}
+
+function GeminiReviewStatus({ plan }: { plan: AdminProgramPlan }) {
+  const review = plan.gemini_review;
+  if (!review) return null;
+  const statuses = {
+    pending: { label: 'Gemini нийцлийг шалгаж байна', color: '#64748b' },
+    aligned: { label: 'Gemini: нийцсэн', color: '#15803d' },
+    partially_aligned: { label: 'Gemini: хэсэгчлэн нийцсэн', color: '#d97706' },
+    misaligned: { label: 'Gemini: нийцээгүй', color: '#dc2626' },
+    needs_review: { label: 'Gemini: менежерийн нягтлах шаардлагатай', color: '#d97706' },
+    failed: { label: 'Gemini шалгаж чадсангүй; гараар хянана', color: '#64748b' },
+    unconfigured: { label: 'Gemini эсвэл хариуцсан менежер тохируулаагүй', color: '#64748b' },
+    no_objectives: { label: 'Суралцахуйн зорилт ороогүй', color: '#d97706' },
+    disabled: { label: 'Gemini AI шалгалт идэвхгүй', color: '#64748b' },
+  } as const;
+  const status = statuses[review.status];
+  return (
+    <div style={{ color: status.color }}>
+      <p style={{ fontWeight: 600, marginBottom: 4 }}>{status.label}</p>
+      {review.summary && <p>{review.summary}</p>}
+      {typeof review.confidence === 'number' && <small>AI итгэлцлийн үнэлгээ: {Math.round(review.confidence * 100)}% · Энэ нь баталгаатай үнэн зөвийн магадлал биш.</small>}
+      {!!review.evidence?.length && (
+        <details>
+          <summary>Үндэслэл, нотолгоо</summary>
+          <ul>{review.evidence.map((item, index) => <li key={`${index}:${item}`}>{item}</li>)}</ul>
+        </details>
+      )}
+      {review.status !== 'pending' && review.status !== 'disabled' && review.status !== 'unconfigured' && (
+        <small style={{ display: 'block' }}>AI зөвлөмж; батлах эсэхийг сургалтын менежер өөрөө шийднэ.</small>
+      )}
+    </div>
   );
 }
 

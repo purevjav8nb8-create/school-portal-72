@@ -12,6 +12,8 @@ __all__ = [
     "AnnouncementCreate",
     "AwardCreate",
     "EvaluationCreate",
+    "GeminiAPIKeyUpdate",
+    "GeminiManagerAssignmentUpdate",
     "LearningObjectiveSubmit",
     "ProfessionalDegreeCreate",
     "ProgramPlanReview",
@@ -130,6 +132,30 @@ class LearningObjectiveSubmit(BaseModel):
         if not value:
             raise ValueError("Шаардлагатай мэдээлэл дутуу байна.")
         return value
+
+
+class GeminiAPIKeyUpdate(BaseModel):
+    api_key: str = Field(min_length=16, max_length=512)
+    unpaid_terms_acknowledged: bool
+
+    @field_validator("api_key")
+    @classmethod
+    def normalize_api_key(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Gemini API key оруулна уу.")
+        return value
+
+    @model_validator(mode="after")
+    def require_terms_acknowledgement(self):
+        if not self.unpaid_terms_acknowledged:
+            raise ValueError("Gemini-ийн үнэгүй үйлчилгээний өгөгдөл ашиглах нөхцөлийг зөвшөөрнө үү.")
+        return self
+
+
+class GeminiManagerAssignmentUpdate(BaseModel):
+    manager_id: str | None
+
 
 class ProgramPlanReview(BaseModel):
     approved: bool

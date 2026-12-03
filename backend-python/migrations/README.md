@@ -1,23 +1,37 @@
-# Supabase database setup
+# Supabase өгөгдлийн сангийн тохиргоо
 
-The individual SQL migrations have been consolidated into [`school_portal_setup.sql`](./school_portal_setup.sql). It contains all database setup steps in their original dependency order, including data backfills from legacy Auth metadata.
+SQL migration-уудыг [`school_portal_setup.sql`](./school_portal_setup.sql) файлд анхны хамаарлын дарааллаар нэгтгэсэн. Үүнд хуучин Auth metadata-аас өгөгдөл шилжүүлэх алхмууд орсон.
 
-## Learning objectives and multiple plans
+## Суралцахуйн зорилт ба олон төлөвлөгөө
 
-For an existing project, run [`20261203_curriculum_alignment.sql`](./20261203_curriculum_alignment.sql) in the Supabase SQL Editor before deploying this feature. It preserves current plan payloads while changing storage to allow multiple plans per teacher, and creates the grade/subject learning-objective table. New projects get these changes from `school_portal_setup.sql`.
+Одоо ажиллаж байгаа төсөлд энэ боломжийг deploy хийхээс өмнө Supabase-ийн **SQL Editor** дээр [`20261203_curriculum_alignment.sql`](./20261203_curriculum_alignment.sql)-ийг ажиллуулна. Энэ нь багшийн одоогийн төлөвлөгөөний өгөгдлийг хадгалж, нэг багш олон төлөвлөгөө оруулах хүснэгтийг шинэчлэн, анги-хичээлийн суралцахуйн зорилтын хүснэгтийг үүсгэнэ. Шинэ төсөлд эдгээр алхам `school_portal_setup.sql` файлд бий.
 
-The existing keyword-overlap alignment check is disabled by default. Set the backend-only `CURRICULUM_ALIGNMENT_ENABLED=true` to re-enable it for testing; it is not an AI or pedagogical evaluation. When disabled, plans and objective workbooks can still be submitted and managed, and plan review shows that alignment checking is temporarily disabled.
+Түлхүүр үгийн давхцалд суурилсан хуучин шалгалт анхнаасаа унтраалттай. Турших шаардлагатай бол backend-ийн `CURRICULUM_ALIGNMENT_ENABLED=true` тохиргоог асаана. Энэ нь AI үнэлгээ биш бөгөөд сургалтын арга зүйн чанарыг хэмжихгүй. Унтраалттай үед ч төлөвлөгөө илгээх, XLSX зорилт оруулах болон удирдах боломжтой; хяналтын хэсэгт шалгалт унтраалттайг мэдээлнэ.
 
-## Existing Supabase project
+## Менежер тус бүрийн Gemini үнэлгээ
 
-Do not run the whole setup file if this project has already had the earlier migrations applied. The legacy data-migration sections can remove old metadata after copying it to the new tables.
+Одоо байгаа төсөлд [`20261203_curriculum_alignment.sql`](./20261203_curriculum_alignment.sql)-ийг эхэлж ажиллуулсны дараа [`20261203_manager_gemini_review.sql`](./20261203_manager_gemini_review.sql)-ийг тухайн Supabase төсөл дээр ажиллуулна. Gemini боломжийг deploy хийхээс өмнө migration-уудыг дуусгана. Шинэ төсөлд энэ өөрчлөлт `school_portal_setup.sql` файлд орсон. Системийн админ багш бүрт MOES хаягтай хариуцсан менежер онооно. Менежер өөрийн Gemini API key-г системийн самбарт оруулна.
 
-For the current project, where `teacher_profiles` already has `esis_id`, `esis_pass`, `medle_id`, and `medle_pass`:
+Fernet түлхүүрийг тусад нь локал орчинд үүсгэнэ:
 
-1. In Supabase Dashboard, select the same project used by the Render backend's `SUPABASE_URL`.
-2. Open **SQL Editor** → **New query**.
-3. Open `school_portal_setup.sql`, find the section starting with `-- Source: 20261201_external_login_credential_encryption.sql`, and run that section through the end of the file. It adds the legacy `shared_login_pass` column and `moes_id`/`moes_pass`, migrates a non-empty legacy `lms_username` into `esis_id` when `esis_id` is blank, and then removes the obsolete `lms_username` column and Auth metadata. Gmail and Mozaik now use the MOES credentials, not `shared_login_pass`.
-4. Verify the seven columns:
+```powershell
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Үүссэн түлхүүрийг Render backend үйлчилгээний **Environment** хэсэгт нууц тохиргоо болгон `GEMINI_KEYS_ENCRYPTION_KEY` нэрээр хадгална. Автомат AI шалгалтыг эхлүүлэхийн тулд `CURRICULUM_AI_ENABLED=true` болгоно; анхны утга нь `false`. Загварын нэрийг өөрчлөх шаардлагатай бол `CURRICULUM_AI_MODEL` тохируулна (анхдагч нь `gemini-2.5-flash`). Gemini API key-г Fernet түлхүүр болгон ашиглаж болохгүй. Менежерийн API key өгөгдлийн санд шифрлэгдэн хадгалагдах бөгөөд API-гаар буцааж харуулахгүй.
+
+Менежер түлхүүрээ хадгалахаасаа өмнө Gemini-ийн үнэгүй API үйлчилгээний өгөгдөл ашиглах нөхцөлийг зөвшөөрнө. Backend текстээс и-мэйл, утасны дугаар, регистрийн дугаар, холбоосыг халхлах боловч хүний нэр, сургууль болон бусад бүх таних мэдээллийг алдаагүй илрүүлж чадахгүй. Хувийн болон нууц мэдээлэл агуулсан файлыг үнэгүй API руу илгээж болохгүй. AI-ийн хариу нь урьдчилсан санал бөгөөд менежер заавал хянаж эцсийн шийдвэр гаргана. Gemini алдаа гарсан ч багшийн төлөвлөгөө хадгалагдана.
+
+## Одоо ажиллаж байгаа Supabase төсөл
+
+Өмнөх migration-ууд ажилласан төсөлд `school_portal_setup.sql` файлыг бүхэлд нь дахин ажиллуулж болохгүй. Хуучин өгөгдөл шилжүүлэх зарим хэсэг хуучин Auth metadata-г устгаж болзошгүй.
+
+`teacher_profiles` хүснэгтэд `esis_id`, `esis_pass`, `medle_id`, `medle_pass` баганууд аль хэдийн байгаа одоогийн төсөлд:
+
+1. Supabase Dashboard-д Render backend-ийн `SUPABASE_URL`-тай ижил төслийг сонгоно.
+2. **SQL Editor** → **New query** хэсгийг нээнэ.
+3. `school_portal_setup.sql` файлаас `-- Source: 20261201_external_login_credential_encryption.sql` мөрөөр эхэлсэн хэсгийг олоод файлын төгсгөл хүртэлх хэсгийг ажиллуулна. Энэ хэсэг хуучин `shared_login_pass` багана болон `moes_id`/`moes_pass`-ийг нэмнэ, хоосон `esis_id`-д хуучин `lms_username`-ийг шилжүүлж, дараа нь хуучирсан `lms_username` багана болон Auth metadata-г устгана. Gmail, Mozaik-д одоо MOES нэвтрэх мэдээлэл ашиглана; `shared_login_pass` ашиглахгүй.
+4. Долоон багана үүссэнийг дараах query-гаар шалгана:
 
    ```sql
    select column_name, data_type
@@ -28,24 +42,24 @@ For the current project, where `teacher_profiles` already has `esis_id`, `esis_p
    order by column_name;
    ```
 
-   The result should contain all seven columns. If any of the first four is missing, run both external-credential sections in `school_portal_setup.sql`, starting with `-- Source: 20261201_external_login_credentials.sql`.
+   Үр дүнд долоон багана бүгд гарсан байх ёстой. Эхний дөрвөн баганын аль нэг байхгүй бол `school_portal_setup.sql` файлаас `-- Source: 20261201_external_login_credentials.sql` мөрөөр эхэлсэн гадаад нэвтрэх мэдээллийн хоёр хэсгийг ажиллуулна.
 
-## New Supabase project
+## Шинэ Supabase төсөл
 
-Back up the project first if it contains data. In **SQL Editor** → **New query**, paste and run the entire `school_portal_setup.sql` file once. It creates the tables and service-role-only RPCs and moves supported legacy Auth metadata into the new tables. Run it before deploying the matching backend.
+Өгөгдөлтэй бол эхлээд нөөц хуулбар авна. Дараа нь **SQL Editor** → **New query** хэсэгт `school_portal_setup.sql` файлыг бүхэлд нь нэг удаа ажиллуулна. Энэ файл хүснэгтүүд болон зөвхөн service-role эрхтэй RPC-үүдийг үүсгэж, дэмжигдсэн хуучин Auth metadata-г шинэ хүснэгтүүд рүү шилжүүлнэ. Үүнтэй тохирох backend хувилбарыг deploy хийхээс өмнө SQL тохиргоог ажиллуулсан байна.
 
-## Encryption key and deployment
+## Нэвтрэх мэдээлэл шифрлэх түлхүүр ба deploy
 
-Before creating or importing teacher external-login passwords, set `EXTERNAL_CREDENTIALS_ENCRYPTION_KEY` as a backend-only secret in Render. Generate a Fernet key locally:
+Багшийн гадаад нэвтрэх нууц үг үүсгэх эсвэл импортлохоос өмнө Render backend-д зөвхөн backend-д ашиглах нууц тохиргоо болгон `EXTERNAL_CREDENTIALS_ENCRYPTION_KEY`-г үүсгэнэ. Fernet түлхүүр үүсгэх жишээ:
 
 ```powershell
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-Paste the generated output as the value of `EXTERNAL_CREDENTIALS_ENCRYPTION_KEY` in the Render backend service's **Environment** settings, then save and deploy/restart the backend. This is not the Supabase `SUPABASE_SERVICE_ROLE_KEY`; do not put either key in SQL, Vercel, or source control. Keep the Fernet key stable: losing or changing it without re-encrypting existing credentials makes saved ciphertext unrecoverable.
+Үүссэн утгыг Render backend үйлчилгээний **Environment** хэсэгт `EXTERNAL_CREDENTIALS_ENCRYPTION_KEY` нэрээр оруулаад үйлчилгээг хадгалж, дахин асаана/deploy хийнэ. Энэ түлхүүр нь Supabase-ийн `SUPABASE_SERVICE_ROLE_KEY` биш. Аль ч түлхүүрийг SQL, Vercel эсвэл эх кодод хадгалж болохгүй. Fernet түлхүүрийг тогтвортой хадгална: хадгалсан нууц үгийг дахин шифрлэхгүйгээр түлхүүрийг солих эсвэл алдах нь ciphertext-ийг тайлах боломжгүй болгоно.
 
-External passwords previously kept in browser-extension storage or entered directly into the database are not migrated or encrypted automatically; re-enter them through the teacher creation form/import. External passwords are only returned to the authenticated teacher, never in the admin teacher list or its Excel export.
+Өмнө browser extension-д хадгалсан эсвэл өгөгдлийн санд шууд оруулсан гадаад нууц үг автоматаар шилжихгүй, шифрлэгдэхгүй. Багш үүсгэх/импортлох формоор дахин оруулна. Гадаад нууц үгийг зөвхөн нэвтэрсэн тухайн багшид харуулна; админы багшийн жагсаалт болон Excel экспортод оруулахгүй.
 
-For teacher invitations, configure the Supabase Auth Site URL and allowed redirect URLs to return to the portal. The API does not return generated passwords.
+Багшид урилга илгээхийн тулд Supabase Auth-ийн **Site URL** болон зөвшөөрөгдсөн redirect URL-уудыг portal руу буцахаар тохируулна. API үүсгэсэн нууц үгийг буцаадаггүй.
 
-The Render Free service can sleep, so its midnight scheduler is not guaranteed to run on time. Attendance listing fills missing records when the service wakes; use an always-on plan or an external scheduled job if exact midnight execution is required.
+Render-ийн Free үйлчилгээ унтрах боломжтой тул шөнө дундын scheduler яг цагтаа ажиллах баталгаа байхгүй. Үйлчилгээ сэрэх үед ирцийн жагсаалт дутуу бүртгэлийг нөхөж үүсгэнэ. Яг цагт ажиллуулах шаардлагатай бол үргэлж асаалттай төлөвлөгөө эсвэл гаднын scheduler ашиглана.

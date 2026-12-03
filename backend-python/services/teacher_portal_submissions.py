@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 from fastapi import HTTPException
+from starlette.background import BackgroundTasks
 from schemas.teacher_records import ActivityCreate, AwardCreate, ProfessionalDegreeCreate, ProgramPlanSubmit
 from schemas.teachers import HomeroomClassesUpdate, TrainingCreate
 from services.mock_school_data import get_mock_teacher_by_id, mock_data_enabled, update_mock_teacher_classes, update_mock_teacher_portal
@@ -16,6 +17,8 @@ from services.curriculum_alignment import (
     read_plan_text,
 )
 from services.learning_objectives import list_learning_objectives
+from services.curriculum_gemini_review import queue_curriculum_review
+
 
 def add_my_award(user, submission: AwardCreate) -> dict[str, Any]:
     item = {**submission.model_dump(mode="json"), "id": str(uuid4()), "createdAt": datetime.now(timezone.utc).isoformat()}
@@ -87,7 +90,11 @@ def add_my_training(user, training: TrainingCreate) -> dict[str, Any]:
     )
     return new_training
 
-def submit_program_plan(user, submission: ProgramPlanSubmit) -> dict[str, Any]:
+def submit_program_plan(
+    user,
+    submission: ProgramPlanSubmit,
+    background_tasks: BackgroundTasks | None = None,
+) -> dict[str, Any]:
     validate_teacher_class(user, submission.grade, submission.section, submission.subject)
     plans = get_portal_collection(str(user.id), "program_plans") or []
     if any(
@@ -132,6 +139,15 @@ def submit_program_plan(user, submission: ProgramPlanSubmit) -> dict[str, Any]:
         **alignment,
     }
     replace_portal_collection(user, "program_plans", [*plans, program_plan])
+    if background_tasks is not None:
+        queue_curriculum_review(
+            background_tasks,
+            str(user.id),
+            program_plan["id"],
+            submission.grade,
+            submission.subject,
+            plan_text,
+        )
     return program_plan
 
 
