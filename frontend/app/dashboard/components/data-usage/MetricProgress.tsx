@@ -96,7 +96,9 @@ export default function MetricProgress({ metric }: { metric: UsageMetric }) {
             Ашигласан {formatValue(used)} / {formatValue(limit)} {metric.unit} · Үлдсэн {formatValue(remaining)} {metric.unit}
           </small>
         </>
-        : <small className="xstyle-90d3dc3101">Нийт хязгаар API-аас ирээгүй.</small>}
+        : <small className="xstyle-90d3dc3101">
+          Ашигласан {formatValue(used)} {metric.unit} · Нийт хязгаар API-аас ирээгүй.
+        </small>}
     </div>
   );
 }

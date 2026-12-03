@@ -12,10 +12,9 @@ const monthlyUsageFields: Array<{
   step: string;
 }> = [
   { key: 'fast_data_transfer_gb', label: 'Fast Data Transfer', unit: 'GB', step: '0.00000001' },
-  { key: 'fast_origin_transfer_gb', label: 'Fast Origin Transfer', unit: 'GB', step: '0.00000001' },
-  { key: 'cdn_requests', label: 'CDN Requests', unit: 'хүсэлт', step: '1' },
-  { key: 'isr_reads', label: 'ISR Reads', unit: '8 KB-н нэгж', step: '1' },
 ];
+
+const vercelUsageUrl = 'https://vercel.com/portal72/portal72/usage';
 
 interface Props {
   usage: VercelMonthlyUsage | null;
@@ -50,6 +49,16 @@ export default function VercelMonthlyUsageCard({
     setSaveError('');
   };
 
+  const toggleUsageEditor = () => {
+    if (draft) {
+      setDraft(null);
+      return;
+    }
+
+    window.open(vercelUsageUrl, '_blank', 'noopener,noreferrer');
+    startEditing();
+  };
+
   const saveUsage = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!draft) return;
@@ -80,8 +89,6 @@ export default function VercelMonthlyUsageCard({
   const quotaMetrics = usage
     ? [
       { name: 'Fast Data Transfer', unit: 'GB', total: usage.fast_data_transfer_gb, limit: 100 },
-      { name: 'Fast Origin Transfer', unit: 'GB', total: usage.fast_origin_transfer_gb, limit: 10 },
-      { name: 'CDN Requests', unit: 'хүсэлт', total: usage.cdn_requests, limit: 1_000_000 },
     ]
     : [];
 
@@ -91,22 +98,21 @@ export default function VercelMonthlyUsageCard({
         <div>
           <h3 className="xstyle-671a90168b">Vercel сарын хэрэглээ</h3>
           <p className="xstyle-45a85668f9">
-            {usage ? `${usage.month} · Хадгалсан утгууд автоматаар харагдана.` : 'Энэ сарын Vercel Usage утгууд.'}
+            {usage
+              ? `${usage.month} · ${usage.fast_data_transfer_source === 'vercel_api' ? 'Vercel API-аас татсан' : 'Хадгалсан утга'}`
+              : 'Энэ сарын Vercel Usage утгууд.'}
           </p>
         </div>
-        <div className="xstyle-dc55c765f2">
-          <a
-            href="https://vercel.com/portal72/portal72/usage"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="xstyle-54d789181f"
-          >
-            Vercel Usage нээх
-          </a>
-          <button type="button" onClick={draft ? () => setDraft(null) : startEditing} disabled={loading || saving} className="xstyle-5b83179f01" style={{ "cursor": (loading || saving ? 'wait' : 'pointer') }}>
-            {draft ? 'Болих' : 'Тоонууд оруулах'}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={toggleUsageEditor}
+          disabled={loading || saving}
+          aria-label={draft ? 'Хаах' : 'Vercel Usage нээж тоо оруулах'}
+          title={draft ? 'Хаах' : 'Vercel Usage нээж тоо оруулах'}
+          className="vercel-usage-add-button"
+        >
+          {draft ? '×' : '+'}
+        </button>
       </header>
       {error && <p role="alert" className="xstyle-ad58828897">{error}</p>}
       {!usage && loading && <p className="xstyle-d60a6c4912">Сарын хэрэглээг ачаалж байна...</p>}
@@ -126,27 +132,34 @@ export default function VercelMonthlyUsageCard({
               />
             </label>
           ))}
-          <p className="xstyle-85393da348">
-            ISR Reads нь 8 KB-ийн уншилтын нэгжээр хэмжигддэг бөгөөд Hobby-д тогтсон сарын квотгүй тул хувийн зураас харуулахгүй.
-          </p>
           {saveError && <p role="alert" className="xstyle-a5e9d0746d">{saveError}</p>}
           <button type="submit" disabled={saving} className="xstyle-3d5c00203a" style={{ "background": (saving ? '#94a3b8' : '#15803d'), "cursor": (saving ? 'wait' : 'pointer') }}>
             {saving ? 'Хадгалж байна...' : 'Хадгалах'}
           </button>
         </form>
         : usage && <div className="xstyle-af6c05c70e">
-          {quotaMetrics.map((metric) => (
-            <MetricProgress key={metric.name} metric={{ ...metric, points: [{ date: usage.month, value: metric.total }] }} />
-          ))}
-          <div className="xstyle-40348ab8c4">
-            <strong className="xstyle-91869e1461">ISR Reads (8 KB-н нэгж)</strong>
-            <span className="xstyle-54fd62789a">{usage.isr_reads.toLocaleString('mn-MN')}</span>
+          <div className="vercel-key-card">
+            <div className="vercel-key-values">
+            {usage.fast_data_transfer_source !== 'unavailable' && quotaMetrics.map((metric) => (
+              <div key={metric.name} className="vercel-key-value">
+                <MetricProgress metric={{ ...metric, points: [{ date: usage.month, value: metric.total }] }} />
+              </div>
+            ))}
+            <AnalyticsSummary analytics={analytics} loading={analyticsLoading} error={analyticsError} month={usage.month} />
+            </div>
           </div>
+          {usage.fast_data_transfer_message && (
+            <p role="status" className="xstyle-ad58828897">{usage.fast_data_transfer_message}</p>
+          )}
           <small className="xstyle-90d3dc3101">
-            Дараагийн календарь сарын эхэнд хэрэглээ автоматаар 0-оос эхэлнэ.
-            {usage.updated_at ? ` Сүүлд хадгалсан: ${new Date(usage.updated_at).toLocaleString('mn-MN')}.` : ' Одоогоор утга оруулаагүй.'}
+            Fast Data Transfer-ийн ойролцоо хэрэглээ болон үзсэн хуудасны тоог харуулав. Transfer хэрэглээг Vercel Billing API-аас татах бөгөөд олдохгүй бол хадгалсан утгыг ашиглана.
+            {usage.fast_data_transfer_source === 'vercel_api' && usage.fast_data_transfer_updated_at
+              ? ` Vercel-ээс татсан: ${new Date(usage.fast_data_transfer_updated_at).toLocaleString('mn-MN')}.`
+              : usage.fast_data_transfer_source === 'manual' && usage.fast_data_transfer_updated_at
+                ? ` Гараар хадгалсан: ${new Date(usage.fast_data_transfer_updated_at).toLocaleString('mn-MN')}.`
+                : ' Transfer-ийн API өгөгдөл одоогоор алга.'}
+            {analytics?.updated_at ? ` Analytics сүүлд татсан: ${new Date(analytics.updated_at).toLocaleString('mn-MN')}.` : ''}
           </small>
-          <AnalyticsSummary analytics={analytics} loading={analyticsLoading} error={analyticsError} month={usage.month} />
         </div>}
     </article>
   );
@@ -163,28 +176,33 @@ function AnalyticsSummary({
   error: string;
   month: string;
 }) {
+  const isConnected = analytics?.status === 'connected';
+  const unavailableMessage = loading
+    ? 'Ачаалж байна...'
+    : error || analytics?.message || 'Analytics мэдээлэл олдсонгүй.';
+
   return (
-    <div className="xstyle-f7a08891a4">
-      <div className="xstyle-40348ab8c4">
-        <strong className="xstyle-91869e1461">Vercel Web Analytics · {analytics?.month ?? month}</strong>
-        {analytics?.status === 'connected' && <span className="xstyle-51c0e2453e">Шууд холбогдсон</span>}
+    <div className="vercel-key-value">
+      <small className="vercel-summary-caption">Web Analytics · {analytics?.month ?? month}</small>
+      <div className="vercel-analytics-values">
+        <div>
+          <span className="vercel-summary-label">Үзсэн хуудас</span>
+          <strong className="vercel-summary-value">
+            {isConnected && analytics.pageviews !== null
+              ? analytics.pageviews.toLocaleString('mn-MN')
+              : '—'}
+          </strong>
+        </div>
+        <div>
+          <span className="vercel-summary-label">Давтагдаагүй хэрэглэгч</span>
+          <strong className="vercel-summary-value">
+            {isConnected && analytics.visitors !== null
+              ? analytics.visitors.toLocaleString('mn-MN')
+              : '—'}
+          </strong>
+        </div>
       </div>
-      <p className="xstyle-7a60199922">
-        Хуудасны бодит үзэлт ба давтагдаагүй хэрэглэгчийг Vercel API-аас авна. Энэ нь transfer/CDN/ISR usage биш.
-      </p>
-      {loading
-        ? <small className="xstyle-9115531ad0">Analytics мэдээлэл ачаалж байна...</small>
-        : error
-          ? <p role="alert" className="xstyle-0057755c2c">{error}</p>
-          : analytics?.status === 'connected'
-            ? <div className="xstyle-ad9b0713ff">
-              <div><small className="xstyle-9115531ad0">Хуудас үзэлт</small><div className="xstyle-80fb5c3a2f">{analytics.pageviews?.toLocaleString('mn-MN')}</div></div>
-              <div><small className="xstyle-9115531ad0">Давтагдаагүй хэрэглэгч</small><div className="xstyle-80fb5c3a2f">{analytics.visitors?.toLocaleString('mn-MN')}</div></div>
-            </div>
-            : <p role={analytics?.status === 'error' ? 'alert' : 'status'} className="xstyle-7f2f75dd15" style={{ "color": (analytics?.status === 'error' ? '#b91c1c' : '#64748b') }}>
-              {analytics?.message ?? 'Vercel Web Analytics тохиргоо хүлээгдэж байна.'}
-            </p>}
-      {analytics?.updated_at && <small className="xstyle-154d1fea69">API-аас сүүлд авсан: {new Date(analytics.updated_at).toLocaleString('mn-MN')}</small>}
+      {!isConnected && <small className="vercel-summary-message">{unavailableMessage}</small>}
     </div>
   );
 }

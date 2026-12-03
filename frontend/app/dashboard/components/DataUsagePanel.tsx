@@ -20,6 +20,12 @@ const statusColors: Record<UsageProvider['status'], string> = {
   error: '#b91c1c',
 };
 
+const primaryMetricsByProvider: Record<string, readonly string[]> = {
+  cloudinary: ['Сарын кредит', 'Хадгалалт'],
+  supabase: ['Өгөгдлийн сан', 'File Storage'],
+  render: ['Сарын траффик'],
+};
+
 export default function DataUsagePanel() {
   const [providers, setProviders] = useState<UsageProvider[]>([]);
   const [loading, setLoading] = useState(false);
@@ -77,7 +83,7 @@ export default function DataUsagePanel() {
       <header className="xstyle-448c78b33d">
         <div>
           <h2 className="xstyle-59cf568133">Data ашиглалт</h2>
-          <p className="xstyle-45a85668f9">API хэмжүүр, өдөр тутмын график болон Vercel сарын квотын явцыг харуулна.</p>
+          <p className="xstyle-45a85668f9">Үйлчилгээ бүрийн үндсэн хэрэглээ болон Vercel сарын квотыг харуулна.</p>
         </div>
         <button type="button" onClick={() => void loadUsage()} disabled={loading} className="xstyle-f5a11000aa" style={{ "background": (loading ? '#94a3b8' : 'var(--school-primary)'), "cursor": (loading ? 'wait' : 'pointer') }}>
           {loading ? 'Шинэчилж байна...' : 'Шинэчлэх'}
@@ -86,28 +92,34 @@ export default function DataUsagePanel() {
       {updatedAt && <small className="xstyle-9115531ad0">Сүүлд шинэчилсэн: {updatedAt}</small>}
       {error && <p role="alert" className="xstyle-c38bf8b3de">{error}</p>}
       {loading && providers.length === 0 && <p className="xstyle-9115531ad0">Хэрэглээний мэдээлэл ачаалж байна...</p>}
-      <VercelMonthlyUsageCard
-        usage={monthlyUsage}
-        analytics={vercelAnalytics}
-        loading={monthlyLoading}
-        analyticsLoading={analyticsLoading}
-        error={monthlyError}
-        analyticsError={analyticsError}
-        onSaved={setMonthlyUsage}
-      />
       <div className="xstyle-05bcd094c3">
-        {providers.map((provider) => (
-          <article key={provider.id} className="xstyle-54a4e1bcb5">
-            <header className="xstyle-3b91670c7e">
-              <h3 className="xstyle-671a90168b">{provider.name}</h3>
-              <span className="xstyle-7ed5afb42b" style={{ "color": (statusColors[provider.status]) }}>{statusLabels[provider.status]}</span>
-            </header>
-            {provider.message && <p className="xstyle-c2694d0f3a" style={{ "color": (provider.status === 'error' ? '#b91c1c' : '#64748b') }}>{provider.message}</p>}
-            {provider.metrics.length > 0
-              ? <div className="xstyle-564c62e75b">{provider.metrics.map((metric) => <MetricProgress key={`${provider.id}-${metric.name}`} metric={metric} />)}</div>
-              : !provider.message && <p className="xstyle-6b3858c142">Одоогоор харуулах хэмжүүр алга.</p>}
-          </article>
-        ))}
+        {providers.map((provider) => {
+          const primaryNames = primaryMetricsByProvider[provider.id];
+          const metrics = primaryNames
+            ? provider.metrics.filter((metric) => primaryNames.includes(metric.name))
+            : provider.metrics;
+          return (
+            <article key={provider.id} className="xstyle-54a4e1bcb5">
+              <header className="xstyle-3b91670c7e">
+                <h3 className="xstyle-671a90168b">{provider.name}</h3>
+                <span className="xstyle-7ed5afb42b" style={{ "color": (statusColors[provider.status]) }}>{statusLabels[provider.status]}</span>
+              </header>
+              {provider.message && <p className="xstyle-c2694d0f3a" style={{ "color": (provider.status === 'error' ? '#b91c1c' : '#64748b') }}>{provider.message}</p>}
+              {metrics.length > 0
+                ? <div className="xstyle-564c62e75b">{metrics.map((metric) => <MetricProgress key={`${provider.id}-${metric.name}`} metric={metric} />)}</div>
+                : !provider.message && <p className="xstyle-6b3858c142">Одоогоор харуулах хэмжүүр алга.</p>}
+            </article>
+          );
+        })}
+        <VercelMonthlyUsageCard
+          usage={monthlyUsage}
+          analytics={vercelAnalytics}
+          loading={monthlyLoading}
+          analyticsLoading={analyticsLoading}
+          error={monthlyError}
+          analyticsError={analyticsError}
+          onSaved={setMonthlyUsage}
+        />
       </div>
     </section>
   );

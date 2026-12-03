@@ -24,7 +24,7 @@ export default function DashboardPage() {
   const [reportSubject, setReportSubject] = useState('');
   const { teachers, setTeachers, displayTeachers, errorMessage: teacherLoadError } = useTeachers(
     activeUnit,
-    !loading && !!user,
+    !loading && !!user && (activeCategory === 'Ирц' || activeCategory === 'Сургалт'),
     activeCategory === 'Сургалт',
   );
   const { counts: notificationCounts, unreadItems, errorMessage: notificationError, markItemRead } = useNotifications(

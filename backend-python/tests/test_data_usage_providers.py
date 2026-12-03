@@ -46,12 +46,18 @@ class DataUsageProviderTests(unittest.TestCase):
 
             async def handler(request):
                 requests.append(request)
-                return httpx.Response(200, json={
+                usage = {
                     "credits": {"usage": 8.5, "limit": 25},
-                    "storage": {"usage": 2_000_000_000, "limit": 10_000_000_000},
-                    "bandwidth": {"usage": 3_000_000_000, "limit": 20_000_000_000},
-                    "transformations": {"usage": 4, "limit": 100},
-                })
+                    "storage": {"usage": 2_000_000_000, "used_percent": 20},
+                    "bandwidth": {"usage": 3_000_000_000, "used_percent": 15},
+                    "transformations": {"usage": 4, "used_percent": 4},
+                }
+                if "date" in request.url.params:
+                    usage = {
+                        key: {"usage": value["usage"]}
+                        for key, value in usage.items()
+                    }
+                return httpx.Response(200, json=usage)
 
             with patch.dict(os.environ, {
                 "CLOUDINARY_CLOUD_NAME": "test-cloud",
@@ -63,10 +69,17 @@ class DataUsageProviderTests(unittest.TestCase):
 
             credits = next(metric for metric in result["metrics"] if metric["name"] == "Сарын кредит")
             storage = next(metric for metric in result["metrics"] if metric["name"] == "Хадгалалт")
+            bandwidth = next(metric for metric in result["metrics"] if metric["name"] == "Траффик")
+            transformations = next(metric for metric in result["metrics"] if metric["name"] == "Хөрвүүлэлт")
             self.assertEqual(credits["total"], 8.5)
             self.assertEqual(credits["limit"], 25)
             self.assertEqual(storage["points"][-1]["value"], 2.0)
+            self.assertEqual(storage["total"], 2.0)
             self.assertEqual(storage["limit"], 10.0)
+            self.assertEqual(bandwidth["total"], 3.0)
+            self.assertEqual(bandwidth["limit"], 20.0)
+            self.assertEqual(transformations["total"], 4)
+            self.assertEqual(transformations["limit"], 100)
             self.assertTrue(any("date" not in request.url.params for request in requests))
 
         asyncio.run(run_test())
@@ -93,8 +106,6 @@ class DataUsageProviderTests(unittest.TestCase):
                 })
 
             with patch.dict(os.environ, {
-                "SUPABASE_ACCESS_TOKEN": "test-management-token",
-                "SUPABASE_PROJECT_REF": "project-test",
                 "SUPABASE_URL": "https://project-test.supabase.co",
                 "SUPABASE_SERVICE_ROLE_KEY": "test-service-key",
             }):
@@ -108,7 +119,8 @@ class DataUsageProviderTests(unittest.TestCase):
             self.assertEqual(database["limit"], 500.0)
             self.assertEqual(storage["total"], 256)
             self.assertEqual(storage["limit"], 1024.0)
-            self.assertTrue(any(request.url.path.endswith("/rpc/get_usage_sizes") for request in requests))
+            self.assertEqual(len(requests), 1)
+            self.assertTrue(requests[0].url.path.endswith("/rpc/get_usage_sizes"))
 
         asyncio.run(run_test())
 

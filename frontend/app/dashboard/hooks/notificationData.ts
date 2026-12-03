@@ -109,9 +109,15 @@ export async function fetchNotificationItems(
 ): Promise<NotificationItem[]> {
   if (role === 'admin') return [];
   const headers = { Authorization: `Bearer ${accessToken}` };
-  const [announcementsResponse, conversationsResponse] = await Promise.all([
+  const [announcementsResponse, conversationsResponse, surveysResponse, reviewResponse] = await Promise.all([
     fetchNotificationResponse(`${apiUrl}/api/teachers/announcements`, headers),
     fetchNotificationResponse(`${apiUrl}/api/teachers/chat/conversations`, headers),
+    role === 'manager'
+      ? fetchNotificationResponse(`${apiUrl}/api/teachers/surveys`, headers)
+      : Promise.resolve(null),
+    role === 'manager'
+      ? fetchNotificationResponse(`${apiUrl}/api/teachers/review`, headers)
+      : Promise.resolve(null),
   ]);
   const announcementRecords = await readResponse<AnnouncementRecord[]>(announcementsResponse);
   const nextItems = [...personalItems];
@@ -129,10 +135,7 @@ export async function fetchNotificationItems(
   });
 
   if (role === 'manager') {
-    const [surveysResponse, reviewResponse] = await Promise.all([
-      fetchNotificationResponse(`${apiUrl}/api/teachers/surveys`, headers),
-      fetchNotificationResponse(`${apiUrl}/api/teachers/review`, headers),
-    ]);
+    if (!surveysResponse || !reviewResponse) return nextItems;
     const [surveys, teacherRecords] = await Promise.all([
       readResponse<SurveyRecord[]>(surveysResponse),
       readResponse<TeacherRecord[]>(reviewResponse),

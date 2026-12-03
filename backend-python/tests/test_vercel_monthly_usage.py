@@ -32,6 +32,8 @@ class VercelMonthlyUsageTests(unittest.TestCase):
             self.assertEqual(result["fast_origin_transfer_gb"], 0.0)
             self.assertEqual(result["cdn_requests"], 0)
             self.assertEqual(result["isr_reads"], 0)
+            self.assertEqual(result["fast_data_transfer_source"], "unavailable")
+            self.assertIsNotNone(result["fast_data_transfer_message"])
             self.assertIsNone(result["updated_at"])
 
         asyncio.run(run_test())
@@ -125,5 +127,60 @@ class VercelMonthlyUsageTests(unittest.TestCase):
                         await get_vercel_monthly_usage(client)
             self.assertEqual(raised.exception.status_code, 503)
             self.assertIn("migration-г Supabase дээр ажиллуулна уу", raised.exception.detail)
+
+        asyncio.run(run_test())
+
+    def test_billing_api_value_overrides_saved_fast_data_transfer(self):
+        async def run_test():
+            async def handler(request):
+                if request.url.path == "/rest/v1/vercel_monthly_usage":
+                    return httpx.Response(200, json=[])
+                self.assertEqual(request.url.path, "/v1/billing/charges")
+                return httpx.Response(
+                    200,
+                    text='{"ServiceName":"Fast Data Transfer","ConsumedQuantity":12.5,"ConsumedUnit":"GB"}\n',
+                )
+
+            with patch.dict(os.environ, {
+                "SUPABASE_URL": "https://project-test.supabase.co",
+                "SUPABASE_SERVICE_ROLE_KEY": "service-key",
+                "VERCEL_TOKEN": "vercel-token",
+            }, clear=True):
+                async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+                    result = await get_vercel_monthly_usage(client)
+
+            self.assertEqual(result["fast_data_transfer_gb"], 12.5)
+            self.assertEqual(result["fast_data_transfer_source"], "vercel_api")
+            self.assertIsNone(result["fast_data_transfer_message"])
+
+        asyncio.run(run_test())
+
+    def test_manual_value_is_fallback_when_billing_api_fails(self):
+        async def run_test():
+            async def handler(request):
+                if request.url.path == "/rest/v1/vercel_monthly_usage":
+                    from services.vercel_monthly_usage import _current_month
+
+                    return httpx.Response(200, json=[{
+                        "month": _current_month(),
+                        "fast_data_transfer_gb": 15.0,
+                        "fast_origin_transfer_gb": 0.0,
+                        "cdn_requests": 0,
+                        "isr_reads": 0,
+                        "updated_at": "2026-12-01T00:00:00Z",
+                    }])
+                return httpx.Response(403, json={"error": {"message": "forbidden"}})
+
+            with patch.dict(os.environ, {
+                "SUPABASE_URL": "https://project-test.supabase.co",
+                "SUPABASE_SERVICE_ROLE_KEY": "service-key",
+                "VERCEL_TOKEN": "vercel-token",
+            }, clear=True):
+                async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+                    result = await get_vercel_monthly_usage(client)
+
+            self.assertEqual(result["fast_data_transfer_gb"], 15.0)
+            self.assertEqual(result["fast_data_transfer_source"], "manual")
+            self.assertIn("(403)", result["fast_data_transfer_message"])
 
         asyncio.run(run_test())

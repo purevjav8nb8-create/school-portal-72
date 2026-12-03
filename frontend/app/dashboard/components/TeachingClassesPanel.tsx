@@ -42,7 +42,7 @@ export default function TeachingClassesPanel({ unit, initialClasses }: Props) {
     try {
       await persistClasses(nextClasses);
       setClasses(nextClasses);
-      if (nextClasses.length === 0) setAddingClass(false);
+      setAddingClass(false);
       setMessage('');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Даасан анги хадгалагдсангүй.');
@@ -61,23 +61,48 @@ export default function TeachingClassesPanel({ unit, initialClasses }: Props) {
 
   return (
     <section className="xstyle-c331855693">
-      <strong>Даасан анги</strong>
-      {classes.length === 0 && !addingClass && <>
-        <span>Даасан анги оноогоогүй.</span>
-        <button type="button" disabled={saving} onClick={() => setAddingClass(true)} className="xstyle-f2706f2975" style={{ "cursor": (saving ? 'wait' : 'pointer') }}>Даасан анги нэмэх</button>
-      </>}
-      {(classes.length > 0 || addingClass) && <>
+      <div className="homeroom-class-heading">
+        <strong>Даасан анги</strong>
+        {classes.length < 5 && (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setAddingClass((current) => !current)}
+            className="homeroom-class-add"
+            aria-label="Даасан анги нэмэх"
+            title="Даасан анги нэмэх"
+          >
+            +
+          </button>
+        )}
+      </div>
       {classes.map((item) => (
         <div key={`${item.grade}-${item.section}`} className="xstyle-b79528c661">
           <span>{romanGrade(item.grade)} анги {item.section}</span>
           <button type="button" disabled={saving} onClick={() => void saveClasses(classes.filter((current) => current !== item))} aria-label={`${item.grade}-р анги ${item.section} даасан ангиас хасах`} className="xstyle-067f9f813d">×</button>
         </div>
       ))}
-      <label>Анги<select value={grade} onChange={(event) => setGrade(Number(event.target.value))} className="xstyle-6063f96872">{grades.map((item) => <option key={item} value={item}>{romanGrade(item)} анги</option>)}</select></label>
-      <label>Бүлэг<select value={section} onChange={(event) => setSection(event.target.value)} className="xstyle-6063f96872">{['А', 'Б', 'В', 'Г', 'Д', 'Е', 'Ё', 'Ж', 'З', 'С'].map((item) => <option key={item}>{item}</option>)}</select></label>
-      <button type="button" disabled={saving || classes.length >= 5} onClick={addClass} className="xstyle-4aefd10696" style={{ "background": (saving ? '#94a3b8' : 'var(--school-primary)'), "cursor": (saving ? 'wait' : 'pointer') }}>{classes.length === 0 ? 'Сонгосон ангийг хадгалах' : 'Даасан анги нэмэх'}</button>
-      {classes.length === 0 && <button type="button" disabled={saving} onClick={() => setAddingClass(false)} className="xstyle-a6fb6cad17" style={{ "cursor": (saving ? 'wait' : 'pointer') }}>Болих</button>}
-      </>}
+      {addingClass && (
+        <div role="dialog" aria-label="Даасан анги сонгох" className="homeroom-class-picker">
+          <div className="homeroom-class-picker-title">
+            <strong>Анги сонгох</strong>
+            <button type="button" disabled={saving} onClick={() => setAddingClass(false)} aria-label="Цонх хаах">×</button>
+          </div>
+          <label>Анги
+            <select value={grade} onChange={(event) => setGrade(Number(event.target.value))} className="xstyle-6063f96872">
+              {grades.map((item) => <option key={item} value={item}>{romanGrade(item)} анги</option>)}
+            </select>
+          </label>
+          <label>Бүлэг
+            <select value={section} onChange={(event) => setSection(event.target.value)} className="xstyle-6063f96872">
+              {['А', 'Б', 'В', 'Г', 'Д', 'Е', 'Ё', 'Ж', 'З', 'С'].map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </label>
+          <button type="button" disabled={saving} onClick={addClass} className="homeroom-class-save">
+            {saving ? 'Хадгалж байна...' : 'Нэмэх'}
+          </button>
+        </div>
+      )}
       {message && <small role="alert" className="xstyle-e1799de988">{message}</small>}
     </section>
   );

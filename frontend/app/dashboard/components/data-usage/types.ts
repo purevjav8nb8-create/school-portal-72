@@ -18,6 +18,9 @@ export type UsageProvider = {
 export type VercelMonthlyUsage = {
   month: string;
   fast_data_transfer_gb: number;
+  fast_data_transfer_source: 'vercel_api' | 'manual' | 'unavailable';
+  fast_data_transfer_message: string | null;
+  fast_data_transfer_updated_at: string | null;
   fast_origin_transfer_gb: number;
   cdn_requests: number;
   isr_reads: number;

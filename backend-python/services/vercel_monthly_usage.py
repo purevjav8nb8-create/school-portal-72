@@ -1,3 +1,4 @@
+import asyncio
 import math
 import os
 from datetime import datetime, timezone
@@ -6,6 +7,8 @@ from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi import HTTPException
+
+from services.vercel_billing import get_vercel_fast_data_transfer
 
 
 _COLUMNS = (
@@ -35,6 +38,9 @@ def _empty_usage(month: str) -> dict[str, Any]:
     return {
         "month": month,
         "fast_data_transfer_gb": 0.0,
+        "fast_data_transfer_source": "unavailable",
+        "fast_data_transfer_message": None,
+        "fast_data_transfer_updated_at": None,
         "fast_origin_transfer_gb": 0.0,
         "cdn_requests": 0,
         "isr_reads": 0,
@@ -131,7 +137,7 @@ async def _read_rows(response: httpx.Response) -> list[dict[str, Any]]:
     return payload
 
 
-async def get_vercel_monthly_usage(client: httpx.AsyncClient) -> dict[str, Any]:
+async def _get_saved_vercel_monthly_usage(client: httpx.AsyncClient) -> dict[str, Any]:
     supabase_url, service_key = _configuration()
     month = _current_month()
     try:
@@ -154,6 +160,28 @@ async def get_vercel_monthly_usage(client: httpx.AsyncClient) -> dict[str, Any]:
             detail="Supabase Vercel usage хүснэгтэд давхар бичлэг байна.",
         )
     return _usage_from_row(rows[0], month)
+
+
+async def get_vercel_monthly_usage(client: httpx.AsyncClient) -> dict[str, Any]:
+    saved_usage, billing_usage = await asyncio.gather(
+        _get_saved_vercel_monthly_usage(client),
+        get_vercel_fast_data_transfer(client),
+    )
+    if billing_usage["status"] == "connected":
+        saved_usage.update({
+            "fast_data_transfer_gb": billing_usage["fast_data_transfer_gb"],
+            "fast_data_transfer_source": "vercel_api",
+            "fast_data_transfer_message": None,
+            "fast_data_transfer_updated_at": billing_usage["updated_at"],
+        })
+    else:
+        has_manual_value = saved_usage["updated_at"] is not None
+        saved_usage.update({
+            "fast_data_transfer_source": "manual" if has_manual_value else "unavailable",
+            "fast_data_transfer_message": billing_usage["message"],
+            "fast_data_transfer_updated_at": saved_usage["updated_at"] if has_manual_value else None,
+        })
+    return saved_usage
 
 
 async def save_vercel_monthly_usage(
@@ -190,4 +218,10 @@ async def save_vercel_monthly_usage(
             status_code=502,
             detail="Supabase Vercel usage бичлэгийг хадгалж чадсангүй.",
         )
-    return _usage_from_row(rows[0], month)
+    saved_usage = _usage_from_row(rows[0], month)
+    saved_usage.update({
+        "fast_data_transfer_source": "manual",
+        "fast_data_transfer_message": None,
+        "fast_data_transfer_updated_at": saved_usage["updated_at"],
+    })
+    return saved_usage

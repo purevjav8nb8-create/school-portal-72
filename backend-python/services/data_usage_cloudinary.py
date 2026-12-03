@@ -62,6 +62,12 @@ async def _cloudinary(client: httpx.AsyncClient) -> dict[str, Any]:
         ("Траффик", "GB", "bandwidth"),
         ("Хөрвүүлэлт", "тоо", "transformations"),
     ]:
+        current_metric = current_usage.get(key)
+        current_value = _number(current_metric.get("usage")) if isinstance(current_metric, dict) else None
+        limit = _number(current_metric.get("limit")) if isinstance(current_metric, dict) else None
+        used_percent = _number(current_metric.get("used_percent")) if isinstance(current_metric, dict) else None
+        if limit is None and current_value is not None and used_percent is not None and used_percent > 0:
+            limit = current_value * 100 / used_percent
         points = []
         for day, data in zip(dates, daily_usage):
             usage = data.get(key)
@@ -69,15 +75,16 @@ async def _cloudinary(client: httpx.AsyncClient) -> dict[str, Any]:
             if value is not None:
                 divisor = 1_000_000_000 if unit == "GB" else 1
                 points.append({"date": day, "value": value / divisor})
+        divisor = 1_000_000_000 if unit == "GB" else 1
+        if not points and current_value is not None:
+            points.append({"date": today.isoformat(), "value": current_value / divisor})
         if points:
-            latest_usage = daily_usage[-1].get(key)
-            limit = _number(latest_usage.get("limit")) if isinstance(latest_usage, dict) else None
-            divisor = 1_000_000_000 if unit == "GB" else 1
             metrics.append({
                 "name": label,
                 "unit": unit,
                 "points": points,
                 **({"limit": limit / divisor} if limit is not None else {}),
+                **({"total": current_value / divisor} if current_value is not None else {}),
             })
 
     message = None if metrics else "Cloudinary API хэрэглээний хэмжүүр буцаасангүй."
