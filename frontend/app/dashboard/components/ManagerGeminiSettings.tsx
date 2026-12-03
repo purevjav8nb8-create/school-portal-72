@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { Download, KeyRound } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { requestAdminJson } from './adminTeacherToolsApi';
 import FloatingComposer from './records/FloatingComposer';
 
@@ -69,7 +69,27 @@ export default function ManagerGeminiSettings() {
       <FloatingComposer
         title="Gemini AI тохиргоо"
         label="Gemini AI тохиргоо"
-        trigger={<button type="button" className="xstyle-15d0092c01"><KeyRound size={16} aria-hidden="true" /> Gemini API тохиргоо</button>}
+        trigger={
+          <button
+            type="button"
+            aria-label="Gemini API түлхүүр оруулах"
+            title="Gemini API тохиргоо"
+            style={{
+              width: 44,
+              height: 44,
+              border: 0,
+              borderRadius: 9,
+              background: '#0f766e',
+              color: '#fff',
+              fontSize: 24,
+              fontWeight: 700,
+              cursor: 'pointer',
+              boxShadow: '0 3px 8px rgba(15, 118, 110, 0.25)',
+            }}
+          >
+            +
+          </button>
+        }
       >
         {() => (
           <div className="xstyle-527b1a1e27">

@@ -25,7 +25,7 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [uploadSubject, setUploadSubject] = useState(subjects[0]);
+  const [uploadTargetSubject, setUploadTargetSubject] = useState(subjects[0]);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [previewTarget, setPreviewTarget] = useState<LearningObjective>();
 
@@ -48,10 +48,6 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
       .filter((subject) => subject && !known.has(normalizeSubject(subject)));
     return [...subjects, ...new Set(extra)].sort((a, b) => a.localeCompare(b, 'mn'));
   }, [records, grade]);
-  const selectedUploadSubject = visibleSubjects.includes(uploadSubject)
-    ? uploadSubject
-    : visibleSubjects[0] ?? '';
-
   const loadRecords = async () => {
     setLoading(true);
     try {
@@ -96,12 +92,6 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
             {Array.from({ length: 12 }, (_, index) => index + 1).map((item) => <option key={item} value={item}>{item}-р анги</option>)}
           </select>
         </label>
-        <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
-          Хичээл
-          <select value={selectedUploadSubject} onChange={(event) => setUploadSubject(event.target.value)} className="xstyle-9a23448ec5">
-            {visibleSubjects.map((subject) => <option key={normalizeSubject(subject)} value={subject}>{subject}</option>)}
-          </select>
-        </label>
         <button
           type="button"
           disabled={loading || busy}
@@ -110,28 +100,6 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
           style={{ background: loading || busy ? '#94a3b8' : '#2563eb', color: '#fff', border: 0, fontWeight: 700 }}
         >
           Жагсаалт шинэчлэх
-        </button>
-        <button
-          type="button"
-          disabled={loading || busy}
-          onClick={() => setUploadOpen(true)}
-          aria-label={`${grade}-р ангийн ${selectedUploadSubject} суралцахуйн зорилт нэмэх`}
-          title="Суралцахуйн зорилтын файл нэмэх"
-          style={{
-            marginLeft: 'auto',
-            width: 44,
-            height: 44,
-            border: 0,
-            borderRadius: 9,
-            background: loading || busy ? '#94a3b8' : '#0f766e',
-            color: '#fff',
-            fontSize: 24,
-            fontWeight: 700,
-            cursor: loading || busy ? 'not-allowed' : 'pointer',
-            boxShadow: '0 3px 8px rgba(15, 118, 110, 0.25)',
-          }}
-        >
-          +
         </button>
       </div>
       {loading ? <p>Суралцахуйн зорилт ачаалж байна...</p> : (
@@ -146,7 +114,7 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
                     type="button"
                     disabled={loading || busy}
                     onClick={() => {
-                      setUploadSubject(subject);
+                      setUploadTargetSubject(subject);
                       setUploadOpen(true);
                     }}
                     aria-label={`${grade}-р ангийн ${subject} суралцахуйн зорилт нэмэх`}
@@ -190,7 +158,7 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
       {uploadOpen && (
         <LearningObjectiveUploadDialog
           grade={grade}
-          subject={recordsBySubject.get(normalizeSubject(selectedUploadSubject))?.[0]?.subject ?? selectedUploadSubject}
+          subject={recordsBySubject.get(normalizeSubject(uploadTargetSubject))?.[0]?.subject ?? uploadTargetSubject}
           onClose={() => setUploadOpen(false)}
           onSaved={loadRecords}
         />
