@@ -23,7 +23,7 @@ export default function TeacherDashboardPage() {
     setTrainings: workspace.setTrainings,
     setActivities: workspace.setActivities,
     setEvaluations: workspace.setEvaluations,
-    setProgramPlan: workspace.setProgramPlan,
+    setProgramPlans: workspace.setProgramPlans,
     setAwards: workspace.setAwards,
     setDegrees: workspace.setDegrees,
     setBusy,
@@ -31,13 +31,13 @@ export default function TeacherDashboardPage() {
     setSuccessMessage,
   });
   const personalNotificationItems = useMemo(() => {
-    const plan = workspace.programPlan;
-    if (!plan || (!plan.returned && plan.review_status !== 'returned')) return [];
-    return [{
-      id: returnedPlanNotificationId(plan.submittedAt, plan.reviewedAt),
-      category: 'Хөтөлбөр' as const,
-    }];
-  }, [workspace.programPlan]);
+    return workspace.programPlans
+      .filter((plan) => plan.returned || plan.review_status === 'returned')
+      .map((plan) => ({
+        id: returnedPlanNotificationId(plan.submittedAt, plan.reviewedAt),
+        category: 'Хөтөлбөр' as const,
+      }));
+  }, [workspace.programPlans]);
   const { counts: notificationCounts, unreadItems, errorMessage: notificationError, markItemRead } = useNotifications(
     'teacher',
     personalNotificationItems,
@@ -85,7 +85,7 @@ export default function TeacherDashboardPage() {
     trainings={workspace.trainings}
     evaluations={workspace.evaluations}
     teachingSchedule={workspace.teachingSchedule}
-    programPlan={workspace.programPlan}
+    programPlans={workspace.programPlans}
     activities={workspace.activities}
     awards={workspace.awards}
     degrees={workspace.degrees}
@@ -111,10 +111,11 @@ export default function TeacherDashboardPage() {
     onNotificationCategoryChange={setActiveCategory}
     onNotificationItemViewed={markItemRead}
     onReturnedPlanViewed={() => {
-      const plan = workspace.programPlan;
-      if (plan && (plan.returned || plan.review_status === 'returned')) {
+      workspace.programPlans.forEach((plan) => {
+        if (plan.returned || plan.review_status === 'returned') {
         markItemRead('Хөтөлбөр', returnedPlanNotificationId(plan.submittedAt, plan.reviewedAt));
-      }
+        }
+      });
     }}
   />;
 }

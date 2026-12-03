@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { backendBaseUrl, fetchWithAuth } from '../../../../lib/backendApi';
-import { supabase } from '../../../../lib/supabaseClient';
 import { uploadCloudinaryFile } from '../../../../components/LosslessCloudinaryUpload';
 import { isValidEvaluationRecord } from '../../hooks/notificationData';
-import { ApprovalAssets, GradeBand, ManagerApprovalAsset, SubmittedPlanRecord, TeacherRecords } from './adminReviewTypes';
+import { adminReviewFetch, adminReviewRequest, adminReviewResponseError } from './adminReviewApi';
+import { AdminProgramPlan, ApprovalAssets, GradeBand, ManagerApprovalAsset, SubmittedPlanRecord, TeacherRecords } from './adminReviewTypes';
 
 interface Options {
   summaryOnly: boolean;
@@ -23,28 +22,15 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
   const [savingApprovalAssets, setSavingApprovalAssets] = useState(false);
   const [reviewingPlan, setReviewingPlan] = useState('');
 
-  const request = async (path: string, method = 'GET', body?: object) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) throw new Error('Дахин нэвтэрнэ үү.');
-    const response = await fetchWithAuth(`${backendBaseUrl}${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${session.access_token}`,
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.detail ?? 'Хүсэлт амжилтгүй боллоо.');
-    return result;
-  };
-
   const loadRecords = async () => {
     setLoading(true);
     try {
-      const result = await request('/api/teachers/review');
-      setRecords(Array.isArray(result) ? (result as TeacherRecords[]).map((record) => ({
+      const result = await adminReviewRequest<TeacherRecords[]>('/api/teachers/review');
+      setRecords(Array.isArray(result) ? result.map((record) => ({
         ...record,
+        program_plans: Array.isArray(record.program_plans)
+          ? record.program_plans
+          : record.program_plan ? [record.program_plan] : [],
         evaluations: Array.isArray(record.evaluations) ? record.evaluations.filter(isValidEvaluationRecord) : [],
         awards: Array.isArray(record.awards) ? record.awards : [],
         professional_degrees: Array.isArray(record.professional_degrees) ? record.professional_degrees : [],
@@ -59,7 +45,7 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
 
   const loadApprovalAssets = async () => {
     try {
-      const assets = await request('/api/teachers/review/program-plan/approval-assets') as ApprovalAssets;
+      const assets = await adminReviewRequest<ApprovalAssets>('/api/teachers/review/program-plan/approval-assets');
       setApprovalAssets(assets);
       setApprovalAssetsDraft(assets);
     } catch (error) {
@@ -70,7 +56,7 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
   const loadManagerApprovalAssets = async () => {
     if (!isPrimaryAdmin) return;
     try {
-      const assets = await request('/api/teachers/review/program-plan/approval-assets/managers') as ManagerApprovalAsset[];
+      const assets = await adminReviewRequest<ManagerApprovalAsset[]>('/api/teachers/review/program-plan/approval-assets/managers');
       setManagerApprovalAssets(assets);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Менежерүүдийн гарын үсэг, тамганы зураг уншигдсангүй.');
@@ -92,26 +78,21 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
     }
     setSavingApprovalAssets(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error('Дахин нэвтэрнэ үү.');
-      const compositeResponse = await fetchWithAuth(`${backendBaseUrl}/api/teachers/review/program-plan/approval-assets/composite`, {
+      const compositeResponse = await adminReviewFetch('/api/teachers/review/program-plan/approval-assets/composite', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           signature_url: approvalAssetsDraft.signature_url,
           stamp_url: approvalAssetsDraft.stamp_url,
         }),
       });
-      if (!compositeResponse.ok) {
-        const result = await compositeResponse.json();
-        throw new Error(result.detail ?? 'Тунгалаг гарын үсэг, тамганы зураг үүсгэсэнгүй.');
-      }
+      if (!compositeResponse.ok) throw await adminReviewResponseError(compositeResponse, 'Тунгалаг гарын үсэг, тамганы зураг үүсгэсэнгүй.');
       const compositeFile = new File([await compositeResponse.blob()], 'approval-signature-stamp.png', { type: 'image/png' });
       const compositeUrl = (await uploadCloudinaryFile(compositeFile, ['png'], { preserveQuality: true })).url;
-      const saved = await request('/api/teachers/review/program-plan/approval-assets', 'PUT', {
+      const saved = await adminReviewRequest<ApprovalAssets>('/api/teachers/review/program-plan/approval-assets', 'PUT', {
         ...approvalAssetsDraft,
         composite_url: compositeUrl,
-      }) as ApprovalAssets;
+      });
       setApprovalAssets(saved);
       setApprovalAssetsDraft(saved);
       setErrorMessage('');
@@ -122,30 +103,31 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
     }
   };
 
-  const reviewPlan = async (userId: string, approved: boolean) => {
-    if (approved && (!approvalAssets.signature_url || !approvalAssets.stamp_url || !approvalAssets.composite_url)) {
-      setErrorMessage('Батлахын өмнө гарын үсэг, тамгаа оруулаад “Хадгалах” товчийг дарна уу.');
+  const reviewPlan = async (userId: string, planId: string, approved: boolean) => {
+    const plan = records.flatMap((record) => record.program_plans ?? [])
+      .find((item) => item.id === planId);
+    if (!plan) {
+      setErrorMessage('Хөтөлбөр, төлөвлөгөө олдсонгүй.');
       return;
     }
-    setReviewingPlan(userId);
+    const isPdf = (plan.documentName ?? '').toLowerCase().endsWith('.pdf');
+    if (approved && isPdf && (!approvalAssets.signature_url || !approvalAssets.stamp_url || !approvalAssets.composite_url)) {
+      setErrorMessage('PDF батлахын өмнө гарын үсэг, тамгаа оруулаад “Хадгалах” товчийг дарна уу.');
+      return;
+    }
+    setReviewingPlan(`${userId}:${planId}`);
     try {
       let signedDocumentUrl: string | undefined;
-      if (approved) {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) throw new Error('Дахин нэвтэрнэ үү.');
-        const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/review/${userId}/program-plan/approved-pdf`, {
+      if (approved && isPdf) {
+        const response = await adminReviewFetch(`/api/teachers/review/${userId}/program-plans/${planId}/approved-pdf`, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${session.access_token}` },
         });
-        if (!response.ok) {
-          const result = await response.json();
-          throw new Error(result.detail ?? 'PDF-д гарын үсэг, тамга нэгтгэсэнгүй.');
-        }
-        const documentName = records.find((record) => record.user_id === userId)?.program_plan?.documentName || 'Хөтөлбөр, төлөвлөгөө.pdf';
+        if (!response.ok) throw await adminReviewResponseError(response, 'PDF-д гарын үсэг, тамга нэгтгэсэнгүй.');
+        const documentName = plan.documentName || 'Хөтөлбөр, төлөвлөгөө.pdf';
         const pdf = new File([await response.blob()], documentName, { type: 'application/pdf' });
         signedDocumentUrl = (await uploadCloudinaryFile(pdf, ['pdf'], { preserveQuality: true })).url;
       }
-      await request(`/api/teachers/review/${userId}/program-plan`, 'PATCH', {
+      await adminReviewRequest(`/api/teachers/review/${userId}/program-plans/${planId}`, 'PATCH', {
         approved,
         ...(signedDocumentUrl ? { signed_document_url: signedDocumentUrl } : {}),
       });
@@ -157,11 +139,11 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
     }
   };
 
-  const deletePlan = async (userId: string) => {
+  const deletePlan = async (userId: string, planId: string) => {
     if (!window.confirm('Энэ багшийн хөтөлбөр, төлөвлөгөөг устгах уу?')) return;
-    setReviewingPlan(userId);
+    setReviewingPlan(`${userId}:${planId}`);
     try {
-      await request(`/api/teachers/review/${userId}/program-plan`, 'DELETE');
+      await adminReviewRequest(`/api/teachers/review/${userId}/program-plans/${planId}`, 'DELETE');
       setErrorMessage('');
       await loadRecords();
     } catch (error) {
@@ -171,14 +153,14 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
     }
   };
 
-  const returnPlan = async (userId: string) => {
+  const returnPlan = async (userId: string, planId: string) => {
     if (!window.confirm('Энэ хөтөлбөр, төлөвлөгөөг засуулахаар багшид буцаах уу?')) return;
-    setReviewingPlan(userId);
+    setReviewingPlan(`${userId}:${planId}`);
     try {
-      const result = await request(`/api/teachers/review/${userId}/program-plan/return`, 'POST');
+      const result = await adminReviewRequest<{ program_plan: AdminProgramPlan }>(`/api/teachers/review/${userId}/program-plans/${planId}/return`, 'POST');
       setErrorMessage('');
       setRecords((current) => current.map((record) => record.user_id === userId
-        ? { ...record, program_plan: result.program_plan }
+        ? { ...record, program_plans: (record.program_plans ?? []).map((plan) => plan.id === planId ? result.program_plan : plan) }
         : record));
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Хөтөлбөр, төлөвлөгөөг буцааж чадсангүй.');
@@ -187,8 +169,15 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
     }
   };
 
-  const submittedRecords = records.filter((record): record is SubmittedPlanRecord =>
-    !!record.program_plan && !record.program_plan.returned && record.program_plan.review_status !== 'returned',
+  const submittedRecords: SubmittedPlanRecord[] = records.flatMap((record) =>
+    (record.program_plans ?? [])
+      .filter((plan) => !plan.returned && plan.review_status !== 'returned')
+      .map((program_plan, index) => ({
+        ...record,
+        awards: index === 0 ? record.awards : [],
+        professional_degrees: index === 0 ? record.professional_degrees : [],
+        program_plan,
+      })),
   );
 
   return {

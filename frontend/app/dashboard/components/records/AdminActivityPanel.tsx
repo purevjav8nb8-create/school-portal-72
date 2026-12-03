@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { backendBaseUrl, fetchWithAuth } from '../../../../lib/backendApi';
-import { supabase } from '../../../../lib/supabaseClient';
 import ActivityFeed, { ActivityFeedItem } from './ActivityFeed';
+import { adminReviewRequest } from './adminReviewApi';
 
 type Activity = {
   id: string;
@@ -33,23 +32,10 @@ export default function AdminActivityPanel({
   const [errorMessage, setErrorMessage] = useState('');
   const [loading, setLoading] = useState(true);
 
-  const request = async (path: string, method = 'GET', body?: object) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) throw new Error('Дахин нэвтэрнэ үү.');
-    const response = await fetchWithAuth(`${backendBaseUrl}${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${session.access_token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.detail ?? 'Оролцооны мэдээлэл уншигдсангүй.');
-    return result;
-  };
-
   const loadRecords = async () => {
     setLoading(true);
     try {
-      const result = await request('/api/teachers/review');
+      const result = await adminReviewRequest<TeacherRecord[]>('/api/teachers/review');
       setRecords(Array.isArray(result) ? result : []);
       setErrorMessage('');
     } catch (error) {

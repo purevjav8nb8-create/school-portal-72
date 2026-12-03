@@ -15,7 +15,7 @@ export type TeacherWorkspace = {
   attendance: AttendanceRecord[];
   trainings: TeacherTraining[];
   evaluations: EvaluationRecord[];
-  program_plan?: ProgramPlan;
+  program_plans: ProgramPlan[];
   activities: TeacherActivity[];
   awards: { id: string; name: string; certificate_number: string; certificate_url: string; organization: string; awarded_date?: string; note: string }[];
   professional_degrees: { id: string; name: string; certificate_number: string; certificate_url: string; status: string; issued_date?: string; note: string }[];
@@ -112,7 +112,7 @@ export async function loadTeacherResource<T>(path: string): Promise<T> {
   return readJson<T>(response);
 }
 
-export async function loadTeacherProgramPlan(): Promise<ProgramPlan | undefined> {
-  const result = await loadTeacherResource<{ program_plan?: ProgramPlan | null }>('program-plan');
-  return result.program_plan ?? undefined;
+export async function loadTeacherProgramPlans(): Promise<ProgramPlan[]> {
+  const result = await loadTeacherResource<{ program_plans?: ProgramPlan[] }>('program-plans');
+  return result.program_plans ?? [];
 }

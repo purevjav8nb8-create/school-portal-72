@@ -14,7 +14,7 @@ type ActionsState = {
   setTrainings: Dispatch<SetStateAction<TeacherTraining[]>>;
   setActivities: Dispatch<SetStateAction<TeacherActivity[]>>;
   setEvaluations: Dispatch<SetStateAction<EvaluationRecord[]>>;
-  setProgramPlan: Dispatch<SetStateAction<ProgramPlan | undefined>>;
+  setProgramPlans: Dispatch<SetStateAction<ProgramPlan[]>>;
   setAwards: Dispatch<SetStateAction<TeacherWorkspace['awards']>>;
   setDegrees: Dispatch<SetStateAction<TeacherWorkspace['professional_degrees']>>;
   setBusy: Dispatch<SetStateAction<boolean>>;
@@ -94,14 +94,14 @@ export default function useTeacherRecordActions(state: ActionsState) {
   }, 'Үнэлгээ устгагдсангүй.');
 
   const submitProgramPlan = (documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => perform(async () => {
-    const result = await saveRecord('/api/teachers/me/program-plan', { documentUrl, documentName, note, grade, section, subject }, 'PUT');
-    state.setProgramPlan(result.program_plan as ProgramPlan);
+    const result = await saveRecord('/api/teachers/me/program-plans', { documentUrl, documentName, note, grade, section, subject });
+    state.setProgramPlans((current) => [...current, result.program_plan as ProgramPlan]);
     state.setSuccessMessage('Хөтөлбөр, төлөвлөгөөг админд илгээлээ.');
   }, 'Хөтөлбөр хадгалагдсангүй.');
 
-  const deleteProgramPlan = () => perform(async () => {
-    await saveRecord('/api/teachers/me/program-plan', {}, 'DELETE');
-    state.setProgramPlan(undefined);
+  const deleteProgramPlan = (planId: string) => perform(async () => {
+    await saveRecord(`/api/teachers/me/program-plans/${planId}`, {}, 'DELETE');
+    state.setProgramPlans((current) => current.filter((plan) => plan.id !== planId));
     state.setSuccessMessage('Хөтөлбөр, төлөвлөгөө устгагдлаа.');
   }, 'Хөтөлбөр, төлөвлөгөө устгагдсангүй.');
 

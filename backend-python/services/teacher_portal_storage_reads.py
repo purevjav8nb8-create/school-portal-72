@@ -10,6 +10,15 @@ def get_portal_collection(user_id: str, collection: str) -> Any:
         teacher = common.get_mock_teacher_by_id(str(user_id))
         if teacher is None:
             return None if collection == "program_plan" else []
+        if collection == "program_plans":
+            plans = teacher.get("program_plans")
+            if not isinstance(plans, list):
+                legacy_plan = teacher.get("program_plan")
+                plans = [legacy_plan] if isinstance(legacy_plan, dict) else []
+            return [
+                {**plan, "id": str(plan.get("id") or f"legacy-{user_id}-{index}")}
+                for index, plan in enumerate(plans)
+            ]
         return teacher.get(collection, [] if collection != "program_plan" else None)
     if collection == "program_plan":
         rows = common._rows(common._execute(
@@ -18,6 +27,20 @@ def get_portal_collection(user_id: str, collection: str) -> Any:
             "Багшийн мэдээллийг Supabase-ээс уншиж чадсангүй.",
         ))
         return rows[0].get("payload") if rows else None
+    if collection == "program_plans":
+        rows = common._rows(common._execute(
+            common._client().table("teacher_program_plans")
+            .select("payload,plan_id").eq("teacher_id", user_id).order("record_order"),
+            "Багшийн мэдээллийг Supabase-ээс уншиж чадсангүй.",
+        ))
+        return [
+            {
+                **row["payload"],
+                "id": str(row["payload"].get("id") or row.get("plan_id") or f"legacy-{user_id}-{index}"),
+            }
+            for index, row in enumerate(rows)
+            if row.get("payload") is not None
+        ]
     if collection == "survey_responses":
         query = (
             common._client().table("teacher_survey_responses")
@@ -77,6 +100,8 @@ def list_teacher_portal_data_by_id(
             )
             if collection == "program_plan":
                 portal["program_plan"] = row.get("payload")
+            elif collection == "program_plans":
+                portal["program_plans"].append(row.get("payload"))
             elif collection == "survey_responses":
                 portal[collection].append(row.get("payload"))
             else:
@@ -99,13 +124,15 @@ def list_teacher_portal_data_by_id(
 
 
 def list_portal_records(collection: str) -> list[dict[str, Any]]:
-    if collection == "program_plan":
+    if collection in {"program_plan", "program_plans"}:
         table = "teacher_program_plans"
     elif collection == "survey_responses":
         table = "teacher_survey_responses"
     else:
         table = common._PORTAL_TABLES[collection]
     query = common._client().table(table).select("*")
-    if collection not in {"program_plan", "survey_responses"}:
+    if collection == "program_plans":
+        query = query.order("record_order")
+    elif collection not in {"program_plan", "survey_responses"}:
         query = query.order("record_order")
     return common._all_rows(query, "Багшийн мэдээллийг Supabase-ээс уншиж чадсангүй.")

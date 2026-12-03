@@ -1,0 +1,58 @@
+import unittest
+from io import BytesIO
+from unittest.mock import patch
+
+from openpyxl import Workbook
+
+from services.curriculum_alignment import assess_alignment, normalize_subject, read_xlsx
+
+
+class CurriculumAlignmentTests(unittest.TestCase):
+    def test_classifies_text_overlap_and_reports_matched_terms(self):
+        result = assess_alignment(
+            "Сурагч тэгшитгэлийг бодож, бодлогыг шийдвэрлэнэ.",
+            "Тэгшитгэл бодох бодлогыг шийдвэрлэх арга",
+        )
+
+        self.assertEqual(result["alignment_status"], "aligned")
+        self.assertGreaterEqual(result["alignment_score"], 15)
+        self.assertIn("тэгшитгэл", result["matched_terms"])
+
+    def test_classifies_unrelated_text_as_misaligned(self):
+        result = assess_alignment(
+            "Ургамлын бүтэц, фотосинтезийн үйл явц",
+            "Тэгшитгэл бодох бодлогыг шийдвэрлэх",
+        )
+
+        self.assertEqual(result["alignment_status"], "misaligned")
+        self.assertEqual(result["matched_terms"], [])
+
+    def test_distinguishes_missing_objectives_and_unreadable_plan(self):
+        self.assertEqual(assess_alignment("төлөвлөгөөний текст", None)["alignment_status"], "no_objectives")
+        self.assertEqual(assess_alignment("", "тэгшитгэл бодох арга")["alignment_status"], "unreadable")
+
+    def test_normalizes_subject_spacing_for_grade_subject_matching(self):
+        self.assertEqual(normalize_subject("Газар зүй"), normalize_subject("Газарзүй"))
+
+    def test_reads_rows_from_xlsx_for_preview_and_comparison(self):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "7-р анги"
+        sheet.append(["Суралцахуйн зорилт"])
+        sheet.append(["Тэгшитгэл бодох бодлогыг шийдвэрлэх"])
+        output = BytesIO()
+        workbook.save(output)
+
+        with patch(
+            "services.curriculum_alignment._download_cloudinary_asset",
+            return_value=output.getvalue(),
+        ):
+            sheets, text = read_xlsx("https://res.cloudinary.com/test/raw/upload/objectives.xlsx")
+
+        self.assertEqual(sheets[0]["name"], "7-р анги")
+        self.assertEqual(sheets[0]["rows"][1][0], "Тэгшитгэл бодох бодлогыг шийдвэрлэх")
+        self.assertIn("Тэгшитгэл бодох", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

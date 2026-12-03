@@ -60,7 +60,8 @@ export default function FileAttachmentActions({
 }: Props) {
   const [open, setOpen] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
-  const isPdf = isPdfAttachment(attachment) || attachment.file_type === 'document';
+  const isExcel = /\.xlsx?(?:$|[?#])/i.test(attachment.name) || /\.xlsx?(?:$|[?#])/i.test(attachment.url);
+  const isPdf = !isExcel && (isPdfAttachment(attachment) || attachment.file_type === 'document');
   const isImage = attachment.file_type === 'image' && !isPdf;
   const canPreview = isImage || isPdf;
   const originalPreviewUrl = normalizeCloudinaryUrl(attachment.url);

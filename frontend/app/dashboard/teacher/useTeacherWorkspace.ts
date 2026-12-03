@@ -9,7 +9,7 @@ import { DashboardCategory, UserProfile } from '../types';
 import type { TeachingScheduleAssignment } from '../types';
 import { AttendanceRecord } from '../utils/attendance';
 import {
-  loadTeacherProgramPlan,
+  loadTeacherProgramPlans,
   loadTeacherResource,
   loadTeacherWorkspace,
   TeacherWorkspace,
@@ -44,7 +44,7 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [trainings, setTrainings] = useState<TeacherTraining[]>([]);
   const [evaluations, setEvaluations] = useState<EvaluationRecord[]>([]);
-  const [programPlan, setProgramPlan] = useState<ProgramPlan>();
+  const [programPlans, setProgramPlans] = useState<ProgramPlan[]>([]);
   const [activities, setActivities] = useState<TeacherActivity[]>([]);
   const [awards, setAwards] = useState<TeacherWorkspace['awards']>([]);
   const [degrees, setDegrees] = useState<TeacherWorkspace['professional_degrees']>([]);
@@ -128,7 +128,7 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
   useEffect(() => {
     if (!ready) return;
     ensure('program-plan', async () => {
-      setProgramPlan(await loadTeacherProgramPlan());
+      setProgramPlans(await loadTeacherProgramPlans());
     });
   }, [ready, ensure]);
 
@@ -149,9 +149,9 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
       if (refreshing || document.visibilityState !== 'visible') return;
       refreshing = true;
       try {
-        const latestPlan = await loadTeacherProgramPlan();
-        if (active) setProgramPlan((current) =>
-          JSON.stringify(current) === JSON.stringify(latestPlan) ? current : latestPlan,
+        const latestPlans = await loadTeacherProgramPlans();
+        if (active) setProgramPlans((current) =>
+          JSON.stringify(current) === JSON.stringify(latestPlans) ? current : latestPlans,
         );
       } catch (error) {
         if (active) setErrorMessage(error instanceof Error ? error.message : 'Хөтөлбөрийн төлөв шинэчлэгдсэнгүй.');
@@ -170,7 +170,7 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
   }, [ready, activeCategory]);
 
   return {
-    user, attendance, trainings, setTrainings, evaluations, setEvaluations, programPlan, setProgramPlan,
+    user, attendance, trainings, setTrainings, evaluations, setEvaluations, programPlans, setProgramPlans,
     activities, setActivities, awards, setAwards, degrees, setDegrees, homeroomEvaluations,
     teachingSchedule,
     loading, tabLoading: pending > 0, errorMessage, setErrorMessage,

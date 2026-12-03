@@ -66,6 +66,6 @@ export interface Teacher {
   evaluation_records?: Array<{ grade: number; subject?: string }>;
 }
 
-export type DashboardCategory = 'Ирц' | 'Сургалт' | 'Үнэлгээ' | 'Хөтөлбөр' | 'Оролцоо' | 'Судалгаа' | 'Мэдээлэл' | 'Шагнал' | 'Зэрэг' | 'Хянах' | 'Зар' | 'Чат' | 'Хуваарь' | 'Data ашиглалт';
+export type DashboardCategory = 'Ирц' | 'Сургалт' | 'Үнэлгээ' | 'Хөтөлбөр' | 'Суралцахуйн зорилт' | 'Оролцоо' | 'Судалгаа' | 'Мэдээлэл' | 'Шагнал' | 'Зэрэг' | 'Хянах' | 'Зар' | 'Чат' | 'Хуваарь' | 'Data ашиглалт';
 
 export type ReportGradeBand = 'all' | 'primary' | 'middle' | 'high';

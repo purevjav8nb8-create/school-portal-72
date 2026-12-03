@@ -4,7 +4,7 @@ from fastapi import APIRouter, Header, Response
 from schemas.teacher_records import ActivityCreate, AwardCreate, EvaluationCreate, ProfessionalDegreeCreate, ProgramPlanSubmit
 from schemas.teachers import HomeroomClassesUpdate, TrainingCreate
 from services.teacher_auth import require_teacher
-from services.teacher_portal import add_evaluation, add_my_activity, add_my_award, add_my_professional_degree, add_my_training, delete_evaluation, delete_my_program_plan, get_my_program_plan, get_my_teacher_data, submit_program_plan, update_my_teaching_classes
+from services.teacher_portal import add_evaluation, add_my_activity, add_my_award, add_my_professional_degree, add_my_training, delete_evaluation, delete_my_program_plan, get_my_program_plan, get_my_program_plans, get_my_teacher_data, submit_program_plan, update_my_teaching_classes
 from services.teacher_portal_common import teacher_attendance_records
 from services.teacher_portal_profile import get_my_profile_summary, homeroom_evaluations
 from services.teacher_portal_storage import get_portal_collection
@@ -92,6 +92,25 @@ def get_my_schedule_overtime(
 def get_my_program_plan_status(authorization: str | None = Header(default=None)):
     user = require_teacher(authorization)
     return {"program_plan": get_my_program_plan(user)}
+
+@router.get("/me/program-plans")
+def get_my_program_plans_status(authorization: str | None = Header(default=None)):
+    user = require_teacher(authorization)
+    return {"program_plans": get_my_program_plans(user)}
+
+@router.post("/me/program-plans")
+def create_my_program_plan(
+    submission: ProgramPlanSubmit,
+    authorization: str | None = Header(default=None),
+):
+    user = require_teacher(authorization)
+    return {"program_plan": submit_program_plan(user, submission)}
+
+@router.delete("/me/program-plans/{plan_id}")
+def remove_my_program_plan_by_id(plan_id: str, authorization: str | None = Header(default=None)):
+    user = require_teacher(authorization)
+    delete_my_program_plan(user, plan_id)
+    return {"deleted": True}
 
 @router.put("/me/homeroom-classes")
 def update_my_classes(

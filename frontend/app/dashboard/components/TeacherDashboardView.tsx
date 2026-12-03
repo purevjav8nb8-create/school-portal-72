@@ -39,7 +39,7 @@ interface Props {
   trainings: TeacherTraining[];
   evaluations: EvaluationRecord[];
   teachingSchedule: TeachingScheduleAssignment[];
-  programPlan?: ProgramPlan;
+  programPlans: ProgramPlan[];
   activities: TeacherActivity[];
   awards: { id: string; name: string; certificate_number: string; certificate_url: string; organization: string; awarded_date?: string; note: string }[];
   degrees: { id: string; name: string; certificate_number: string; certificate_url: string; status: string; issued_date?: string; note: string }[];
@@ -54,7 +54,7 @@ interface Props {
   onLogout: () => void;
   onTraining: (training: Omit<TeacherTraining, 'id' | 'createdAt'>) => Promise<void>;
   onProgramPlan: (documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => Promise<void>;
-  onDeleteProgramPlan: () => Promise<void>;
+  onDeleteProgramPlan: (planId: string) => Promise<void>;
   onActivity: (activity: ActivityInput) => Promise<void>;
   onEvaluation: (evaluation: Omit<EvaluationRecord, 'id' | 'createdAt'>) => Promise<void>;
   onDeleteEvaluation: (evaluationId: string) => Promise<void>;
@@ -68,7 +68,7 @@ interface Props {
 }
 
 export default function TeacherDashboardView({
-  user, teacher, trainings, evaluations, teachingSchedule, programPlan, activities, awards, degrees, homeroomEvaluations,
+  user, teacher, trainings, evaluations, teachingSchedule, programPlans, activities, awards, degrees, homeroomEvaluations,
   activeCategory, selectedMonth, setSelectedMonth, busy, errorMessage,
   successMessage, onCategoryChange,   onLogout, onTraining, onProgramPlan, onDeleteProgramPlan, onActivity, onEvaluation, onDeleteEvaluation, onProfessionalSave,
   notificationCounts = {}, notificationError = '', unreadNotificationKeys,
@@ -77,13 +77,14 @@ export default function TeacherDashboardView({
   const categories: DashboardCategory[] = ['Ирц', 'Хуваарь', 'Хөтөлбөр', 'Мэдээлэл', 'Оролцоо', 'Сургалт', 'Судалгаа', 'Үнэлгээ', 'Зар', 'Чат', 'Зэрэг', 'Шагнал'];
   const handleCategoryChange = (category: DashboardCategory) => {
     (onNotificationCategoryChange ?? onCategoryChange)(category);
-    if (category === 'Хөтөлбөр' && (programPlan?.returned || programPlan?.review_status === 'returned')) {
+    if (category === 'Хөтөлбөр' && programPlans.some((plan) => plan.returned || plan.review_status === 'returned')) {
       onReturnedPlanViewed();
     }
   };
-  const returnedPlanUnread = !!programPlan
-    && (programPlan.returned || programPlan.review_status === 'returned')
-    && unreadNotificationKeys.has(`Хөтөлбөр:${returnedPlanNotificationId(programPlan.submittedAt, programPlan.reviewedAt)}`);
+  const returnedPlanUnread = programPlans.some((plan) =>
+    (plan.returned || plan.review_status === 'returned')
+    && unreadNotificationKeys.has(`Хөтөлбөр:${returnedPlanNotificationId(plan.submittedAt, plan.reviewedAt)}`),
+  );
 
   return (
     <main className={["dashboard-compact", "xstyle-10a2a63c34"].filter(Boolean).join(' ')} >
@@ -139,7 +140,7 @@ export default function TeacherDashboardView({
               <EvaluationPanel unit={user.unit} subjects={user.subjects ?? (user.subject ? [user.subject] : [])} teachingSchedule={teachingSchedule} evaluations={evaluations} sharedEvaluations={homeroomEvaluations} onSubmit={onEvaluation} onDelete={onDeleteEvaluation} />
             )}
             {activeCategory === 'Хөтөлбөр' && <ProgramPlanPanel
-              programPlan={programPlan}
+              programPlans={programPlans}
               unit={user.unit}
               subjects={user.subjects ?? (user.subject ? [user.subject] : [])}
               onSubmit={onProgramPlan}

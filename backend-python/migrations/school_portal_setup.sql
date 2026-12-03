@@ -291,9 +291,38 @@ create table if not exists public.teacher_profiles (
 );
 
 create table if not exists public.teacher_program_plans (
-    teacher_id uuid primary key references auth.users (id) on delete cascade,
+    teacher_id uuid not null references auth.users (id) on delete cascade,
+    plan_id text not null,
+    record_order integer not null default 0,
     payload jsonb not null check (jsonb_typeof(payload) = 'object'),
-    updated_at timestamptz not null default now()
+    updated_at timestamptz not null default now(),
+    primary key (teacher_id, plan_id)
+);
+
+alter table public.teacher_program_plans add column if not exists plan_id text;
+alter table public.teacher_program_plans add column if not exists record_order integer not null default 0;
+update public.teacher_program_plans
+set plan_id = coalesce(nullif(payload ->> 'id', ''), gen_random_uuid()::text)
+where plan_id is null;
+update public.teacher_program_plans
+set payload = jsonb_set(payload, '{id}', to_jsonb(plan_id), true)
+where nullif(payload ->> 'id', '') is null;
+alter table public.teacher_program_plans alter column plan_id set not null;
+alter table public.teacher_program_plans drop constraint if exists teacher_program_plans_pkey;
+alter table public.teacher_program_plans
+    add constraint teacher_program_plans_pkey primary key (teacher_id, plan_id);
+
+create table if not exists public.learning_objectives (
+    id text primary key,
+    grade smallint not null check (grade between 1 and 12),
+    subject text not null,
+    document_url text not null,
+    document_name text not null,
+    sheets jsonb not null default '[]'::jsonb,
+    objective_text text not null,
+    uploaded_by uuid not null references auth.users (id) on delete cascade,
+    uploaded_at timestamptz not null default now(),
+    unique (grade, subject)
 );
 
 create table if not exists public.teacher_trainings (
@@ -395,6 +424,7 @@ create table if not exists public.school_surveys (
 );
 
 create index if not exists teacher_trainings_order_idx on public.teacher_trainings (teacher_id, record_order);
+create index if not exists teacher_program_plans_order_idx on public.teacher_program_plans (teacher_id, record_order);
 create index if not exists teacher_evaluations_order_idx on public.teacher_evaluations (teacher_id, record_order);
 create index if not exists teacher_evaluations_homeroom_idx on public.teacher_evaluations using gin ((payload));
 create index if not exists teacher_activities_order_idx on public.teacher_activities (teacher_id, record_order);
@@ -411,6 +441,7 @@ declare
 begin
     foreach table_name in array array[
         'teacher_program_plans',
+        'learning_objectives',
         'teacher_profiles',
         'teacher_trainings',
         'teacher_evaluations',
@@ -461,11 +492,19 @@ where users.raw_app_meta_data ->> 'role' in ('admin', 'manager')
    or lower(users.email) like '%@moes.edu.mn'
 on conflict (user_id) do nothing;
 
-insert into public.teacher_program_plans (teacher_id, payload)
-select users.id, users.raw_user_meta_data #> '{teacher_portal,program_plan}'
+insert into public.teacher_program_plans (teacher_id, plan_id, record_order, payload)
+select users.id,
+       coalesce(nullif(users.raw_user_meta_data #>> '{teacher_portal,program_plan,id}', ''), md5(users.id::text || 'legacy-program-plan')),
+       0,
+       users.raw_user_meta_data #> '{teacher_portal,program_plan}'
 from auth.users as users
 where jsonb_typeof(users.raw_user_meta_data #> '{teacher_portal,program_plan}') = 'object'
-on conflict (teacher_id) do nothing;
+  and not exists (
+      select 1
+      from public.teacher_program_plans as existing
+      where existing.teacher_id = users.id
+  )
+on conflict (teacher_id, plan_id) do nothing;
 
 insert into public.teacher_trainings (teacher_id, record_id, record_order, payload, teacher_name, teacher_email)
 select users.id,

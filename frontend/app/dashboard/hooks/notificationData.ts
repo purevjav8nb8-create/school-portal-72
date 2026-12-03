@@ -29,6 +29,11 @@ type TeacherRecord = {
     returned?: boolean;
     review_status?: 'pending' | 'returned' | 'approved';
   };
+  program_plans?: (UpdatedRecord & {
+    approved?: boolean;
+    returned?: boolean;
+    review_status?: 'pending' | 'returned' | 'approved';
+  })[];
 };
 
 const categories: DashboardCategory[] = ['Мэдээлэл', 'Зар', 'Судалгаа', 'Үнэлгээ', 'Сургалт', 'Оролцоо', 'Шагнал', 'Зэрэг', 'Хянах', 'Хөтөлбөр', 'Чат'];
@@ -169,13 +174,15 @@ export async function fetchNotificationItems(
           category: 'Үнэлгээ',
         });
       }
-      const plan = record.program_plan;
-      if (plan && !plan.approved && !plan.returned && plan.review_status !== 'returned' && plan.review_status !== 'approved') {
-        nextItems.push({
-          id: reviewPlanNotificationId(record.user_id, plan.submittedAt, plan.id),
-          category: 'Хянах',
-        });
-      }
+      const plans = record.program_plans ?? (record.program_plan ? [record.program_plan] : []);
+      plans.forEach((plan) => {
+        if (!plan.approved && !plan.returned && plan.review_status !== 'returned' && plan.review_status !== 'approved') {
+          nextItems.push({
+            id: reviewPlanNotificationId(record.user_id!, plan.submittedAt, plan.id),
+            category: 'Хянах',
+          });
+        }
+      });
     });
   }
 

@@ -95,3 +95,15 @@ def update_mock_teacher_portal(auth_id: str, updates: dict[str, Any]) -> dict[st
                 json.dump(data, file, ensure_ascii=False, indent=2)
             return teacher
     raise KeyError(auth_id)
+
+
+def get_mock_learning_objectives() -> list[dict[str, Any]]:
+    return load_mock_school_data().get("learning_objectives", [])
+
+
+def save_mock_learning_objectives(objectives: list[dict[str, Any]]) -> None:
+    data = load_mock_school_data()
+    data["learning_objectives"] = objectives
+    path = Path(os.getenv("MOCK_DATA_FILE", str(DEFAULT_DATA_PATH)))
+    with path.open("w", encoding="utf-8") as file:
+        json.dump(data, file, ensure_ascii=False, indent=2)

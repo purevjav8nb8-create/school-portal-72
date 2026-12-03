@@ -7,6 +7,7 @@ import QuickActions from './QuickActions';
 import SideMenu from './SideMenu';
 import UnitTabs from './UnitTabs';
 import AdminReviewPanel from './records/AdminReviewPanel';
+import LearningObjectivesPanel from './records/LearningObjectivesPanel';
 import AdminActivityPanel from './records/AdminActivityPanel';
 import AnnouncementBoard from './records/AnnouncementBoard';
 import ChatBoard from './records/ChatBoard';
@@ -68,7 +69,7 @@ export default function AdminDashboardView({
               setActiveCategory={onCategoryChange ?? setActiveCategory}
               notificationCounts={notificationCounts}
               notificationError={notificationError}
-              categories={['Ирц', 'Хуваарь', 'Хянах', 'Үнэлгээ', 'Мэдээлэл', 'Оролцоо', 'Сургалт', 'Судалгаа', 'Зар', 'Чат']}
+              categories={['Ирц', 'Хуваарь', 'Хянах', 'Суралцахуйн зорилт', 'Үнэлгээ', 'Мэдээлэл', 'Оролцоо', 'Сургалт', 'Судалгаа', 'Зар', 'Чат']}
             />
             <AdminTeacherTools teachers={teachers} onTeachersAdded={onTeachersAdded} onTeacherRemoved={onTeacherRemoved} canManagePasswords={user.role === 'admin'} />
           </div>
@@ -125,6 +126,7 @@ export default function AdminDashboardView({
               unreadNotificationKeys={unreadNotificationKeys}
               onPlanViewed={onReviewMaterialViewed}
             />}
+            {activeCategory === 'Суралцахуйн зорилт' && <LearningObjectivesPanel />}
             {activeCategory === 'Судалгаа' && <SurveyBoard
               unreadNotificationKeys={unreadNotificationKeys}
               onSurveyViewed={(id) => onNotificationItemViewed('Судалгаа', id)}

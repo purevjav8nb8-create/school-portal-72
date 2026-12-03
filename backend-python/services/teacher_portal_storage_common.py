@@ -22,6 +22,7 @@ _PORTAL_TABLES = {
 }
 _PORTAL_COLLECTIONS = (
     "program_plan",
+    "program_plans",
     "trainings",
     "evaluations",
     "activities",

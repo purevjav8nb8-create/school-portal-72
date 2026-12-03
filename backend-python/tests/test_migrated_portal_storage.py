@@ -6,6 +6,7 @@ from schemas.teacher_records import AnnouncementCreate
 from services.school_announcements import create_announcement, list_announcements
 from services.school_survey_listing import list_surveys
 from services.teacher_portal_common import save_teacher_portal_data, teacher_portal_data
+from services.teacher_portal_storage import replace_portal_collection
 
 
 class _Query:
@@ -94,6 +95,29 @@ class MigratedPortalStorageTests(unittest.TestCase):
         training_upsert = next(call for call in upserts if call[1] == "teacher_trainings")
         self.assertEqual(training_upsert[2][0]["payload"], item)
         self.assertFalse(any(call[0] == "auth_update" for call in client.calls))
+
+    def test_program_plan_records_are_upserted_by_teacher_and_plan_id(self):
+        client = _Supabase()
+        user = SimpleNamespace(
+            id="teacher-1",
+            email="teacher@example.edu",
+            user_metadata={"first_name": "T"},
+        )
+        plans = [
+            {"id": "plan-1", "grade": 7, "subject": "Математик"},
+            {"id": "plan-2", "grade": 8, "subject": "Математик"},
+        ]
+
+        with (
+            patch("services.teacher_portal_storage.supabase", client),
+            patch("services.teacher_portal_storage.mock_data_enabled", return_value=False),
+        ):
+            replace_portal_collection(user, "program_plans", plans)
+
+        upsert = next(call for call in client.calls if call[0] == "upsert")
+        self.assertEqual(upsert[1], "teacher_program_plans")
+        self.assertEqual(upsert[3], "teacher_id,plan_id")
+        self.assertEqual([row["plan_id"] for row in upsert[2]], ["plan-1", "plan-2"])
 
     def test_teacher_announcement_is_written_to_announcement_table(self):
         client = _Supabase()

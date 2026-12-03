@@ -10,11 +10,13 @@ _MAX_ASSET_BYTES = 20 * 1024 * 1024
 def _download_cloudinary_asset(url: str, expected_kind: str) -> bytes:
     parsed = urlparse(url)
     if parsed.scheme != "https" or parsed.hostname != _CLOUDINARY_HOST or not parsed.path.startswith("/"):
-        raise HTTPException(status_code=422, detail="Зөвхөн Cloudinary-д байршуулсан PDF болон зураг ашиглана уу.")
+        raise HTTPException(status_code=422, detail="Зөвхөн Cloudinary-д байршуулсан PDF, XLSX болон зураг ашиглана уу.")
     if expected_kind == "image" and "/image/upload/" not in parsed.path:
         raise HTTPException(status_code=422, detail="Гарын үсэг, тамга зураг хэлбэртэй байх шаардлагатай.")
     if expected_kind == "pdf" and "/image/upload/" not in parsed.path:
         raise HTTPException(status_code=422, detail="Хөтөлбөрийн эх файл Cloudinary PDF байх шаардлагатай.")
+    if expected_kind == "xlsx" and "/raw/upload/" not in parsed.path:
+        raise HTTPException(status_code=422, detail="XLSX файл Cloudinary raw файл байх шаардлагатай.")
     if expected_kind == "image":
         parsed = parsed._replace(path=parsed.path.replace("/image/upload/", "/image/upload/f_png/", 1))
         url = urlunparse(parsed)
@@ -38,11 +40,11 @@ def _download_cloudinary_asset(url: str, expected_kind: str) -> bytes:
                     response.raise_for_status()
                     content_length = response.headers.get("content-length")
                     if content_length and int(content_length) > _MAX_ASSET_BYTES:
-                        raise HTTPException(status_code=413, detail="PDF болон зураг тус бүр 20 MB-аас бага байх шаардлагатай.")
+                        raise HTTPException(status_code=413, detail="PDF, XLSX болон зураг тус бүр 20 MB-аас бага байх шаардлагатай.")
                     for chunk in response.iter_bytes():
                         size += len(chunk)
                         if size > _MAX_ASSET_BYTES:
-                            raise HTTPException(status_code=413, detail="PDF болон зураг тус бүр 20 MB-аас бага байх шаардлагатай.")
+                            raise HTTPException(status_code=413, detail="PDF, XLSX болон зураг тус бүр 20 MB-аас бага байх шаардлагатай.")
                         chunks.append(chunk)
                     break
             else:
@@ -53,5 +55,5 @@ def _download_cloudinary_asset(url: str, expected_kind: str) -> bytes:
         raise HTTPException(status_code=422, detail="PDF эсвэл зураг татаж чадсангүй.") from error
     content = b"".join(chunks)
     if not content:
-        raise HTTPException(status_code=413, detail="PDF болон зураг тус бүр 20 MB-аас бага байх шаардлагатай.")
+        raise HTTPException(status_code=413, detail="PDF, XLSX болон зураг тус бүр 20 MB-аас бага байх шаардлагатай.")
     return content

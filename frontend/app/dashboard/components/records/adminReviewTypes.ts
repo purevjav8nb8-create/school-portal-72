@@ -22,21 +22,29 @@ export type ManagerApprovalAsset = {
   composite_url: string;
 };
 
+export type AdminProgramPlan = {
+  id: string;
+  documentUrl: string;
+  documentName?: string;
+  note: string;
+  grade?: number;
+  section?: string;
+  subject?: string;
+  approved: boolean;
+  returned?: boolean;
+  review_status?: 'pending' | 'returned' | 'approved';
+  submittedAt: string;
+  reviewedAt?: string;
+  alignment_status?: 'aligned' | 'misaligned' | 'no_objectives' | 'unreadable';
+  alignment_score?: number | null;
+  matched_terms?: string[];
+};
+
 export type TeacherRecords = {
   user_id: string;
   teacher: { name: string; email: string; unit: string; subject: string };
-  program_plan?: {
-    documentUrl: string;
-    documentName?: string;
-    note: string;
-    grade?: number;
-    section?: string;
-    subject?: string;
-    approved: boolean;
-    returned?: boolean;
-    review_status?: 'pending' | 'returned' | 'approved';
-    submittedAt: string;
-  };
+  program_plan?: AdminProgramPlan;
+  program_plans?: AdminProgramPlan[];
   activities: Activity[];
   awards: {
     id: string;
@@ -72,6 +80,6 @@ export type TeacherRecords = {
   }[];
 };
 
-export type SubmittedPlanRecord = TeacherRecords & {
-  program_plan: NonNullable<TeacherRecords['program_plan']>;
+export type SubmittedPlanRecord = Omit<TeacherRecords, 'program_plan' | 'program_plans'> & {
+  program_plan: AdminProgramPlan;
 };

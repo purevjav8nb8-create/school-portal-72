@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import Response
 
+from routers.teachers_learning_objectives import router as learning_objectives_router
 from schemas.teacher_records import ActivityReview, ProgramPlanApprovalAssets, ProgramPlanReview
 from services.program_plan_approval import (
     create_approval_composite,
@@ -19,6 +20,7 @@ from services.teacher_records import (
 )
 
 router = APIRouter()
+router.include_router(learning_objectives_router)
 
 
 @router.get("/review")
@@ -70,6 +72,17 @@ def set_program_plan_review(
     return {"program_plan": review_program_plan(user_id, review)}
 
 
+@router.patch("/review/{user_id}/program-plans/{plan_id}")
+def set_teacher_program_plan_review(
+    user_id: str,
+    plan_id: str,
+    review: ProgramPlanReview,
+    authorization: str | None = Header(default=None),
+):
+    require_admin(authorization)
+    return {"program_plan": review_program_plan(user_id, review, plan_id)}
+
+
 @router.delete("/review/{user_id}/program-plan")
 def remove_program_plan(
     user_id: str,
@@ -77,6 +90,17 @@ def remove_program_plan(
 ):
     require_admin(authorization)
     delete_program_plan(user_id)
+    return {"deleted": True}
+
+
+@router.delete("/review/{user_id}/program-plans/{plan_id}")
+def remove_teacher_program_plan(
+    user_id: str,
+    plan_id: str,
+    authorization: str | None = Header(default=None),
+):
+    require_admin(authorization)
+    delete_program_plan(user_id, plan_id)
     return {"deleted": True}
 
 
@@ -89,6 +113,16 @@ def return_teacher_program_plan(
     return {"program_plan": return_program_plan(user_id)}
 
 
+@router.post("/review/{user_id}/program-plans/{plan_id}/return")
+def return_teacher_program_plan_by_id(
+    user_id: str,
+    plan_id: str,
+    authorization: str | None = Header(default=None),
+):
+    require_admin(authorization)
+    return {"program_plan": return_program_plan(user_id, plan_id)}
+
+
 @router.post("/review/{user_id}/program-plan/approved-pdf")
 def get_program_plan_approval_pdf(
     user_id: str,
@@ -96,6 +130,17 @@ def get_program_plan_approval_pdf(
 ):
     approver = require_admin(authorization)
     content = create_program_plan_approval_pdf(user_id, approver)
+    return Response(content=content, media_type="application/pdf")
+
+
+@router.post("/review/{user_id}/program-plans/{plan_id}/approved-pdf")
+def get_teacher_program_plan_approval_pdf(
+    user_id: str,
+    plan_id: str,
+    authorization: str | None = Header(default=None),
+):
+    approver = require_admin(authorization)
+    content = create_program_plan_approval_pdf(user_id, approver, plan_id)
     return Response(content=content, media_type="application/pdf")
 
 

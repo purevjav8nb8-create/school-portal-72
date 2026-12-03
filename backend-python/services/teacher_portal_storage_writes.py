@@ -45,19 +45,61 @@ def replace_portal_collection(
     if collection == "program_plan":
         query = client.table("teacher_program_plans").delete().eq("teacher_id", user_id)
         if values is not None:
+            payload = dict(values)
+            plan_id = str(payload.get("id") or uuid4())
+            payload["id"] = plan_id
             common._execute(
                 client.table("teacher_program_plans").upsert(
                     {
                         "teacher_id": user_id,
-                        "payload": values,
+                        "plan_id": plan_id,
+                        "record_order": 0,
+                        "payload": payload,
                         "updated_at": datetime.now(timezone.utc).isoformat(),
                     },
-                    on_conflict="teacher_id",
+                    on_conflict="teacher_id,plan_id",
                 ),
                 "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
             )
             return
         common._execute(query, "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.")
+        return
+    if collection == "program_plans":
+        if not isinstance(values, list):
+            raise ValueError("program_plans must be a list")
+        rows = []
+        for index, value in enumerate(values):
+            payload = dict(value)
+            plan_id = str(payload.get("id") or uuid4())
+            payload["id"] = plan_id
+            rows.append({
+                "teacher_id": user_id,
+                "plan_id": plan_id,
+                "record_order": index,
+                "payload": payload,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            })
+        if rows:
+            common._execute(
+                client.table("teacher_program_plans").upsert(
+                    rows,
+                    on_conflict="teacher_id,plan_id",
+                ),
+                "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
+            )
+        existing = common._all_rows(
+            client.table("teacher_program_plans").select("plan_id").eq("teacher_id", user_id),
+            "Багшийн мэдээллийг Supabase-ээс уншиж чадсангүй.",
+        )
+        keep_ids = {row["plan_id"] for row in rows}
+        for row in existing:
+            plan_id = str(row.get("plan_id", ""))
+            if plan_id and plan_id not in keep_ids:
+                common._execute(
+                    client.table("teacher_program_plans").delete()
+                    .eq("teacher_id", user_id).eq("plan_id", plan_id),
+                    "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
+                )
         return
 
     if not isinstance(values, list):

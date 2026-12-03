@@ -2,15 +2,15 @@
 
 import FileAttachmentActions from './FileAttachmentActions';
 import { formatTeacherName } from '../../utils/teacherName';
-import { SubmittedPlanRecord } from './adminReviewTypes';
+import { AdminProgramPlan, SubmittedPlanRecord } from './adminReviewTypes';
 import { reviewPlanNotificationId } from '../../hooks/notificationData';
 
 interface Props {
   records: SubmittedPlanRecord[];
   reviewingPlan: string;
-  onReview: (userId: string, approved: boolean) => void;
-  onReturn: (userId: string) => void;
-  onDelete: (userId: string) => void;
+  onReview: (userId: string, planId: string, approved: boolean) => void;
+  onReturn: (userId: string, planId: string) => void;
+  onDelete: (userId: string, planId: string) => void;
   unreadNotificationKeys?: ReadonlySet<string>;
   onPlanViewed?: (userId: string, submittedAt: string) => void;
 }
@@ -30,11 +30,11 @@ export default function PlanReviewList({
     <div className="xstyle-527b1a1e27">
       {records.map((record) => {
         const plan = record.program_plan;
-        const busy = reviewingPlan === record.user_id;
-        const isUnread = unreadNotificationKeys.has(`Хянах:${reviewPlanNotificationId(record.user_id, plan.submittedAt)}`);
+        const busy = reviewingPlan === `${record.user_id}:${plan.id}`;
+        const isUnread = unreadNotificationKeys.has(`Хянах:${reviewPlanNotificationId(record.user_id, plan.submittedAt, plan.id)}`);
         const markViewed = () => onPlanViewed?.(record.user_id, plan.submittedAt);
         return (
-          <article key={record.user_id} className="xstyle-e3b89043e3" style={{ "fontWeight": (isUnread ? 600 : 400) }}>
+          <article key={`${record.user_id}:${plan.id}`} className="xstyle-e3b89043e3" style={{ "fontWeight": (isUnread ? 600 : 400) }}>
             <div className="xstyle-e415577905">
               <FileAttachmentActions attachment={{ name: plan.documentName || 'Хөтөлбөр, төлөвлөгөө.pdf', url: plan.documentUrl, file_type: 'document' }} inlinePreview previewWidth={112} previewHeight={104} onViewed={markViewed} />
             </div>
@@ -44,15 +44,16 @@ export default function PlanReviewList({
               <small className="xstyle-9115531ad0">{record.teacher.email} · {record.teacher.unit} · {record.teacher.subject}</small>
               {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5">{plan.grade}-р анги {plan.section} бүлэг · {plan.subject}</p>}
               {plan.note && <p className="xstyle-7633d447d5">{plan.note}</p>}
-              {plan.returned && <strong className="xstyle-e1799de988">Засуулахаар буцаасан</strong>}
+              {plan.returned || plan.review_status === 'returned' ? <strong className="xstyle-e1799de988">Засуулахаар буцаасан</strong> : null}
+              <AlignmentStatus plan={plan} />
               {plan.submittedAt && <small className="xstyle-7ba16b6bfa">{new Date(plan.submittedAt).toLocaleString('mn-MN')}</small>}
               <PlanActions
                 approved={plan.approved}
                 returned={!!plan.returned}
                 busy={busy}
-                onReview={() => { markViewed(); onReview(record.user_id, !plan.approved); }}
-                onReturn={() => { markViewed(); onReturn(record.user_id); }}
-                onDelete={() => { markViewed(); onDelete(record.user_id); }}
+                onReview={() => { markViewed(); onReview(record.user_id, plan.id, !plan.approved); }}
+                onReturn={() => { markViewed(); onReturn(record.user_id, plan.id); }}
+                onDelete={() => { markViewed(); onDelete(record.user_id, plan.id); }}
               />
               <SubmittedCredentials record={record} onViewed={markViewed} />
             </div>
@@ -60,6 +61,27 @@ export default function PlanReviewList({
         );
       })}
     </div>
+  );
+}
+
+function AlignmentStatus({ plan }: { plan: AdminProgramPlan }) {
+  const statuses = {
+    aligned: { label: 'Суралцахуйн зорилттой нийцсэн', color: '#15803d' },
+    misaligned: { label: 'Суралцахуйн зорилттой нийцээгүй', color: '#dc2626' },
+    no_objectives: { label: 'Суралцахуйн зорилт ороогүй', color: '#d97706' },
+    unreadable: { label: 'Автоматаар шалгаж чадсангүй', color: '#64748b' },
+  } as const;
+  const status = statuses[plan.alignment_status ?? 'no_objectives'];
+  return (
+    <p style={{ color: status.color, fontWeight: 600 }} title={`Текстийн түлхүүр үгийн давхцлын оноо: ${plan.alignment_score ?? '—'}%`}>
+      {status.label}
+      {plan.alignment_score !== null && plan.alignment_score !== undefined
+        ? ` · ${plan.alignment_score}%`
+        : ''}
+      {plan.matched_terms?.length
+        ? <small style={{ display: 'block', fontWeight: 400 }}>Таарсан үг: {plan.matched_terms.join(', ')}</small>
+        : null}
+    </p>
   );
 }
 

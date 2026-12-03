@@ -2,6 +2,12 @@
 
 The individual SQL migrations have been consolidated into [`school_portal_setup.sql`](./school_portal_setup.sql). It contains all database setup steps in their original dependency order, including data backfills from legacy Auth metadata.
 
+## Learning objectives and multiple plans
+
+For an existing project, run [`20261203_curriculum_alignment.sql`](./20261203_curriculum_alignment.sql) in the Supabase SQL Editor before deploying this feature. It preserves current plan payloads while changing storage to allow multiple plans per teacher, and creates the grade/subject learning-objective table. New projects get these changes from `school_portal_setup.sql`.
+
+The automatic alignment indicator compares readable words in the submitted PDF/XLSX with the uploaded objective workbook. It is a keyword-overlap signal, not a semantic or pedagogical evaluation; scanned PDFs that contain no selectable text show that automatic checking was unavailable.
+
 ## Existing Supabase project
 
 Do not run the whole setup file if this project has already had the earlier migrations applied. The legacy data-migration sections can remove old metadata after copying it to the new tables.

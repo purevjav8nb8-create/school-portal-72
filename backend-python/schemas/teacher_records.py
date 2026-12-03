@@ -12,6 +12,7 @@ __all__ = [
     "AnnouncementCreate",
     "AwardCreate",
     "EvaluationCreate",
+    "LearningObjectiveSubmit",
     "ProfessionalDegreeCreate",
     "ProgramPlanReview",
     "ProgramPlanApprovalAssets",
@@ -89,10 +90,46 @@ class ProgramPlanSubmit(BaseModel):
             raise ValueError("Хөтөлбөр, төлөвлөгөөний файл шаардлагатай.")
         return value
 
+    @field_validator("documentName")
+    @classmethod
+    def require_supported_document_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value.lower().endswith((".pdf", ".xlsx")):
+            raise ValueError("Төлөвлөгөөг PDF эсвэл XLSX файлаар оруулна уу.")
+        return value
+
+    @field_validator("section")
+    @classmethod
+    def trim_section(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("subject")
+    @classmethod
+    def trim_required_subject(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Хичээл сонгоно уу.")
+        return value
+
     @field_validator("note")
     @classmethod
     def trim_note(cls, value: str) -> str:
         return value.strip()
+
+
+class LearningObjectiveSubmit(BaseModel):
+    grade: int = Field(ge=1, le=12)
+    subject: str = Field(min_length=1)
+    document_url: str = Field(min_length=1)
+    document_name: str = Field(min_length=1)
+
+    @field_validator("subject", "document_url", "document_name")
+    @classmethod
+    def trim_required_fields(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Шаардлагатай мэдээлэл дутуу байна.")
+        return value
 
 class ProgramPlanReview(BaseModel):
     approved: bool
