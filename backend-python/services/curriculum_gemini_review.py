@@ -12,7 +12,10 @@ from pydantic import BaseModel, Field
 from services import teacher_portal_storage_common as storage
 from services.curriculum_alignment import curriculum_ai_enabled, normalize_subject
 from services.learning_objectives import list_learning_objectives
-from services.manager_gemini_credentials import get_manager_gemini_api_key
+from services.manager_gemini_credentials import (
+    get_manager_gemini_api_key,
+    resolve_teacher_gemini_manager_id,
+)
 from services.mock_school_data import mock_data_enabled
 
 logger = logging.getLogger(__name__)
@@ -54,14 +57,6 @@ def anonymize_text(text: str) -> str:
     text = _REGISTER_RE.sub("[РЕГИСТРИЙН ДУГААР]", text)
     text = _URL_RE.sub("[ХОЛБООС]", text)
     return text[:_MAX_PROMPT_CHARS]
-
-
-def _profile_value(user_id: str, field: str) -> Any:
-    rows = storage._all_rows(
-        storage._client().table("teacher_profiles").select(f"user_id,{field}").eq("user_id", user_id),
-        "Багшийн Gemini оноолтыг уншиж чадсангүй.",
-    )
-    return rows[0].get(field) if rows else None
 
 
 def _save_review(
@@ -158,7 +153,7 @@ def review_submitted_plan(
         if not objective or not str(objective.get("objective_text", "")).strip():
             _save_review(teacher_id, plan_id, None, "no_objectives")
             return
-        manager_id = _profile_value(teacher_id, "assigned_manager_id")
+        manager_id = resolve_teacher_gemini_manager_id(teacher_id)
         if not manager_id:
             _save_review(teacher_id, plan_id, None, "unconfigured", error_code="manager_unassigned")
             return

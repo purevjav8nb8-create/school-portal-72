@@ -1,9 +1,8 @@
 'use client';
 
 import { ChangeEvent, useRef, useState } from 'react';
-import { Download, FileSpreadsheet, FileUp, KeyRound, Trash2, UserPlus, UsersRound } from 'lucide-react';
+import { Download, FileSpreadsheet, FileUp, KeyRound, Trash2, UserPlus } from 'lucide-react';
 import { Teacher } from '../types';
-import AdminGeminiAssignments from './AdminGeminiAssignments';
 import AdminTeacherAccountTools from './AdminTeacherAccountTools';
 import AdminTeacherCreationTools from './AdminTeacherCreationTools';
 import FloatingComposer from './records/FloatingComposer';
@@ -18,14 +17,13 @@ interface Props {
 
 export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacherRemoved, canManagePasswords }: Props) {
   const tools = useAdminTeacherTools(onTeachersAdded, onTeacherRemoved);
-  const [panel, setPanel] = useState<'menu' | 'add' | 'delete' | 'reset' | 'gemini-assignment'>('menu');
+  const [panel, setPanel] = useState<'menu' | 'add' | 'delete' | 'reset'>('menu');
   const fileInput = useRef<HTMLInputElement>(null);
   const panelTitle = {
     menu: 'Багшийн үйлдлүүд',
     add: 'Багш нэмэх',
     delete: 'Багш устгах',
     reset: 'Нууц үг солих',
-    'gemini-assignment': 'Gemini менежер оноох',
   }[panel];
 
   const backButton = <button type="button" onClick={() => setPanel('menu')} className="xstyle-3c0b22cf84">Буцах</button>;
@@ -45,7 +43,6 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
           <button type="button" disabled={tools.busy} onClick={() => { tools.downloadTemplate(); close(); }} className="xstyle-15d0092c01"><FileSpreadsheet size={16} aria-hidden="true" /> Загвар татах</button>
           <button type="button" disabled={tools.busy} onClick={() => { close(); void tools.downloadTeacherDirectory(); }} className="xstyle-15d0092c01"><Download size={16} aria-hidden="true" /> Багшийн жагсаалт татах</button>
           {canManagePasswords && <button type="button" disabled={tools.busy} onClick={() => { tools.loadUsers(); setPanel('reset'); }} className="xstyle-15d0092c01"><KeyRound size={16} aria-hidden="true" /> Нууц үг солих</button>}
-          {canManagePasswords && <button type="button" disabled={tools.busy} onClick={() => setPanel('gemini-assignment')} className="xstyle-15d0092c01"><UsersRound size={16} aria-hidden="true" /> Хариуцсан менежер оноох</button>}
           <small className="xstyle-9115531ad0">Загвар файлд Gmail/Mozaik, Их Нүүдэл, Medle Office, MOES-ийн нэвтрэх мэдээллийн баганууд орсон.</small>
         </div> : panel === 'delete' ? <>
           {backButton}
@@ -59,7 +56,7 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
             onDelete={tools.deleteTeacher}
             onClose={close}
           />
-        </> : panel === 'gemini-assignment' ? <AdminGeminiAssignments onBack={() => setPanel('menu')} /> : <>
+        </> : <>
           <AdminTeacherCreationTools
             mode={panel}
             busy={tools.busy}

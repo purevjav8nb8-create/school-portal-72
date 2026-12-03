@@ -519,6 +519,25 @@ where users.raw_app_meta_data ->> 'role' in ('admin', 'manager')
    or lower(users.email) like '%@moes.edu.mn'
 on conflict (user_id) do nothing;
 
+do $gemini_manager_backfill$
+declare
+    manager_ids uuid[];
+begin
+    select array_agg(user_id)
+    into manager_ids
+    from public.teacher_profiles
+    where role = 'manager'
+      and lower(email) like '%@moes.edu.mn';
+
+    if array_length(manager_ids, 1) = 1 then
+        update public.teacher_profiles as teacher
+        set assigned_manager_id = manager_ids[1]
+        where teacher.role = 'teacher'
+          and teacher.assigned_manager_id is null;
+    end if;
+end
+$gemini_manager_backfill$;
+
 insert into public.teacher_program_plans (teacher_id, plan_id, record_order, payload)
 select users.id,
        coalesce(nullif(users.raw_user_meta_data #>> '{teacher_portal,program_plan,id}', ''), md5(users.id::text || 'legacy-program-plan')),

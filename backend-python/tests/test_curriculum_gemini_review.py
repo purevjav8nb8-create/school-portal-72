@@ -7,7 +7,10 @@ from fastapi import BackgroundTasks, HTTPException
 from cryptography.fernet import Fernet
 
 from services.curriculum_gemini_review import anonymize_text, queue_curriculum_review, _request_assessment
-from services.manager_gemini_credentials import save_manager_gemini_key
+from services.manager_gemini_credentials import (
+    resolve_teacher_gemini_manager_id,
+    save_manager_gemini_key,
+)
 
 
 class _ProfileQuery:
@@ -103,6 +106,25 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
         self.assertNotIn("secret-key", args[0])
         self.assertEqual(kwargs["headers"]["x-goog-api-key"], "secret-key")
         self.assertIn("responseSchema", kwargs["json"]["generationConfig"])
+
+    def test_auto_resolves_manager_only_when_there_is_one(self):
+        teacher = [{"user_id": "teacher-1", "assigned_manager_id": None}]
+        one_manager = [{"user_id": "manager-1", "email": "manager@moes.edu.mn"}]
+        with patch(
+            "services.manager_gemini_credentials._profile_rows",
+            side_effect=[teacher, one_manager],
+        ):
+            self.assertEqual(resolve_teacher_gemini_manager_id("teacher-1"), "manager-1")
+
+        multiple_managers = [
+            {"user_id": "manager-1", "email": "manager@moes.edu.mn"},
+            {"user_id": "manager-2", "email": "manager2@moes.edu.mn"},
+        ]
+        with patch(
+            "services.manager_gemini_credentials._profile_rows",
+            side_effect=[teacher, multiple_managers],
+        ):
+            self.assertIsNone(resolve_teacher_gemini_manager_id("teacher-1"))
 
 
 if __name__ == "__main__":

@@ -106,71 +106,19 @@ def get_manager_gemini_api_key(manager_id: str) -> str | None:
         raise HTTPException(status_code=503, detail="Менежерийн Gemini түлхүүрийг тайлж чадсангүй.") from error
 
 
-def list_gemini_manager_assignments() -> dict[str, list[dict[str, Any]]]:
-    profiles = _profile_rows("user_id,email,first_name,last_name,role,assigned_manager_id")
-    manager_credentials = _profile_rows("user_id,gemini_api_key_encrypted,gemini_consent_at", role="manager")
-    managers_by_id = {
-        str(item["user_id"]): item
-        for item in profiles
-        if item.get("role") == "manager" and str(item.get("email", "")).lower().endswith("@moes.edu.mn")
-    }
-    credentials_by_id = {str(item["user_id"]): item for item in manager_credentials}
-    teachers = []
-    for profile in profiles:
-        if profile.get("role") != "teacher":
-            continue
-        manager_id = str(profile.get("assigned_manager_id") or "")
-        manager = managers_by_id.get(manager_id)
-        teachers.append({
-            "teacher_id": str(profile["user_id"]),
-            "teacher_email": str(profile.get("email", "")),
-            "teacher_name": f'{profile.get("last_name", "")} {profile.get("first_name", "")}'.strip(),
-            "manager_id": manager_id or None,
-            "manager_email": str(manager.get("email", "")) if manager else "",
-        })
-    managers = [
-        {
-            "manager_id": manager_id,
-            "manager_email": str(profile.get("email", "")),
-            "manager_name": f'{profile.get("last_name", "")} {profile.get("first_name", "")}'.strip(),
-            "gemini_configured": bool(
-                credentials_by_id.get(manager_id, {}).get("gemini_api_key_encrypted")
-                and credentials_by_id.get(manager_id, {}).get("gemini_consent_at")
-            ),
-        }
-        for manager_id, profile in managers_by_id.items()
+def resolve_teacher_gemini_manager_id(teacher_id: str) -> str | None:
+    teacher_rows = _profile_rows("user_id,assigned_manager_id", teacher_id, "teacher")
+    if not teacher_rows:
+        return None
+
+    assigned_id = str(teacher_rows[0].get("assigned_manager_id") or "")
+    managers = _profile_rows("user_id,email", role="manager")
+    eligible = [
+        row for row in managers
+        if str(row.get("email", "")).strip().lower().endswith("@moes.edu.mn")
     ]
-    return {"teachers": teachers, "managers": managers}
-
-
-def assign_teacher_gemini_manager(teacher_id: str, manager_id: str | None) -> dict[str, str | None]:
-    profiles = _profile_rows("user_id,role,email")
-    teacher = next(
-        (item for item in profiles if str(item.get("user_id", "")) == teacher_id and item.get("role") == "teacher"),
-        None,
-    )
-    if teacher is None:
-        raise HTTPException(status_code=404, detail="Багшийн бүртгэл олдсонгүй.")
-    if manager_id is not None:
-        manager = next(
-            (
-                item for item in profiles
-                if str(item.get("user_id", "")) == manager_id
-                and item.get("role") == "manager"
-                and str(item.get("email", "")).lower().endswith("@moes.edu.mn")
-            ),
-            None,
-        )
-        if manager is None:
-            raise HTTPException(status_code=404, detail="MOES хаягтай менежер олдсонгүй.")
-    result = storage._execute(
-        storage._client().table("teacher_profiles")
-        .update({"assigned_manager_id": manager_id})
-        .eq("user_id", teacher_id)
-        .eq("role", "teacher")
-        .select("user_id"),
-        "Багшийн хариуцсан менежер хадгалагдсангүй.",
-    )
-    if not result.data:
-        raise HTTPException(status_code=404, detail="Багшийн бүртгэл олдсонгүй.")
-    return {"teacher_id": teacher_id, "manager_id": manager_id}
+    if assigned_id:
+        return assigned_id if any(str(row.get("user_id", "")) == assigned_id for row in eligible) else None
+    if len(eligible) == 1:
+        return str(eligible[0]["user_id"])
+    return None

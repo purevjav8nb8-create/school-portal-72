@@ -13,7 +13,6 @@ __all__ = [
     "AwardCreate",
     "EvaluationCreate",
     "GeminiAPIKeyUpdate",
-    "GeminiManagerAssignmentUpdate",
     "LearningObjectiveSubmit",
     "ProfessionalDegreeCreate",
     "ProgramPlanReview",
@@ -151,10 +150,6 @@ class GeminiAPIKeyUpdate(BaseModel):
         if not self.unpaid_terms_acknowledged:
             raise ValueError("Gemini-ийн үнэгүй үйлчилгээний өгөгдөл ашиглах нөхцөлийг зөвшөөрнө үү.")
         return self
-
-
-class GeminiManagerAssignmentUpdate(BaseModel):
-    manager_id: str | None
 
 
 class ProgramPlanReview(BaseModel):
