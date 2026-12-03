@@ -16,6 +16,7 @@ interface Props {
   multiple?: boolean;
   maxFiles?: number;
   required?: boolean;
+  highlightPicker?: boolean;
   resetKey?: string | number;
   onUploaded: (file: UploadedFile) => void;
   onRemoved?: (file: UploadedFile) => void;
@@ -28,6 +29,7 @@ export default function LosslessCloudinaryUpload({
   multiple = false,
   maxFiles = 1,
   required = false,
+  highlightPicker = false,
   resetKey,
   onUploaded,
   onRemoved,
@@ -77,7 +79,16 @@ export default function LosslessCloudinaryUpload({
       {(multiple || uploadedFiles.length === 0) && (
         <label
           htmlFor={inputId}
-          className="xstyle-26030f7449" style={{ "background": (busy ? '#f1f5f9' : '#fff'), "cursor": (busy ? 'wait' : 'pointer') }}
+          className="xstyle-26030f7449"
+          style={{
+            background: busy ? '#e2e8f0' : highlightPicker ? '#0f766e' : '#fff',
+            color: busy ? '#475569' : highlightPicker ? '#fff' : undefined,
+            border: highlightPicker ? '2px solid #0f766e' : undefined,
+            borderRadius: highlightPicker ? 10 : undefined,
+            boxShadow: highlightPicker ? '0 4px 12px rgba(15, 118, 110, 0.24)' : undefined,
+            fontWeight: highlightPicker ? 700 : undefined,
+            cursor: busy ? 'wait' : 'pointer',
+          }}
         >
           <Paperclip size={13} />
           <span>{busy ? 'Файл байршуулж байна...' : 'Энд дарж файл хавсаргана уу.'}</span>

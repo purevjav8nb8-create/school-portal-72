@@ -19,13 +19,16 @@ def list_learning_objectives(include_text: bool = True) -> list[dict[str, Any]]:
         if include_text:
             return objectives
         return [
-            {key: item.get(key) for key in ("id", "grade", "subject", "document_name", "uploaded_at")}
+            {
+                key: item.get(key)
+                for key in ("id", "grade", "subject", "document_url", "document_name", "uploaded_at")
+            }
             for item in objectives
         ]
     if supabase is None:
         raise HTTPException(status_code=503, detail="Supabase backend тохируулагдаагүй байна.")
     try:
-        fields = "id,grade,subject,document_name,uploaded_at"
+        fields = "id,grade,subject,document_url,document_name,uploaded_at"
         if include_text:
             fields += ",objective_text"
         result = supabase.table("learning_objectives").select(fields).order("grade").order("subject").execute()

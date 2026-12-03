@@ -4,6 +4,7 @@ export type LearningObjective = {
   id: string;
   grade: number;
   subject: string;
+  document_url?: string;
   document_name: string;
   uploaded_at: string;
 };

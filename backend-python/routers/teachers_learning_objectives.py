@@ -18,7 +18,7 @@ def get_learning_objectives_for_review(authorization: str | None = Header(defaul
     return [
         {
             key: objective.get(key)
-            for key in ("id", "grade", "subject", "document_name", "uploaded_at")
+            for key in ("id", "grade", "subject", "document_url", "document_name", "uploaded_at")
         }
         for objective in list_learning_objectives(include_text=False)
     ]

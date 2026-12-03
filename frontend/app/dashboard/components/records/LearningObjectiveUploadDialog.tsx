@@ -54,6 +54,7 @@ export default function LearningObjectiveUploadDialog({ grade, subject, onClose,
             label="Суралцахуйн зорилтын XLSX файл"
             formats={['xlsx']}
             required
+            highlightPicker
             onUploaded={setUploadedFile}
             onRemoved={() => setUploadedFile(undefined)}
           />
