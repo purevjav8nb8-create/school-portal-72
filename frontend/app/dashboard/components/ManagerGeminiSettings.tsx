@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import { Download, KeyRound } from 'lucide-react';
 import { requestAdminJson } from './adminTeacherToolsApi';
 import FloatingComposer from './records/FloatingComposer';
 
@@ -56,43 +57,57 @@ export default function ManagerGeminiSettings() {
   };
 
   return (
-    <FloatingComposer title="Gemini AI тохиргоо" label="Gemini AI тохиргоо">
-      {() => (
-        <div className="xstyle-527b1a1e27">
-          {settings && <p role="status">{settings.configured ? 'Түлхүүр тохируулсан' : 'Түлхүүр тохируулаагүй'}</p>}
-          {settings && !settings.ai_enabled && <p role="status">AI үнэлгээ системийн тохиргоогоор одоогоор идэвхгүй байна.</p>}
-          <p>Өөрийн MOES хаягаар Google AI Studio-д үүсгэсэн Gemini API key-г оруулна. API key-г шифрлэж хадгална, дахин харуулахгүй.</p>
-          <p><strong>Нууцлал:</strong> Үнэгүй API үйлчилгээний өгөгдөл Google-ийн бүтээгдэхүүнийг сайжруулахад ашиглагдаж, хүний хяналтад орох боломжтой. Текстээс и-мэйл, утас, регистр, холбоосыг автоматаар халхлах боловч хүний нэр, сургууль зэрэг бүх мэдээллийг таньж халхлах баталгаа байхгүй. Хувийн болон нууц мэдээлэлтэй материал илгээхгүй; AI дүгнэлтийг хүн заавал хянана.</p>
-          <form onSubmit={save} className="xstyle-527b1a1e27">
-            <label className="xstyle-16fc38910f">
-              Gemini API key
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={apiKey}
-                onChange={(event) => setApiKey(event.target.value)}
-                required
-                minLength={16}
-                maxLength={512}
-              />
-            </label>
-            <label className="xstyle-16fc38910f">
-              <input
-                type="checkbox"
-                checked={acknowledged}
-                onChange={(event) => setAcknowledged(event.target.checked)}
-                required
-              />
-              Үнэгүй Gemini API-н өгөгдөл ашиглах нөхцөл болон дээрх нууцлалын анхааруулгыг ойлгож зөвшөөрөв.
-            </label>
-            <button type="submit" disabled={busy || !settings} className="xstyle-15d0092c01">
-              {busy ? 'Хадгалж байна...' : 'Түлхүүр хадгалах'}
-            </button>
-          </form>
-          {settings?.configured && <button type="button" disabled={busy} onClick={() => void remove()} className="xstyle-15d0092c01">Түлхүүр устгах</button>}
-          {message && <p role="status">{message}</p>}
-        </div>
-      )}
-    </FloatingComposer>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <a
+        href="/gemini_api.txt"
+        download="Gemini_API_түлхүүр_авах_заавар.txt"
+        className="xstyle-15d0092c01"
+        aria-label="Gemini API түлхүүр авах заавар татах"
+      >
+        <Download size={16} aria-hidden="true" /> Заавар татах
+      </a>
+      <FloatingComposer
+        title="Gemini AI тохиргоо"
+        label="Gemini AI тохиргоо"
+        trigger={<button type="button" className="xstyle-15d0092c01"><KeyRound size={16} aria-hidden="true" /> Gemini API тохиргоо</button>}
+      >
+        {() => (
+          <div className="xstyle-527b1a1e27">
+            {settings && <p role="status">{settings.configured ? 'Түлхүүр тохируулсан' : 'Түлхүүр тохируулаагүй'}</p>}
+            {settings && !settings.ai_enabled && <p role="status">AI үнэлгээ системийн тохиргоогоор одоогоор идэвхгүй байна.</p>}
+            <p>Өөрийн MOES хаягаар Google AI Studio-д үүсгэсэн Gemini API key-г оруулна. API key-г шифрлэж хадгална, дахин харуулахгүй.</p>
+            <p><strong>Нууцлал:</strong> Үнэгүй API үйлчилгээний өгөгдөл Google-ийн бүтээгдэхүүнийг сайжруулахад ашиглагдаж, хүний хяналтад орох боломжтой. Текстээс и-мэйл, утас, регистр, холбоосыг автоматаар халхлах боловч хүний нэр, сургууль зэрэг бүх мэдээллийг таньж халхлах баталгаа байхгүй. Хувийн болон нууц мэдээлэлтэй материал илгээхгүй; AI дүгнэлтийг хүн заавал хянана.</p>
+            <form onSubmit={save} className="xstyle-527b1a1e27">
+              <label className="xstyle-16fc38910f">
+                Gemini API key
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={apiKey}
+                  onChange={(event) => setApiKey(event.target.value)}
+                  required
+                  minLength={16}
+                  maxLength={512}
+                />
+              </label>
+              <label className="xstyle-16fc38910f">
+                <input
+                  type="checkbox"
+                  checked={acknowledged}
+                  onChange={(event) => setAcknowledged(event.target.checked)}
+                  required
+                />
+                Үнэгүй Gemini API-н өгөгдөл ашиглах нөхцөл болон дээрх нууцлалын анхааруулгыг ойлгож зөвшөөрөв.
+              </label>
+              <button type="submit" disabled={busy || !settings} className="xstyle-15d0092c01">
+                {busy ? 'Хадгалж байна...' : 'Түлхүүр хадгалах'}
+              </button>
+            </form>
+            {settings?.configured && <button type="button" disabled={busy} onClick={() => void remove()} className="xstyle-15d0092c01">Түлхүүр устгах</button>}
+            {message && <p role="status">{message}</p>}
+          </div>
+        )}
+      </FloatingComposer>
+    </div>
   );
 }

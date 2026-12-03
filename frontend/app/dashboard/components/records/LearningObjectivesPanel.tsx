@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Download, Eye, FileSpreadsheet, Trash2 } from 'lucide-react';
 import { EVALUATION_SUBJECTS_BY_UNIT, SUBJECTS, SUBJECTS_BY_UNIT } from './ClassFields';
 import LearningObjectiveUploadDialog from './LearningObjectiveUploadDialog';
+import LearningObjectiveFileCard from './LearningObjectiveFileCard';
 import LearningObjectiveWorkbookViewer from './LearningObjectiveWorkbookViewer';
-import { cloudinaryDownloadUrl } from './cloudinaryUrls';
 import { deleteLearningObjective, type LearningObjective, listLearningObjectives } from './learningObjectivesApi';
 
 const subjects = [...new Map([
@@ -48,6 +47,9 @@ export default function LearningObjectivesPanel() {
       .filter((subject) => subject && !known.has(normalizeSubject(subject)));
     return [...subjects, ...new Set(extra)].sort((a, b) => a.localeCompare(b, 'mn'));
   }, [records, grade]);
+  const selectedUploadSubject = visibleSubjects.includes(uploadSubject)
+    ? uploadSubject
+    : visibleSubjects[0] ?? '';
 
   const loadRecords = async () => {
     setLoading(true);
@@ -85,13 +87,51 @@ export default function LearningObjectivesPanel() {
       <p>Анги сонгоод хичээл бүрийн зорилтын XLSX файлыг нэмэх, харах эсвэл устгана.</p>
       <p>Нийцлийн шалгалт идэвхжсэн үед төлөвлөгөөний агуулгыг суралцахуйн зорилттой харьцуулна. AI-ийн хариуг менежер заавал нягтална.</p>
       {errorMessage && <p role="alert" className="xstyle-e1799de988">{errorMessage}</p>}
-      <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', margin: '12px 0' }}>
-        Анги
-        <select value={grade} onChange={(event) => setGrade(Number(event.target.value))} className="xstyle-9a23448ec5">
-          {Array.from({ length: 12 }, (_, index) => index + 1).map((item) => <option key={item} value={item}>{item}-р анги</option>)}
-        </select>
-      </label>
-      <button type="button" disabled={loading || busy} onClick={() => void loadRecords()} className="xstyle-d1803029a8">Жагсаалт шинэчлэх</button>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', margin: '12px 0' }}>
+        <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+          Анги
+          <select value={grade} onChange={(event) => setGrade(Number(event.target.value))} className="xstyle-9a23448ec5">
+            {Array.from({ length: 12 }, (_, index) => index + 1).map((item) => <option key={item} value={item}>{item}-р анги</option>)}
+          </select>
+        </label>
+        <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+          Хичээл
+          <select value={selectedUploadSubject} onChange={(event) => setUploadSubject(event.target.value)} className="xstyle-9a23448ec5">
+            {visibleSubjects.map((subject) => <option key={normalizeSubject(subject)} value={subject}>{subject}</option>)}
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={loading || busy}
+          onClick={() => void loadRecords()}
+          className="xstyle-d1803029a8"
+          style={{ background: loading || busy ? '#94a3b8' : '#2563eb', color: '#fff', border: 0, fontWeight: 700 }}
+        >
+          Жагсаалт шинэчлэх
+        </button>
+        <button
+          type="button"
+          disabled={loading || busy}
+          onClick={() => setUploadOpen(true)}
+          aria-label={`${grade}-р ангийн ${selectedUploadSubject} суралцахуйн зорилт нэмэх`}
+          title="Суралцахуйн зорилтын файл нэмэх"
+          style={{
+            marginLeft: 'auto',
+            width: 44,
+            height: 44,
+            border: 0,
+            borderRadius: 9,
+            background: loading || busy ? '#94a3b8' : '#0f766e',
+            color: '#fff',
+            fontSize: 24,
+            fontWeight: 700,
+            cursor: loading || busy ? 'not-allowed' : 'pointer',
+            boxShadow: '0 3px 8px rgba(15, 118, 110, 0.25)',
+          }}
+        >
+          +
+        </button>
+      </div>
       {loading ? <p>Суралцахуйн зорилт ачаалж байна...</p> : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 12 }}>
           {visibleSubjects.map((subject) => {
@@ -101,68 +141,16 @@ export default function LearningObjectivesPanel() {
                 <strong>{subject}</strong>
                 {subjectRecords.length ? (
                   subjectRecords.map((record) => (
-                    <div key={record.id} style={{ display: 'grid', gap: 8 }}>
-                      <div style={{
-                        position: 'relative',
-                        minHeight: 98,
-                        padding: '14px 74px 14px 58px',
-                        border: '1px solid #dbe3ec',
-                        borderRadius: 9,
-                        background: 'linear-gradient(135deg, #ffffff, #f1f5f9)',
-                        boxShadow: '0 2px 6px rgba(15, 23, 42, 0.06)',
-                      }}>
-                        <FileSpreadsheet size={34} aria-hidden="true" style={{ position: 'absolute', left: 14, top: 16, color: '#15803d' }} />
-                        <div style={{
-                          position: 'absolute',
-                          top: 8,
-                          right: 8,
-                          display: 'flex',
-                          gap: 5,
-                          padding: 4,
-                          borderRadius: 8,
-                          background: 'rgba(255, 255, 255, 0.78)',
-                          boxShadow: '0 1px 5px rgba(15, 23, 42, 0.12)',
-                        }}>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => setPreviewTarget(record)}
-                            aria-label={`${record.document_name} харах`}
-                            title="Файлыг харах"
-                            style={{ opacity: 0.76, display: 'grid', placeItems: 'center', border: 0, borderRadius: 6, padding: 7, background: '#e2e8f0', color: '#0f172a', cursor: busy ? 'not-allowed' : 'pointer' }}
-                          >
-                            <Eye size={16} aria-hidden="true" />
-                          </button>
-                          {record.document_url && (
-                            <a
-                              href={cloudinaryDownloadUrl(record.document_url, record.document_name)}
-                              aria-label={`${record.document_name} татах`}
-                              title="Файл татах"
-                              style={{ opacity: 0.76, display: 'grid', placeItems: 'center', borderRadius: 6, padding: 7, background: '#e2e8f0', color: '#0f172a' }}
-                            >
-                              <Download size={16} aria-hidden="true" />
-                            </a>
-                          )}
-                        </div>
-                        <small style={{ display: 'block', marginBottom: 5, color: '#475569', fontWeight: 700 }}>XLSX ФАЙЛ</small>
-                        <span title={record.document_name} style={{ display: 'block', overflowWrap: 'anywhere', fontWeight: 600, fontSize: 13 }}>{record.document_name}</span>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                        <button type="button" disabled={busy} onClick={() => void remove(record)} className="xstyle-d1803029a8">
-                          <Trash2 size={14} aria-hidden="true" /> Устгах
-                        </button>
-                      </div>
-                    </div>
+                    <LearningObjectiveFileCard
+                      key={record.id}
+                      record={record}
+                      busy={busy}
+                      onView={() => setPreviewTarget(record)}
+                      onDelete={() => void remove(record)}
+                    />
                   ))
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => { setUploadSubject(subject); setUploadOpen(true); }}
-                    aria-label={`${grade}-р ангийн ${subject} суралцахуйн зорилт нэмэх`}
-                    className="learning-objective-add-button"
-                  >
-                    +
-                  </button>
+                  <small style={{ color: '#64748b' }}>Файл оруулаагүй байна</small>
                 )}
               </article>
             );
@@ -173,7 +161,7 @@ export default function LearningObjectivesPanel() {
       {uploadOpen && (
         <LearningObjectiveUploadDialog
           grade={grade}
-          subject={uploadSubject}
+          subject={recordsBySubject.get(normalizeSubject(selectedUploadSubject))?.[0]?.subject ?? selectedUploadSubject}
           onClose={() => setUploadOpen(false)}
           onSaved={loadRecords}
         />

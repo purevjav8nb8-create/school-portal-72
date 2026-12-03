@@ -58,7 +58,19 @@ export default function LearningObjectiveUploadDialog({ grade, subject, onClose,
             onUploaded={setUploadedFile}
             onRemoved={() => setUploadedFile(undefined)}
           />
-          <button type="submit" disabled={busy || !uploadedFile} className="xstyle-bb7f257811">
+          <button
+            type="submit"
+            disabled={busy || !uploadedFile}
+            className="xstyle-bb7f257811"
+            style={{
+              background: busy || !uploadedFile ? '#94a3b8' : '#0f766e',
+              color: '#fff',
+              border: 0,
+              fontWeight: 700,
+              boxShadow: busy || !uploadedFile ? 'none' : '0 3px 8px rgba(15, 118, 110, 0.24)',
+              cursor: busy || !uploadedFile ? 'not-allowed' : 'pointer',
+            }}
+          >
             {busy ? 'Хадгалж байна...' : 'Хадгалах'}
           </button>
         </form>
