@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import TeacherDashboardView from '../components/TeacherDashboardView';
 import { Teacher } from '../types';
 import { DashboardCategory } from '../types';
@@ -30,18 +30,8 @@ export default function TeacherDashboardPage() {
     setErrorMessage,
     setSuccessMessage,
   });
-  const personalNotificationItems = useMemo(() => {
-    return workspace.programPlans
-      .filter((plan) => plan.returned || plan.review_status === 'returned')
-      .map((plan) => ({
-        id: returnedPlanNotificationId(plan.submittedAt, plan.reviewedAt),
-        category: 'Хөтөлбөр' as const,
-      }));
-  }, [workspace.programPlans]);
   const { counts: notificationCounts, unreadItems, errorMessage: notificationError, markItemRead } = useNotifications(
     'teacher',
-    activeCategory,
-    personalNotificationItems,
     !workspace.loading && !!workspace.user,
   );
 

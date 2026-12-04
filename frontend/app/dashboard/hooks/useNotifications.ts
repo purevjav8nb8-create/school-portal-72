@@ -1,34 +1,21 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { backendBaseUrl } from '../../../lib/backendApi';
 import { supabase } from '../../../lib/supabaseClient';
 import { DashboardCategory } from '../types';
 import { countUnreadItems, fetchNotificationItems, NotificationItem, readReadItems } from './notificationData';
 
 export type NotificationCounts = Partial<Record<DashboardCategory, number>>;
 
-const apiUrl = backendBaseUrl;
 const emptyItems: NotificationItem[] = [];
 
-export function useNotifications(
-  role: 'admin' | 'manager' | 'teacher',
-  activeCategory: DashboardCategory,
-  personalItems: NotificationItem[] = emptyItems,
-  enabled = true,
-) {
-  const hasNotificationSource = role === 'manager'
-    ? ['Мэдээлэл', 'Зар', 'Судалгаа', 'Үнэлгээ', 'Сургалт', 'Оролцоо', 'Хянах', 'Чат'].includes(activeCategory)
-    : role === 'teacher'
-      ? ['Мэдээлэл', 'Зар', 'Хөтөлбөр', 'Чат'].includes(activeCategory)
-      : false;
-  const notificationsEnabled = enabled && hasNotificationSource;
-  const [items, setItems] = useState<NotificationItem[]>(personalItems);
+export function useNotifications(role: 'admin' | 'manager' | 'teacher', enabled = true) {
+  const notificationsEnabled = enabled && role !== 'admin';
+  const [items, setItems] = useState<NotificationItem[]>(emptyItems);
   const [counts, setCounts] = useState<NotificationCounts>({});
   const [unreadItems, setUnreadItems] = useState<Set<string>>(new Set());
   const [errorMessage, setErrorMessage] = useState('');
   const activeStorageKey = useRef('');
-  const itemsRef = useRef(personalItems);
   const itemsLoaded = useRef(false);
   const pendingReadItems = useRef(new Set<string>());
 
@@ -44,7 +31,7 @@ export function useNotifications(
       const legacyManagerStorageKey = `school-portal-notifications-admin-${currentScope}`;
       if (activeStorageKey.current !== currentStorageKey) itemsLoaded.current = false;
       activeStorageKey.current = currentStorageKey;
-      const unique = await fetchNotificationItems(role, personalItems, accessToken, activeCategory);
+      const unique = await fetchNotificationItems(role, accessToken);
       const hasCurrentReadState = window.localStorage.getItem(currentStorageKey) !== null;
       const read = hasCurrentReadState
         ? readReadItems(currentStorageKey)
@@ -59,15 +46,10 @@ export function useNotifications(
         window.localStorage.setItem(currentStorageKey, JSON.stringify([...read]));
         pendingReadItems.current.clear();
       }
-      const mergedItems = [
-        ...itemsRef.current.filter((item) => item.category !== activeCategory),
-        ...unique,
-      ];
       if (!isActive()) return;
-      itemsRef.current = mergedItems;
-      setItems(mergedItems);
-      setCounts(countUnreadItems(mergedItems, read));
-      setUnreadItems(new Set(mergedItems
+      setItems(unique);
+      setCounts(countUnreadItems(unique, read));
+      setUnreadItems(new Set(unique
         .filter((item) => !read.has(`${item.category}:${item.id}`))
         .map((item) => `${item.category}:${item.id}`)));
       itemsLoaded.current = true;
@@ -78,7 +60,7 @@ export function useNotifications(
         ? `Мэдэгдлийн мэдээлэл шинэчлэгдсэнгүй: ${error.message}`
         : 'Мэдэгдлийн мэдээлэл шинэчлэгдсэнгүй.');
     }
-  }, [activeCategory, notificationsEnabled, personalItems, role]);
+  }, [notificationsEnabled, role]);
 
   useEffect(() => {
     if (!notificationsEnabled) return;

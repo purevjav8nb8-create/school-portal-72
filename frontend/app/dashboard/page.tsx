@@ -29,8 +29,6 @@ export default function DashboardPage() {
   );
   const { counts: notificationCounts, unreadItems, errorMessage: notificationError, markItemRead } = useNotifications(
     user?.role ?? 'admin',
-    activeCategory,
-    undefined,
     !loading && user?.role === 'manager',
   );
 
