@@ -91,6 +91,32 @@ def _parse_charges(payload: str) -> list[dict[str, Any]]:
     return charges
 
 
+def _upstream_error_details(response: httpx.Response) -> str:
+    details = []
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = None
+
+    if isinstance(payload, dict):
+        error = payload.get("error")
+        if isinstance(error, dict):
+            code = error.get("code")
+            message = error.get("message")
+        else:
+            code = None
+            message = error if isinstance(error, str) else payload.get("message")
+        if isinstance(code, str) and code.strip():
+            details.append(f"code={code.strip()[:100]}")
+        if isinstance(message, str) and message.strip():
+            details.append("message=" + " ".join(message.split())[:240])
+
+    request_id = response.headers.get("x-vercel-id")
+    if request_id:
+        details.append(f"request_id={request_id[:120]}")
+    return f" Vercel-ийн хариу: {'; '.join(details)}." if details else ""
+
+
 async def get_vercel_fast_data_transfer(client: httpx.AsyncClient) -> dict[str, Any]:
     token = os.getenv("VERCEL_TOKEN", "").strip()
     if not token:
@@ -121,20 +147,24 @@ async def get_vercel_fast_data_transfer(client: httpx.AsyncClient) -> dict[str, 
         )
 
     if response.is_error:
+        upstream_details = _upstream_error_details(response)
         if response.status_code == 404:
             team_context = f" ({team_id})" if team_id else ""
             return _result(
                 status="error",
                 message=(
-                    f"Vercel Billing API 404{team_context}: тухайн багт Billing endpoint "
-                    "идэвхгүй эсвэл сонгосон хугацаанд тооцооны мөр байхгүй байна. "
-                    "Энэ нь заавал багийн ID буруу гэсэн үг биш; багийн Billing тохиргоо "
-                    "болон billing эрхийг шалгана уу."
+                    f"Vercel Billing API 404{team_context}: Vercel-ийн баримтад энэ төлөвийн "
+                    "шалтгааныг тодорхойлоогүй. Team ID зөв эсэх болон token эзэмшигч тухайн "
+                    "багт Owner, Member, Developer, Security, Billing эсвэл Enterprise Viewer "
+                    f"эрхтэй эсэхийг шалгана уу. Зөв бол Vercel Support-т хандана уу.{upstream_details}"
                 ),
             )
         return _result(
             status="error",
-            message=f"Vercel Billing API алдаа ({response.status_code}); token, багийн ID болон billing эрхийг шалгана уу.",
+            message=(
+                f"Vercel Billing API алдаа ({response.status_code}); token, багийн ID болон "
+                f"billing эрхийг шалгана уу.{upstream_details}"
+            ),
         )
 
     try:

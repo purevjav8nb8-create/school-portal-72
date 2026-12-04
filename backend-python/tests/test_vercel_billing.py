@@ -75,10 +75,14 @@ class VercelBillingTests(unittest.TestCase):
 
         asyncio.run(run_test())
 
-    def test_not_found_error_explains_billing_endpoint_or_missing_costs(self):
+    def test_not_found_error_reports_undocumented_cause_and_required_team_roles(self):
         async def run_test():
             async def handler(request):
-                return httpx.Response(404)
+                return httpx.Response(
+                    404,
+                    json={"error": {"code": "billing_unavailable", "message": "Billing is unavailable"}},
+                    headers={"x-vercel-id": "sfo1::request-123"},
+                )
 
             with patch.dict(os.environ, {
                 "VERCEL_TOKEN": "vercel-token",
@@ -90,9 +94,12 @@ class VercelBillingTests(unittest.TestCase):
             self.assertEqual(result["status"], "error")
             self.assertIn("404", result["message"])
             self.assertIn("team_missing", result["message"])
-            self.assertIn("endpoint", result["message"])
-            self.assertIn("тооцооны мөр байхгүй", result["message"])
-            self.assertIn("заавал багийн ID буруу гэсэн үг биш", result["message"])
+            self.assertIn("шалтгааныг тодорхойлоогүй", result["message"])
+            self.assertIn("Billing", result["message"])
+            self.assertIn("Vercel Support", result["message"])
+            self.assertIn("billing_unavailable", result["message"])
+            self.assertIn("Billing is unavailable", result["message"])
+            self.assertIn("sfo1::request-123", result["message"])
 
         asyncio.run(run_test())
 
