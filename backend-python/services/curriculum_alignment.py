@@ -123,6 +123,16 @@ def assess_alignment(plan_text: str, objective_text: str | None) -> dict[str, An
     }
 
 
+def assess_plan_alignment(
+    plan_text: str,
+    objective_text: str | None,
+    enabled: bool,
+) -> dict[str, Any]:
+    if not enabled:
+        return alignment_disabled_result()
+    return assess_alignment(plan_text, objective_text)
+
+
 def normalize_subject(subject: str) -> str:
     return "".join(subject.casefold().split())
 

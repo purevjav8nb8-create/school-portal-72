@@ -8,6 +8,7 @@ from openpyxl import Workbook
 
 from services.curriculum_alignment import (
     assess_alignment,
+    assess_plan_alignment,
     curriculum_alignment_enabled,
     normalize_subject,
     read_xlsx,
@@ -43,6 +44,16 @@ class CurriculumAlignmentTests(unittest.TestCase):
     def test_distinguishes_missing_objectives_and_unreadable_plan(self):
         self.assertEqual(assess_alignment("төлөвлөгөөний текст", None)["alignment_status"], "no_objectives")
         self.assertEqual(assess_alignment("", "тэгшитгэл бодох арга")["alignment_status"], "unreadable")
+
+    def test_plan_alignment_respects_feature_flag(self):
+        self.assertEqual(
+            assess_plan_alignment("тэгшитгэл бодох", "тэгшитгэл бодох арга", enabled=False),
+            {"alignment_status": "disabled", "alignment_score": None, "matched_terms": []},
+        )
+        self.assertEqual(
+            assess_plan_alignment("тэгшитгэл бодох", "тэгшитгэл бодох арга", enabled=True)["alignment_status"],
+            "aligned",
+        )
 
     def test_normalizes_subject_spacing_for_grade_subject_matching(self):
         self.assertEqual(normalize_subject("Газар зүй"), normalize_subject("Газарзүй"))

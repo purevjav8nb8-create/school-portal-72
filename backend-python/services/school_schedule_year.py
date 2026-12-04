@@ -1,8 +1,13 @@
 from datetime import datetime, timezone
 from typing import Any
-from fastapi import HTTPException
 from schemas.teachers import AcademicYearUpdate
-from services.school_schedule_common import _YEAR_TABLE, _SCHEDULE_TABLE, _client, _execute
+from services.school_schedule_common import (
+    _SCHEDULE_TABLE,
+    _YEAR_TABLE,
+    _client,
+    _execute,
+    _get_academic_year,
+)
 
 def list_academic_years() -> list[dict[str, Any]]:
     result = _execute(
@@ -12,19 +17,6 @@ def list_academic_years() -> list[dict[str, Any]]:
         "Хичээлийн жилийн жагсаалтыг уншиж чадсангүй.",
     )
     return result.data or []
-
-
-def _get_academic_year(academic_year: str) -> dict[str, Any]:
-    result = _execute(
-        _client().table(_YEAR_TABLE).select(
-            "academic_year,start_date,end_date,terms"
-        ).eq("academic_year", academic_year),
-        "Хичээлийн жилийн бүтцийг уншиж чадсангүй.",
-    )
-    rows = result.data or []
-    if not rows:
-        raise HTTPException(status_code=404, detail="Хичээлийн жил бүртгэгдээгүй байна.")
-    return rows[0]
 
 
 def save_academic_year(structure: AcademicYearUpdate, user: Any) -> dict[str, Any]:

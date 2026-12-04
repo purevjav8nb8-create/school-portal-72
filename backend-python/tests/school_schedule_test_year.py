@@ -124,6 +124,7 @@ class SchoolScheduleYearTests(SchoolScheduleTestBase):
         }]
 
         with (
+            patch("services.school_schedule_common._client", return_value=client),
             patch("services.school_schedule_export._client", return_value=client),
             patch("services.school_schedule_export.list_teacher_profiles", return_value=profiles),
         ):

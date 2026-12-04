@@ -5,8 +5,7 @@ from services.mock_school_data import get_mock_teacher_by_id, load_mock_school_d
 from services.teacher_portal_common import teacher_attendance_records, teacher_portal_data
 from services.teacher_portal_storage import get_portal_collection, list_portal_records
 from services.curriculum_alignment import (
-    alignment_disabled_result,
-    assess_alignment,
+    assess_plan_alignment,
     curriculum_alignment_enabled,
     normalize_subject,
 )
@@ -79,13 +78,10 @@ def get_my_program_plans(user) -> list[dict[str, Any]]:
     for plan in plans:
         result = {
             **plan,
-            **(
-                assess_alignment(
-                    plan.get("plan_text", ""),
-                    objectives.get((plan.get("grade"), normalize_subject(str(plan.get("subject", "")))), {}).get("objective_text"),
-                )
-                if alignment_enabled
-                else alignment_disabled_result()
+            **assess_plan_alignment(
+                plan.get("plan_text", ""),
+                objectives.get((plan.get("grade"), normalize_subject(str(plan.get("subject", "")))), {}).get("objective_text"),
+                alignment_enabled,
             ),
         }
         result.pop("plan_text", None)

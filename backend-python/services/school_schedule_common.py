@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Any
 from fastapi import HTTPException
 from database import supabase
+from services.supabase_common import execute_supabase_query, require_supabase
 
 _YEAR_TABLE = "school_academic_years"
 _SCHEDULE_TABLE = "school_teacher_schedules"
@@ -45,19 +46,24 @@ _TIMETABLE_PERIODS_PER_SHIFT = 7
 _TIMETABLE_SHIFTS = 2
 
 
+def _get_academic_year(academic_year: str) -> dict[str, Any]:
+    result = _execute(
+        _client().table(_YEAR_TABLE).select(
+            "academic_year,start_date,end_date,terms"
+        ).eq("academic_year", academic_year),
+        "Хичээлийн жилийн бүтцийг уншиж чадсангүй.",
+    )
+    rows = result.data or []
+    if not rows:
+        raise HTTPException(status_code=404, detail="Хичээлийн жил бүртгэгдээгүй байна.")
+    return rows[0]
+
+
 def _client():
-    if supabase is None:
-        raise HTTPException(status_code=503, detail="Supabase backend тохируулагдаагүй байна.")
-    return supabase
+    return require_supabase(supabase)
 
 
-def _execute(query, detail: str):
-    try:
-        return query.execute()
-    except HTTPException:
-        raise
-    except Exception as error:
-        raise HTTPException(status_code=503, detail=detail) from error
+_execute = execute_supabase_query
 
 
 def _normalized_header(value: Any) -> str:

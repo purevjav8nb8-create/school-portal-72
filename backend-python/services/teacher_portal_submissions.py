@@ -10,8 +10,7 @@ from services.attendance_automation import school_today
 from services.teacher_portal_common import validate_teacher_class
 from services.teacher_portal_storage import get_portal_collection, replace_portal_collection
 from services.curriculum_alignment import (
-    alignment_disabled_result,
-    assess_alignment,
+    assess_plan_alignment,
     curriculum_alignment_enabled,
     normalize_subject,
     read_plan_text,
@@ -118,10 +117,10 @@ def submit_program_plan(
             None,
         )
     plan_text = read_plan_text(submission.documentUrl, submission.documentName)
-    alignment = (
-        assess_alignment(plan_text, objective.get("objective_text") if objective else None)
-        if alignment_enabled
-        else alignment_disabled_result()
+    alignment = assess_plan_alignment(
+        plan_text,
+        objective.get("objective_text") if objective else None,
+        alignment_enabled,
     )
     program_plan = {
         "id": str(uuid4()),

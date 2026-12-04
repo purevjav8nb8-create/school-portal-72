@@ -10,6 +10,7 @@ from services.mock_school_data import (
     mock_data_enabled,
     update_mock_teacher_portal,
 )
+from services.supabase_common import execute_supabase_query, require_supabase
 
 
 _PORTAL_TABLES = {
@@ -34,18 +35,10 @@ _PORTAL_COLLECTIONS = (
 
 
 def _client():
-    if supabase is None:
-        raise HTTPException(status_code=503, detail="Supabase backend тохируулагдаагүй байна.")
-    return supabase
+    return require_supabase(supabase)
 
 
-def _execute(query, detail: str):
-    try:
-        return query.execute()
-    except HTTPException:
-        raise
-    except Exception as error:
-        raise HTTPException(status_code=503, detail=detail) from error
+_execute = execute_supabase_query
 
 
 def _rows(result) -> list[dict[str, Any]]:

@@ -9,8 +9,7 @@ from database import supabase
 from schemas.teacher_records import ActivityReview, ProgramPlanReview
 from services.program_plan_approval import create_approved_pdf, get_approval_assets
 from services.curriculum_alignment import (
-    alignment_disabled_result,
-    assess_alignment,
+    assess_plan_alignment,
     curriculum_alignment_enabled,
     normalize_subject,
 )
@@ -64,13 +63,10 @@ def list_teacher_records() -> list[dict[str, Any]]:
             item = {
                 **plan,
                 "id": plan_id,
-                **(
-                    assess_alignment(
-                        plan.get("plan_text", ""),
-                        objectives.get((plan.get("grade"), normalize_subject(str(plan.get("subject", "")))), {}).get("objective_text"),
-                    )
-                    if alignment_enabled
-                    else alignment_disabled_result()
+                **assess_plan_alignment(
+                    plan.get("plan_text", ""),
+                    objectives.get((plan.get("grade"), normalize_subject(str(plan.get("subject", "")))), {}).get("objective_text"),
+                    alignment_enabled,
                 ),
             }
             review = gemini_reviews.get((owner_id, plan_id))

@@ -5,12 +5,7 @@ from fastapi import HTTPException
 
 from database import supabase
 from schemas.teachers import PublicHolidayCreate
-
-
-def _client():
-    if supabase is None:
-        raise HTTPException(status_code=503, detail="Supabase backend тохируулагдаагүй байна.")
-    return supabase
+from services.supabase_common import require_supabase
 
 
 def list_public_holidays(year: int) -> list[dict[str, str]]:
@@ -20,7 +15,7 @@ def list_public_holidays(year: int) -> list[dict[str, str]]:
     end = date(year, 12, 31).isoformat()
     try:
         result = (
-            _client().table("school_public_holidays")
+            require_supabase(supabase).table("school_public_holidays")
             .select("holiday_date,name")
             .gte("holiday_date", start)
             .lte("holiday_date", end)
@@ -52,7 +47,7 @@ def save_public_holiday(year: int, holiday: PublicHolidayCreate, user: Any) -> d
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     try:
-        _client().table("school_public_holidays").upsert(
+        require_supabase(supabase).table("school_public_holidays").upsert(
             record,
             on_conflict="holiday_date",
         ).execute()
@@ -82,7 +77,7 @@ def save_public_holidays(year: int, holidays: list[PublicHolidayCreate], user: A
         for holiday_date, holiday in holidays_by_date.items()
     ]
     try:
-        result = _client().table("school_public_holidays").upsert(
+        result = require_supabase(supabase).table("school_public_holidays").upsert(
             records,
             on_conflict="holiday_date",
         ).execute()
@@ -107,7 +102,7 @@ def delete_public_holiday(year: int, holiday_date: date) -> None:
     if holiday_date.year != year:
         raise HTTPException(status_code=422, detail="Амралтын өдөр сонгосон онтой таарах ёстой.")
     try:
-        _client().table("school_public_holidays").delete().eq(
+        require_supabase(supabase).table("school_public_holidays").delete().eq(
             "holiday_date",
             holiday_date.isoformat(),
         ).execute()
