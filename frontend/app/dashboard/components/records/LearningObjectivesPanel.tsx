@@ -110,31 +110,33 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
               <article key={normalizeSubject(subject)} style={{ minHeight: 88, border: '1px solid #cbd5e1', borderRadius: 10, padding: 14, display: 'grid', gridTemplateRows: '1fr auto', gap: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
                   <strong>{subject}</strong>
-                  <button
-                    type="button"
-                    disabled={loading || busy}
-                    onClick={() => {
-                      setUploadTargetSubject(subject);
-                      setUploadOpen(true);
-                    }}
-                    aria-label={`${grade}-р ангийн ${subject} суралцахуйн зорилт нэмэх`}
-                    title={`${subject} суралцахуйн зорилтын файл нэмэх`}
-                    style={{
-                      width: 30,
-                      height: 30,
-                      flexShrink: 0,
-                      border: 0,
-                      borderRadius: 7,
-                      background: loading || busy ? '#94a3b8' : '#0f766e',
-                      color: '#fff',
-                      fontSize: 20,
-                      fontWeight: 700,
-                      lineHeight: 1,
-                      cursor: loading || busy ? 'not-allowed' : 'pointer',
-                    }}
-                  >
-                    +
-                  </button>
+                  {!subjectRecords.length && (
+                    <button
+                      type="button"
+                      disabled={loading || busy}
+                      onClick={() => {
+                        setUploadTargetSubject(subject);
+                        setUploadOpen(true);
+                      }}
+                      aria-label={`${grade}-р ангийн ${subject} суралцахуйн зорилт нэмэх`}
+                      title={`${subject} суралцахуйн зорилтын файл нэмэх`}
+                      style={{
+                        width: 30,
+                        height: 30,
+                        flexShrink: 0,
+                        border: 0,
+                        borderRadius: 7,
+                        background: loading || busy ? '#94a3b8' : '#0f766e',
+                        color: '#fff',
+                        fontSize: 20,
+                        fontWeight: 700,
+                        lineHeight: 1,
+                        cursor: loading || busy ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      +
+                    </button>
+                  )}
                 </div>
                 {subjectRecords.length ? (
                   subjectRecords.map((record) => (
@@ -143,6 +145,10 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
                       record={record}
                       busy={busy}
                       onView={() => setPreviewTarget(record)}
+                      onUpload={() => {
+                        setUploadTargetSubject(record.subject);
+                        setUploadOpen(true);
+                      }}
                       onDelete={() => void remove(record)}
                     />
                   ))
