@@ -23,7 +23,8 @@ type Resource =
   | 'homeroom-evaluations'
   | 'activities'
   | 'awards'
-  | 'professional-degrees';
+  | 'professional-degrees'
+  | 'program-plans';
 
 // Tab бүр нээгдэхэд л татах өгөгдлүүд.
 const RESOURCES_BY_CATEGORY: Partial<Record<DashboardCategory, Resource[]>> = {
@@ -34,10 +35,10 @@ const RESOURCES_BY_CATEGORY: Partial<Record<DashboardCategory, Resource[]>> = {
   'Оролцоо': ['activities'],
   'Шагнал': ['awards'],
   'Зэрэг': ['professional-degrees'],
+  'Хөтөлбөр': ['program-plans'],
 };
 
 const ACTIVE_PLAN_REFRESH_MS = 30_000;
-const IDLE_PLAN_REFRESH_MS = 120_000;
 
 export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -121,16 +122,11 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
       case 'professional-degrees':
         setDegrees((await loadTeacherResource<{ professional_degrees: TeacherWorkspace['professional_degrees'] }>('professional-degrees')).professional_degrees);
         break;
+      case 'program-plans':
+        setProgramPlans(await loadTeacherProgramPlans());
+        break;
     }
   }, []);
-
-  // Хөтөлбөрийн төлөв (буцаасан мэдэгдлийн badge-д хэрэгтэй) нэвтрэх үед нэг удаа.
-  useEffect(() => {
-    if (!ready) return;
-    ensure('program-plan', async () => {
-      setProgramPlans(await loadTeacherProgramPlans());
-    });
-  }, [ready, ensure]);
 
   // Идэвхтэй tab-ын өгөгдлийг л татна.
   useEffect(() => {
@@ -140,9 +136,9 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
     });
   }, [activeCategory, ready, ensure, loadResource]);
 
-  // Хөтөлбөрийн төлөв: Хөтөлбөр tab дээр 30 сек, бусад үед 120 сек, tab нуугдсан үед зогсоно.
+  // Хөтөлбөрийн төлөвийг зөвхөн тухайн tab идэвхтэй үед шинэчилнэ.
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || activeCategory !== 'Хөтөлбөр') return;
     let active = true;
     let refreshing = false;
     const refreshProgramPlan = async () => {
@@ -159,8 +155,7 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
         refreshing = false;
       }
     };
-    const delay = activeCategory === 'Хөтөлбөр' ? ACTIVE_PLAN_REFRESH_MS : IDLE_PLAN_REFRESH_MS;
-    const interval = window.setInterval(() => { void refreshProgramPlan(); }, delay);
+    const interval = window.setInterval(() => { void refreshProgramPlan(); }, ACTIVE_PLAN_REFRESH_MS);
     window.addEventListener('focus', refreshProgramPlan);
     return () => {
       active = false;

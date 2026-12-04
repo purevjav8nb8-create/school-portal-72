@@ -111,81 +111,80 @@ export async function fetchNotificationItems(
   role: 'admin' | 'manager' | 'teacher',
   personalItems: NotificationItem[],
   accessToken: string,
+  category: DashboardCategory,
 ): Promise<NotificationItem[]> {
   if (role === 'admin') return [];
   const headers = { Authorization: `Bearer ${accessToken}` };
-  const [announcementsResponse, conversationsResponse, surveysResponse, reviewResponse] = await Promise.all([
-    fetchNotificationResponse(`${apiUrl}/api/teachers/announcements`, headers),
-    fetchNotificationResponse(`${apiUrl}/api/teachers/chat/conversations`, headers),
-    role === 'manager'
-      ? fetchNotificationResponse(`${apiUrl}/api/teachers/surveys`, headers)
-      : Promise.resolve(null),
-    role === 'manager'
-      ? fetchNotificationResponse(`${apiUrl}/api/teachers/review`, headers)
-      : Promise.resolve(null),
-  ]);
-  const announcementRecords = await readResponse<AnnouncementRecord[]>(announcementsResponse);
-  const nextItems = [...personalItems];
-  announcementRecords.forEach((record) => {
-    if (!record.id) return;
-    nextItems.push({
-      id: String(record.id),
-      category: record.kind === 'Мэдээлэл' ? 'Мэдээлэл' : 'Зар',
+  const nextItems = personalItems.filter((item) => item.category === category);
+
+  if (category === 'Мэдээлэл' || category === 'Зар') {
+    const response = await fetchNotificationResponse(
+      `${apiUrl}/api/teachers/announcements?kind=${encodeURIComponent(category)}`,
+      headers,
+    );
+    const records = await readResponse<AnnouncementRecord[]>(response);
+    records.forEach((record) => {
+      if (record.id) nextItems.push({ id: String(record.id), category });
     });
-  });
-
-  const conversations = await readResponse<ChatConversationRecord[]>(conversationsResponse);
-  conversations.forEach((conversation) => {
-    conversation.unread_message_ids?.forEach((id) => nextItems.push({ id, category: 'Чат' }));
-  });
-
-  if (role === 'manager') {
-    if (!surveysResponse || !reviewResponse) return nextItems;
-    const [surveys, teacherRecords] = await Promise.all([
-      readResponse<SurveyRecord[]>(surveysResponse),
-      readResponse<TeacherRecord[]>(reviewResponse),
-    ]);
+  } else if (category === 'Чат') {
+    const response = await fetchNotificationResponse(`${apiUrl}/api/teachers/chat/conversations`, headers);
+    const conversations = await readResponse<ChatConversationRecord[]>(response);
+    conversations.forEach((conversation) => {
+      conversation.unread_message_ids?.forEach((id) => nextItems.push({ id, category }));
+    });
+  } else if (role === 'manager' && category === 'Судалгаа') {
+    const response = await fetchNotificationResponse(`${apiUrl}/api/teachers/surveys`, headers);
+    const surveys = await readResponse<SurveyRecord[]>(response);
     const surveyIds = new Set<string>();
     surveys.forEach((survey) => {
       if (!survey.id) return;
       const surveyId = String(survey.id);
       if (surveyIds.has(surveyId)) return;
       surveyIds.add(surveyId);
-      nextItems.push({ id: surveyId, category: 'Судалгаа' });
-      survey.response_ids?.forEach((userId) => nextItems.push({ id: `${surveyId}:${userId}`, category: 'Судалгаа' }));
+      nextItems.push({ id: surveyId, category });
+      survey.response_ids?.forEach((userId) => nextItems.push({ id: `${surveyId}:${userId}`, category }));
     });
+  } else if (role === 'manager' && ['Хянах', 'Үнэлгээ', 'Сургалт', 'Оролцоо'].includes(category)) {
+    const response = await fetchNotificationResponse(`${apiUrl}/api/teachers/review`, headers);
+    const teacherRecords = await readResponse<TeacherRecord[]>(response);
     teacherRecords.forEach((record) => {
       if (!record.user_id) return;
-      const addRecords = (records: { id?: string }[] | undefined, category: DashboardCategory) =>
-        records?.forEach((item) => { if (item.id) nextItems.push({ id: `${record.user_id}:${item.id}`, category }); });
-      addRecords(record.trainings, 'Сургалт');
-      addRecords(record.activities, 'Оролцоо');
-      const validEvaluations = record.evaluations?.filter(isValidEvaluationRecord) ?? [];
-      if (validEvaluations.length) {
-        const latestEvaluation = [...validEvaluations].sort((left, right) =>
-          String(right.createdAt ?? right.evaluation_date ?? right.id ?? '')
-            .localeCompare(String(left.createdAt ?? left.evaluation_date ?? left.id ?? '')),
-        )[0];
-        nextItems.push({
-          id: evaluationNotificationId(record.user_id, {
-            ...latestEvaluation,
-            submittedAt: latestEvaluation.evaluation_date,
-          }),
-          category: 'Үнэлгээ',
+      if (category === 'Сургалт') {
+        record.trainings?.forEach((item) => {
+          if (item.id) nextItems.push({ id: `${record.user_id}:${item.id}`, category });
         });
-      }
-      const plans = record.program_plans ?? (record.program_plan ? [record.program_plan] : []);
-      plans.forEach((plan) => {
-        if (!plan.approved && !plan.returned && plan.review_status !== 'returned' && plan.review_status !== 'approved') {
+      } else if (category === 'Оролцоо') {
+        record.activities?.forEach((item) => {
+          if (item.id) nextItems.push({ id: `${record.user_id}:${item.id}`, category });
+        });
+      } else if (category === 'Үнэлгээ') {
+        const validEvaluations = record.evaluations?.filter(isValidEvaluationRecord) ?? [];
+        if (validEvaluations.length) {
+          const latestEvaluation = [...validEvaluations].sort((left, right) =>
+            String(right.createdAt ?? right.evaluation_date ?? right.id ?? '')
+              .localeCompare(String(left.createdAt ?? left.evaluation_date ?? left.id ?? '')),
+          )[0];
           nextItems.push({
-            id: reviewPlanNotificationId(record.user_id!, plan.submittedAt, plan.id),
-            category: 'Хянах',
+            id: evaluationNotificationId(record.user_id, {
+              ...latestEvaluation,
+              submittedAt: latestEvaluation.evaluation_date,
+            }),
+            category,
           });
         }
-      });
+      } else {
+        const plans = record.program_plans ?? (record.program_plan ? [record.program_plan] : []);
+        plans.forEach((plan) => {
+          if (!plan.approved && !plan.returned && plan.review_status !== 'returned' && plan.review_status !== 'approved') {
+            nextItems.push({
+              id: reviewPlanNotificationId(record.user_id!, plan.submittedAt, plan.id),
+              category,
+            });
+          }
+        });
+      }
     });
   }
-
   return [...new Map(nextItems.map((item) => [`${item.category}:${item.id}`, item])).values()];
 }
 

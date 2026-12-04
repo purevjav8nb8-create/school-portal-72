@@ -40,6 +40,7 @@ export default function TeacherDashboardPage() {
   }, [workspace.programPlans]);
   const { counts: notificationCounts, unreadItems, errorMessage: notificationError, markItemRead } = useNotifications(
     'teacher',
+    activeCategory,
     personalNotificationItems,
     !workspace.loading && !!workspace.user,
   );

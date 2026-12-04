@@ -13,19 +13,26 @@ const emptyItems: NotificationItem[] = [];
 
 export function useNotifications(
   role: 'admin' | 'manager' | 'teacher',
+  activeCategory: DashboardCategory,
   personalItems: NotificationItem[] = emptyItems,
   enabled = true,
 ) {
-  const notificationsEnabled = enabled && role !== 'admin';
+  const hasNotificationSource = role === 'manager'
+    ? ['Мэдээлэл', 'Зар', 'Судалгаа', 'Үнэлгээ', 'Сургалт', 'Оролцоо', 'Хянах', 'Чат'].includes(activeCategory)
+    : role === 'teacher'
+      ? ['Мэдээлэл', 'Зар', 'Хөтөлбөр', 'Чат'].includes(activeCategory)
+      : false;
+  const notificationsEnabled = enabled && hasNotificationSource;
   const [items, setItems] = useState<NotificationItem[]>(personalItems);
   const [counts, setCounts] = useState<NotificationCounts>({});
   const [unreadItems, setUnreadItems] = useState<Set<string>>(new Set());
   const [errorMessage, setErrorMessage] = useState('');
   const activeStorageKey = useRef('');
+  const itemsRef = useRef(personalItems);
   const itemsLoaded = useRef(false);
   const pendingReadItems = useRef(new Set<string>());
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (isActive: () => boolean) => {
     if (!notificationsEnabled) return;
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -37,7 +44,7 @@ export function useNotifications(
       const legacyManagerStorageKey = `school-portal-notifications-admin-${currentScope}`;
       if (activeStorageKey.current !== currentStorageKey) itemsLoaded.current = false;
       activeStorageKey.current = currentStorageKey;
-      const unique = await fetchNotificationItems(role, personalItems, accessToken);
+      const unique = await fetchNotificationItems(role, personalItems, accessToken, activeCategory);
       const hasCurrentReadState = window.localStorage.getItem(currentStorageKey) !== null;
       const read = hasCurrentReadState
         ? readReadItems(currentStorageKey)
@@ -52,19 +59,26 @@ export function useNotifications(
         window.localStorage.setItem(currentStorageKey, JSON.stringify([...read]));
         pendingReadItems.current.clear();
       }
-      setItems(unique);
-      setCounts(countUnreadItems(unique, read));
-      setUnreadItems(new Set(unique
+      const mergedItems = [
+        ...itemsRef.current.filter((item) => item.category !== activeCategory),
+        ...unique,
+      ];
+      if (!isActive()) return;
+      itemsRef.current = mergedItems;
+      setItems(mergedItems);
+      setCounts(countUnreadItems(mergedItems, read));
+      setUnreadItems(new Set(mergedItems
         .filter((item) => !read.has(`${item.category}:${item.id}`))
         .map((item) => `${item.category}:${item.id}`)));
       itemsLoaded.current = true;
       setErrorMessage('');
     } catch (error) {
+      if (!isActive()) return;
       setErrorMessage(error instanceof Error
         ? `Мэдэгдлийн мэдээлэл шинэчлэгдсэнгүй: ${error.message}`
         : 'Мэдэгдлийн мэдээлэл шинэчлэгдсэнгүй.');
     }
-  }, [notificationsEnabled, personalItems, role]);
+  }, [activeCategory, notificationsEnabled, personalItems, role]);
 
   useEffect(() => {
     if (!notificationsEnabled) return;
@@ -73,7 +87,7 @@ export function useNotifications(
     const refresh = async () => {
       if (!active || loading) return;
       loading = true;
-      await load();
+      await load(() => active);
       loading = false;
     };
     const refreshWhenVisible = () => {
