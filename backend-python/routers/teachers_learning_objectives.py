@@ -60,6 +60,7 @@ def preview_learning_objective(
     objective_id: str,
     sheet: int = Query(default=0, ge=0),
     offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=100),
     authorization: str | None = Header(default=None),
 ):
     require_admin(authorization)
@@ -71,7 +72,6 @@ def preview_learning_objective(
         raise HTTPException(status_code=404, detail="XLSX sheet олдсонгүй.")
     workbook_sheet = sheets[sheet]
     rows = workbook_sheet.get("rows", [])
-    page_size = 100
     return {
         "id": objective["id"],
         "grade": objective["grade"],
@@ -87,6 +87,6 @@ def preview_learning_objective(
         ],
         "sheet_index": sheet,
         "offset": offset,
-        "limit": page_size,
-        "rows": rows[offset:offset + page_size],
+        "limit": limit,
+        "rows": rows[offset:offset + limit],
     }

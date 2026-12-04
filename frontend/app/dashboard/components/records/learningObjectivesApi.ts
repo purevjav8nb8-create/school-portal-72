@@ -42,6 +42,6 @@ export function deleteLearningObjective(id: string) {
   return adminReviewRequest(`${endpoint}/${id}`, 'DELETE');
 }
 
-export function getWorkbookPreview(id: string, sheet: number, offset: number) {
-  return adminReviewRequest<WorkbookPreview>(`${endpoint}/${id}/preview?sheet=${sheet}&offset=${offset}`);
+export function getWorkbookPreview(id: string, sheet: number, offset: number, limit = 100) {
+  return adminReviewRequest<WorkbookPreview>(`${endpoint}/${id}/preview?sheet=${sheet}&offset=${offset}&limit=${limit}`);
 }
