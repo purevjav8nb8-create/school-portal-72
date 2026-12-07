@@ -7,9 +7,20 @@ from services.report_rows import rows_for_teacher
 from services.teacher_accounts import list_teacher_accounts
 from services.teacher_auth import get_authenticated_user, require_teacher
 from services.teacher_portal import get_my_teacher_data
+from services.manager_access import manager_grades, manager_units
 
 REPORT_CATEGORIES = {"Ирц", "Сургалт", "Үнэлгээ"}
 REPORT_GRADE_BANDS = {"all", "primary", "middle", "high"}
+
+
+def _teacher_is_in_manager_scope(teacher: dict[str, Any], allowed_grades: set[int]) -> bool:
+	for teaching_class in teacher.get("teaching_classes", []):
+		try:
+			if int(teaching_class.get("grade")) in allowed_grades:
+				return True
+		except (TypeError, ValueError):
+			continue
+	return False
 
 
 def build_report_data(
@@ -26,10 +37,26 @@ def build_report_data(
 		raise HTTPException(status_code=422, detail="Ангийн сонголт буруу байна.")
 	user = get_authenticated_user(authorization)
 	admin_email = os.getenv("ADMIN_EMAIL", "admin@moes.edu.mn").lower()
-	is_admin = (user.app_metadata or {}).get("role") in {"admin", "manager"} or (user.email or "").lower() == admin_email
+	role = (user.app_metadata or {}).get("role")
+	is_manager = role == "manager"
+	is_admin = role == "admin" or (user.email or "").lower() == admin_email
 
-	if is_admin:
-		teachers = list_teacher_accounts()
+	if is_manager:
+		allowed_units = manager_units(user)
+		allowed_grades = manager_grades(user)
+		if not allowed_units:
+			raise HTTPException(status_code=403, detail="Хариуцах нэгж тохируулаагүй байна.")
+		selected_unit = str(unit or "НИЙТ").strip().upper()
+		if selected_unit != "НИЙТ" and selected_unit not in allowed_units:
+			raise HTTPException(status_code=403, detail="Энэ нэгжийн тайланг харах эрхгүй байна.")
+		teachers = [
+			teacher for teacher in list_teacher_accounts(include_records=True, manager=user)
+			if str(teacher.get("unit", "")).strip().upper() in allowed_units
+			and (selected_unit == "НИЙТ" or str(teacher.get("unit", "")).strip().upper() == selected_unit)
+			and _teacher_is_in_manager_scope(teacher, allowed_grades)
+		]
+	elif is_admin:
+		teachers = list_teacher_accounts(include_records=True)
 		selected_unit = str(unit or "НИЙТ").strip().upper()
 		if selected_unit != "НИЙТ":
 			teachers = [
@@ -48,10 +75,16 @@ def build_report_data(
 			"evaluation_records": workspace.get("evaluations", []),
 		}]
 
-	rows = [
-		row for teacher in teachers
-		for row in rows_for_teacher(teacher, category, month, grade_band, subject)
-	]
+	rows = []
+	evaluation_grades = manager_grades(user) if is_manager and category == "Үнэлгээ" else None
+	for teacher in teachers:
+		teacher_rows = rows_for_teacher(teacher, category, month, grade_band, subject)
+		if evaluation_grades is not None:
+			teacher_rows = [
+				row for row in teacher_rows
+				if str(row.get("Нэгтгэл", "")).isdigit() and int(row["Нэгтгэл"]) in evaluation_grades
+			]
+		rows.extend(teacher_rows)
 	return {
 		"category": category,
 		"unit": selected_unit,

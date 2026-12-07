@@ -9,9 +9,10 @@ import { ChatConversation, ChatMessage } from './chatTypes';
 interface Props {
   conversation?: ChatConversation;
   messages: ChatMessage[];
-  isAdmin: boolean;
+  canSendBroadcast: boolean;
   draft: string;
   targetUnits: string[];
+  allowedUnits?: string[];
   sending: boolean;
   canDeleteConversation: boolean;
   deletingConversation: boolean;
@@ -24,9 +25,10 @@ interface Props {
 export default function ChatMessagesPane({
   conversation,
   messages,
-  isAdmin,
+  canSendBroadcast,
   draft,
   targetUnits,
+  allowedUnits,
   sending,
   canDeleteConversation,
   deletingConversation,
@@ -41,7 +43,7 @@ export default function ChatMessagesPane({
         <div>
           <strong>{conversation ? conversation.kind === 'private' ? formatTeacherName(conversation.title) : conversation.title : 'Чат сонгоно уу'}</strong>
           {conversation?.kind === 'private' && conversation.unit && <small className="xstyle-40a5c915df">{conversation.unit}</small>}
-          {conversation?.kind === 'broadcast' && <small className="xstyle-cc7f4ad0e2">Хоосон шүүлтүүрээр бүх багшид хүргэнэ.</small>}
+          {conversation?.kind === 'broadcast' && <small className="xstyle-cc7f4ad0e2">Хүлээн авах нэгж сонгож нийтэд эсвэл сонгосон багш нарт илгээнэ.</small>}
         </div>
         {canDeleteConversation && <button
           type="button"
@@ -63,12 +65,13 @@ export default function ChatMessagesPane({
         ))}
         {messages.length === 0 && <p className="xstyle-4f605294b0">Мессеж байхгүй байна.</p>}
       </div>
-      {!conversation ? <p className="xstyle-9a48c592eb">Чат нээгээгүй байна. Жагсаалтаас унших чатаа сонгоно уу.</p> : conversation.kind !== 'broadcast' || isAdmin ? (
+      {!conversation ? <p className="xstyle-9a48c592eb">Чат нээгээгүй байна. Жагсаалтаас унших чатаа сонгоно уу.</p> : conversation.kind !== 'broadcast' || canSendBroadcast ? (
         <form onSubmit={onSend} className="xstyle-2619c7ce0a">
-          {conversation.kind === 'broadcast' && isAdmin && <UnitTargetSelector
+          {conversation.kind === 'broadcast' && <UnitTargetSelector
             selectedUnits={targetUnits}
             setSelectedUnits={onTargetUnitsChange}
             label="Хүлээн авах нэгж"
+            allowedUnits={allowedUnits}
             compact
           />}
           <label className="xstyle-52939dd7b9">Мессеж

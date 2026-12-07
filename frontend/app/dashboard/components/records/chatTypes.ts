@@ -1,6 +1,6 @@
 export type ChatConversation = {
   conversation_id: string;
-  kind: 'private' | 'broadcast';
+  kind: 'private' | 'group' | 'broadcast';
   title: string;
   teacher_id?: string | null;
   unit?: string | null;

@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Header
 from fastapi.responses import Response
-from schemas.school_chat import ChatMessageCreate, ChatReadRequest
+from schemas.school_chat import ChatGroupCreate, ChatMessageCreate, ChatReadRequest
 from schemas.teacher_records import AnnouncementCreate, SurveyCreate, SurveyResponseCreate, SurveySubmissionCreate
 from services.school_announcements import create_announcement, list_announcements
-from services.school_chat import create_chat_message, delete_private_conversation, list_chat_conversations, list_chat_messages, list_chat_users, mark_chat_read
+from services.school_chat import create_chat_group, create_chat_message, delete_private_conversation, list_chat_conversations, list_chat_messages, list_chat_users, mark_chat_read
 from services.school_surveys import create_survey, delete_survey, export_survey_xlsx, list_surveys, respond_survey, submit_survey
 from services.school_notifications import list_notification_items
 from services.teacher_auth import get_authenticated_user
@@ -36,6 +36,13 @@ def get_chat_users(
     authorization: str | None = Header(default=None),
 ):
     return list_chat_users(get_authenticated_user(authorization), q)
+
+@router.post("/chat/groups")
+def post_chat_group(
+    group: ChatGroupCreate,
+    authorization: str | None = Header(default=None),
+):
+    return {"conversation": create_chat_group(get_authenticated_user(authorization), group)}
 
 @router.get("/chat/messages")
 def get_chat_messages(

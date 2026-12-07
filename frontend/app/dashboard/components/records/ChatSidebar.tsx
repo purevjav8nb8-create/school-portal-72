@@ -2,6 +2,8 @@
 
 import { formatTeacherName } from '../../utils/teacherName';
 import { ChatConversation, ChatUser } from './chatTypes';
+import ChatGroupComposer from './ChatGroupComposer';
+import type useChatGroupComposer from './useChatGroupComposer';
 
 interface Props {
   conversations: ChatConversation[];
@@ -10,6 +12,7 @@ interface Props {
   userQuery: string;
   searchResults: ChatUser[];
   searching: boolean;
+  groupComposer: ReturnType<typeof useChatGroupComposer>;
   onSearch: (query: string) => void;
   onUserSelect: (user: ChatUser) => void;
   onConversationSelect: (id: string) => void;
@@ -22,6 +25,7 @@ export default function ChatSidebar({
   userQuery,
   searchResults,
   searching,
+  groupComposer,
   onSearch,
   onUserSelect,
   onConversationSelect,
@@ -40,6 +44,7 @@ export default function ChatSidebar({
         />
         {searching && <small role="status" className="xstyle-9115531ad0">Хайж байна...</small>}
         {!searching && userQuery.trim().length >= 2 && searchResults.length === 0 && <small className="xstyle-9115531ad0">Хэрэглэгч олдсонгүй.</small>}
+        <ChatGroupComposer composer={groupComposer} searchResults={searchResults} />
         {searchResults.map((item) => (
           <button
             type="button"

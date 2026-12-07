@@ -2,7 +2,9 @@ from typing import Any
 from fastapi import HTTPException
 from services.school_announcements import _is_admin
 from services.school_surveys_common import _survey_is_open
-from services.teacher_portal_storage import list_school_surveys, list_survey_responses
+from services.school_announcements import _is_manager
+from services.manager_access import manager_units
+from services.teacher_portal_storage import list_school_surveys, list_survey_responses, list_teacher_profiles
 
 def list_surveys(current_user) -> list[dict[str, Any]]:
     try:
@@ -12,22 +14,41 @@ def list_surveys(current_user) -> list[dict[str, Any]]:
     except Exception as error:
         raise HTTPException(status_code=503, detail="Судалгаа уншигдсангүй.") from error
     surveys.sort(key=lambda item: item.get("createdAt", ""), reverse=True)
-    manageable_survey_ids = {
-        str(item.get("id"))
-        for item in surveys
-        if (
-            str(item.get("created_by", "")) == str(current_user.id)
-            or ("created_by" not in item and _is_admin(current_user))
-        )
-    }
     unit = str((current_user.user_metadata or {}).get("unit", "")).strip().upper()
-    if not _is_admin(current_user):
+    is_manager = _is_manager(current_user)
+    allowed_units = manager_units(current_user) if is_manager else set()
+    if is_manager:
+        surveys = [
+            item for item in surveys
+            if str(item.get("created_by", "")) == str(current_user.id)
+            or not item.get("target_units")
+            or bool(allowed_units.intersection(item.get("target_units", [])))
+        ]
+    elif not _is_admin(current_user):
         surveys = [
             item for item in surveys
             if str(item.get("created_by", "")) == str(current_user.id)
             or not item.get("target_units")
             or unit in item["target_units"]
         ]
+    manager_teacher_ids = set()
+    if is_manager:
+        manager_teacher_ids = {
+            str(profile.get("user_id"))
+            for profile in list_teacher_profiles()
+            if profile.get("role") == "teacher"
+            and profile.get("user_id")
+            and str(profile.get("unit") or "").strip().upper() in allowed_units
+        }
+    manageable_survey_ids = {
+        str(item.get("id"))
+        for item in surveys
+        if (
+            str(item.get("created_by", "")) == str(current_user.id)
+            or _is_admin(current_user)
+            or is_manager
+        )
+    }
     all_responses = list_survey_responses()
     own_responses = {}
     response_users: dict[str, dict[str, str]] = {}
@@ -38,6 +59,8 @@ def list_surveys(current_user) -> list[dict[str, Any]]:
         response = row.get("payload") or {}
         survey_id = str(response.get("survey_id", ""))
         user_id = str(row.get("teacher_id", ""))
+        if is_manager and user_id not in manager_teacher_ids:
+            continue
         question_index = str(response.get("question_index", 0))
         answer = response.get("option", response.get("answer"))
         if user_id == own_id:

@@ -14,9 +14,11 @@ function localDateTime(value: Date) {
 }
 
 export default function SurveyBoard({
+  allowedUnits,
   unreadNotificationKeys = new Set(),
   onSurveyViewed,
 }: {
+  allowedUnits?: string[];
   unreadNotificationKeys?: ReadonlySet<string>;
   onSurveyViewed?: (id: string) => void;
 }) {
@@ -153,7 +155,7 @@ export default function SurveyBoard({
   return <section>
     <h2 className="xstyle-0a3bd04ed3">Судалгаа</h2>
     <SurveyComposer
-      title={title} description={description} questions={questions} targetUnits={targetUnits}
+      title={title} description={description} questions={questions} targetUnits={targetUnits} allowedUnits={allowedUnits}
       startsAt={startsAt} endsAt={endsAt} setTitle={setTitle} setDescription={setDescription}
       setQuestions={setQuestions} setTargetUnits={setTargetUnits} setStartsAt={setStartsAt}
       setEndsAt={setEndsAt} onSubmit={create}

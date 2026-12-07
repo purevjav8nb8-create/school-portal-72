@@ -12,11 +12,12 @@ const apiUrl = backendBaseUrl;
 
 interface Props {
   boardType: 'Мэдээлэл' | 'Зар';
+  allowedUnits?: string[];
   unreadNotificationKeys?: ReadonlySet<string>;
   onAnnouncementViewed?: (id: string) => void;
 }
 
-export default function AnnouncementBoard({ boardType, unreadNotificationKeys = new Set(), onAnnouncementViewed }: Props) {
+export default function AnnouncementBoard({ boardType, allowedUnits, unreadNotificationKeys = new Set(), onAnnouncementViewed }: Props) {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -102,8 +103,8 @@ export default function AnnouncementBoard({ boardType, unreadNotificationKeys = 
             <small className="xstyle-9115531ad0">Амжилт, олимпиад, уралдаан тэмцээний мэдээлэл бүх багшид харагдана.</small>
           ) : (
             <>
-              <UnitTargetSelector selectedUnits={targetUnits} setSelectedUnits={setTargetUnits} label="Хэнд харагдах" />
-              <small className="xstyle-9115531ad0">“Бүгд” сонговол бүх нэгжийн багшид харагдана.</small>
+              <UnitTargetSelector selectedUnits={targetUnits} setSelectedUnits={setTargetUnits} label="Хэнд харагдах" allowedUnits={allowedUnits} />
+              <small className="xstyle-9115531ad0">{allowedUnits ? '“Бүгд” сонговол таны хариуцсан нэгжийн багшид харагдана.' : '“Бүгд” сонговол бүх нэгжийн багшид харагдана.'}</small>
             </>
           )}
           <button type="submit" disabled={busy} className="xstyle-7120abc6ea" style={{ "background": (busy ? '#cbd5e1' : 'var(--school-teal)'), "cursor": (busy ? 'wait' : 'pointer') }}>{busy ? 'Нийтэлж байна...' : `${boardType} нийтлэх`}</button>

@@ -25,8 +25,11 @@ class SchoolNotificationTests(unittest.TestCase):
 
         with (
             patch("services.school_notifications.list_announcements", return_value=[
+                {"id": "announcement-1", "kind": "Зар"},
             ]) as announcements,
-            patch("services.school_notifications.list_chat_conversations") as conversations,
+            patch("services.school_notifications.list_chat_conversations", return_value=[
+                {"unread_message_ids": ["message-1"]},
+            ]) as conversations,
             patch("services.school_notifications.list_teacher_profiles", return_value=[
                 {"user_id": "teacher-1", "role": "teacher", "unit": "БУЗАН"},
                 {"user_id": "manager-1", "role": "manager"},
@@ -35,9 +38,13 @@ class SchoolNotificationTests(unittest.TestCase):
         ):
             items = list_notification_items(manager)
 
-        self.assertEqual(items, [{"id": "teacher-1:program-plan:2026-01-02", "category": "Хянах"}])
-        announcements.assert_not_called()
-        conversations.assert_not_called()
+        self.assertEqual(items, [
+            {"id": "teacher-1:program-plan:2026-01-02", "category": "Хянах"},
+            {"id": "announcement-1", "category": "Зар"},
+            {"id": "message-1", "category": "Чат"},
+        ])
+        announcements.assert_called_once_with(manager)
+        conversations.assert_called_once_with(manager)
 
     def test_teacher_notification_summary_includes_only_returned_plans(self):
         teacher = SimpleNamespace(

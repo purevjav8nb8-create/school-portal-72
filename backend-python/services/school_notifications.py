@@ -62,13 +62,12 @@ def list_notification_items(user) -> list[dict[str, str]]:
             role = "teacher"
     if role == "manager":
         _manager_items(items, user)
-    else:
-        for announcement in list_announcements(user):
-            category = "Мэдээлэл" if announcement.get("kind") == "Мэдээлэл" else "Зар"
-            _append(items, announcement.get("id"), category)
-        for conversation in list_chat_conversations(user):
-            for message_id in conversation.get("unread_message_ids", []):
-                _append(items, message_id, "Чат")
+    for announcement in list_announcements(user):
+        category = "Мэдээлэл" if announcement.get("kind") == "Мэдээлэл" else "Зар"
+        _append(items, announcement.get("id"), category)
+    for conversation in list_chat_conversations(user):
+        for message_id in conversation.get("unread_message_ids", []):
+            _append(items, message_id, "Чат")
     if role == "teacher":
         for index, plan in enumerate(get_portal_collection(str(user.id), "program_plans") or []):
             if not (plan.get("returned") or plan.get("review_status") == "returned"):

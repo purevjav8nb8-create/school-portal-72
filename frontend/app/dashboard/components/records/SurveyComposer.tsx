@@ -9,12 +9,13 @@ import UnitTargetSelector from './UnitTargetSelector';
 
 export default function SurveyComposer({
   title, description, questions, targetUnits, startsAt, endsAt,
-  setTitle, setDescription, setQuestions, setTargetUnits, setStartsAt, setEndsAt, onSubmit,
+  allowedUnits, setTitle, setDescription, setQuestions, setTargetUnits, setStartsAt, setEndsAt, onSubmit,
 }: {
   title: string;
   description: string;
   questions: SurveyQuestion[];
   targetUnits: string[];
+  allowedUnits?: string[];
   startsAt: string;
   endsAt: string;
   setTitle: Dispatch<SetStateAction<string>>;
@@ -48,7 +49,7 @@ export default function SurveyComposer({
       </>}
     </fieldset>)}
     <button type="button" onClick={() => setQuestions((current) => [...current, { text: '', type: 'single_choice', options: ['', ''] }])}>+ Асуулт нэмэх</button>
-    <UnitTargetSelector selectedUnits={targetUnits} setSelectedUnits={setTargetUnits} label="Судалгаа авах нэгж" />
+    <UnitTargetSelector selectedUnits={targetUnits} setSelectedUnits={setTargetUnits} label="Судалгаа авах нэгж" allowedUnits={allowedUnits} />
     <button type="submit">Судалгаа нийтлэх</button>
   </form>}</FloatingComposer>;
 }

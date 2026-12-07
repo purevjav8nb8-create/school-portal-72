@@ -13,6 +13,11 @@ _MAX_MESSAGES = 500
 
 _CHAT_UNITS = {"БАЗАН", "БУЗАН", "НУЗАН"}
 
+
+def _is_manager(user) -> bool:
+    app_metadata = user.get("app_metadata", {}) if isinstance(user, dict) else (getattr(user, "app_metadata", None) or {})
+    return app_metadata.get("role") == "manager"
+
 def _metadata(user) -> dict[str, Any]:
     return user if isinstance(user, dict) else (getattr(user, "user_metadata", None) or {})
 

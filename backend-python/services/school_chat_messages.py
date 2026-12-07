@@ -4,12 +4,14 @@ from uuid import uuid4
 from fastapi import HTTPException
 from database import supabase
 from schemas.school_chat import ChatMessageCreate
-from services.school_announcements import _is_admin
+from services.school_announcements import _is_admin, _is_manager
 from services.school_chat_access import _conversation_messages, _private_participants
-from services.school_chat_common import _CHAT_TABLE, _CHAT_UNITS, _READ_TABLE, _chat_user_by_id, _load_conversation_rows, _read_ids, _require_database, _user_id, _user_name
+from services.manager_access import manager_units
+from services.school_chat_common import _CHAT_TABLE, _CHAT_UNITS, _READ_TABLE, _chat_user_by_id, _load_conversation_rows, _metadata, _read_ids, _require_database, _user_id, _user_name
 
 def create_chat_message(user, submission: ChatMessageCreate) -> dict[str, Any]:
     is_admin = _is_admin(user)
+    is_manager = _is_manager(user)
     user_id = _user_id(user)
     conversation_id = submission.conversation_id.strip()
     body = submission.body.strip()
@@ -17,16 +19,29 @@ def create_chat_message(user, submission: ChatMessageCreate) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail="Мессеж 1-5000 тэмдэгт байна.")
 
     if conversation_id == "broadcast":
-        if not is_admin:
-            raise HTTPException(status_code=403, detail="Нийт мессежийг зөвхөн админ илгээнэ.")
         if any(unit not in _CHAT_UNITS for unit in submission.target_units):
             raise HTTPException(status_code=422, detail="Нэгжийн сонголт буруу байна.")
+        permitted_units = (
+            _CHAT_UNITS
+            if is_admin
+            else manager_units(user)
+            if is_manager
+            else {str(_metadata(user).get("unit", "")).strip().upper()}
+        )
+        if not submission.target_units or not set(submission.target_units).issubset(permitted_units):
+            raise HTTPException(status_code=403, detail="Нийт мессежийг зөвхөн өөрийн эсвэл хариуцсан нэгждээ илгээнэ.")
         recipient_id = None
         conversation_type = "broadcast"
         target_units = list(dict.fromkeys(submission.target_units))
+    elif conversation_id.startswith("group:"):
+        _conversation_messages(conversation_id, user)
+        recipient_id = None
+        conversation_type = "group"
+        target_units = []
     else:
         if not conversation_id.startswith("private:"):
             raise HTTPException(status_code=422, detail="Чатын дугаар буруу байна.")
+        _conversation_messages(conversation_id, user)
         existing_rows = _load_conversation_rows(conversation_id)
         participants = _private_participants(conversation_id, existing_rows)
         if user_id not in participants:
@@ -68,6 +83,7 @@ def mark_chat_read(user, conversation_id: str) -> dict[str, int]:
         and str(row.get("sender_id")) != user_id
         and (
             conversation_id == "broadcast"
+            or conversation_id.startswith("group:")
             or str(row.get("recipient_id")) == user_id
         )
     ]

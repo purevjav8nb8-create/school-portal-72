@@ -16,6 +16,7 @@ import TeacherDetailModal from './TeacherDetailModal';
 import AdminTrainingPanel from './AdminTrainingPanel';
 import DataUsagePanel from './DataUsagePanel';
 import AcademicSchedulePanel from './AcademicSchedulePanel';
+import { managerDashboardScope } from './adminDashboardScope';
 import type { AdminDashboardViewProps } from './AdminDashboardView.types';
 
 export default function AdminDashboardView({
@@ -48,24 +49,11 @@ export default function AdminDashboardView({
   reportSubject,
   setReportSubject,
 }: AdminDashboardViewProps) {
-  const managerBands = user.manager_bands;
-  const managerAllowedUnits = managerBands === undefined
-    ? ['БАЗАН' as const, ...(user.manager_unit ? [user.manager_unit] : [])]
-    : [
-      ...(managerBands.includes('primary') ? ['БАЗАН' as const] : []),
-      ...(managerBands.some((band) => band === 'middle' || band === 'high')
-        ? user.manager_unit ? [user.manager_unit] : []
-        : []),
-    ];
-  const managerObjectiveGrades = managerBands
-    ? [
-      ...(managerBands.includes('primary') ? [1, 2, 3, 4, 5] : []),
-      ...(managerBands.includes('middle') ? [6, 7, 8, 9] : []),
-      ...(managerBands.includes('high') ? [10, 11, 12] : []),
-    ]
-    : undefined;
-  const managerCanManageObjectives = managerBands === undefined
-    || managerBands.some((band) => band === 'middle' || band === 'high');
+  const {
+    allowedUnits: managerAllowedUnits,
+    objectiveGrades: managerObjectiveGrades,
+    canManageObjectives: managerCanManageObjectives,
+  } = managerDashboardScope(user);
   const activeTeachers = teachers.filter((teacher) => teacher.attendance !== 'Тасалсан').length;
   const unitStats = {
     bazanTotal: teachers.filter((teacher) => teacher.unit === 'БАЗАН').length,
@@ -88,12 +76,7 @@ export default function AdminDashboardView({
               notificationCounts={notificationCounts}
               notificationError={notificationError}
               categories={user.role === 'manager'
-                ? [
-                  'Ирц',
-                  'Хуваарь',
-                  'Хянах',
-                  ...(managerCanManageObjectives ? ['Суралцахуйн зорилт' as const] : []),
-                ]
+                ? ['Ирц', 'Хуваарь', 'Хянах', ...(managerCanManageObjectives ? ['Суралцахуйн зорилт' as const] : []), 'Үнэлгээ', 'Мэдээлэл', 'Оролцоо', 'Сургалт', 'Судалгаа', 'Зар', 'Чат']
                 : ['Ирц', 'Хуваарь', 'Хянах', 'Суралцахуйн зорилт', 'Үнэлгээ', 'Мэдээлэл', 'Оролцоо', 'Сургалт', 'Судалгаа', 'Зар', 'Чат']}
             />
             <AdminTeacherTools
@@ -115,7 +98,7 @@ export default function AdminDashboardView({
         </aside>
         <section className="xstyle-7d7e9fddbe">
           {user.role === 'manager'
-            && (managerBands === undefined || managerBands.some((band) => band === 'middle' || band === 'high'))
+            && managerCanManageObjectives
             && !user.manager_unit
             && <p role="alert" className="xstyle-e1799de988">Хариуцах ЗАН тохируулаагүй байна. Админаас БУЗАН эсвэл НУЗАН-ы аль нэгийг сонгуулна уу.</p>}
           {teacherLoadError && <p role="alert" className="xstyle-2bd9f001e3">{teacherLoadError}</p>}
@@ -170,11 +153,13 @@ export default function AdminDashboardView({
               allowedGrades={user.role === 'manager' ? managerObjectiveGrades : undefined}
             />}
             {activeCategory === 'Судалгаа' && <SurveyBoard
+              allowedUnits={user.role === 'manager' ? managerAllowedUnits : undefined}
               unreadNotificationKeys={unreadNotificationKeys}
               onSurveyViewed={(id) => onNotificationItemViewed('Судалгаа', id)}
             />}
             {activeCategory === 'Чат' && <ChatBoard
-              isAdmin
+              canSendBroadcast
+              allowedUnits={user.role === 'manager' ? managerAllowedUnits : undefined}
               showUnreadCount={user.role === 'manager'}
               onConversationViewed={(ids) => ids.forEach((id) => onNotificationItemViewed('Чат', id))}
             />}
@@ -189,18 +174,20 @@ export default function AdminDashboardView({
             />}
             {activeCategory === 'Зар' && <AnnouncementBoard
               boardType="Зар"
+              allowedUnits={user.role === 'manager' ? managerAllowedUnits : undefined}
               unreadNotificationKeys={unreadNotificationKeys}
               onAnnouncementViewed={(id) => onNotificationItemViewed('Зар', id)}
             />}
             {activeCategory === 'Data ашиглалт' && <DataUsagePanel />}
           </div>
         </section>
-        {user.role === 'admin' && <QuickActions
+        {(user.role === 'admin' || user.role === 'manager') && <QuickActions
           unit={activeUnit}
           category={activeCategory}
           month={selectedMonth}
           gradeBand={reportGradeBand}
           subject={reportSubject}
+          showExternalLinks={user.role === 'admin'}
         />}
       </div>
       <TeacherDetailModal teacher={selectedTeacher} selectedMonth={selectedMonth} onClose={onCloseTeacher} onTeacherUpdated={onTeacherUpdated} />

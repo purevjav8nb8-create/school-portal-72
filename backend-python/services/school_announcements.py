@@ -11,15 +11,19 @@ from services.teacher_portal_storage import (
     list_school_announcements,
     save_school_announcement,
 )
+from services.manager_access import manager_units
 
-_PUBLIC_INFO_TYPES = {"Амжилт", "Олимпиад", "Уралдаан, тэмцээн"}
-_PRIVATE_INFO_TYPES = {"Оролцоо"}
+_PUBLIC_INFO_TYPES = {"Амжилт", "Оролцоо", "Олимпиад", "Уралдаан, тэмцээн"}
 
 
 def _is_admin(user) -> bool:
     email = (user.email or "").lower()
     configured_email = os.getenv("ADMIN_EMAIL", "admin@moes.edu.mn").lower()
-    return (user.app_metadata or {}).get("role") in {"admin", "manager"} or email == configured_email
+    return (user.app_metadata or {}).get("role") == "admin" or email == configured_email
+
+
+def _is_manager(user) -> bool:
+    return (user.app_metadata or {}).get("role") == "manager" and not _is_admin(user)
 
 
 def _can_view_announcement(item: dict[str, Any], author_id: str, current_user) -> bool:
@@ -29,12 +33,13 @@ def _can_view_announcement(item: dict[str, Any], author_id: str, current_user) -
         return True
 
     info_type = item.get("info_type")
-    if item.get("kind") == "Мэдээлэл" and info_type in _PRIVATE_INFO_TYPES:
-        return current_user.id == author_id
     if item.get("kind") == "Мэдээлэл" and info_type in _PUBLIC_INFO_TYPES:
         return True
 
     targets = item.get("target_units", [])
+    if _is_manager(current_user):
+        allowed_units = manager_units(current_user)
+        return not targets or bool(allowed_units.intersection(targets))
     current_unit = str((current_user.user_metadata or {}).get("unit", "")).strip().upper()
     return not targets or current_unit in targets
 
@@ -73,6 +78,11 @@ def list_announcements(current_user=None, kind: str | None = None) -> list[dict[
 
 
 def create_announcement(author_user, announcement: AnnouncementCreate) -> dict[str, Any]:
+    target_units = announcement.target_units
+    if _is_manager(author_user) and announcement.kind == "Зар":
+        allowed_units = manager_units(author_user)
+        if not target_units or not set(target_units).issubset(allowed_units):
+            raise HTTPException(status_code=403, detail="Зарыг зөвхөн хариуцсан нэгждээ нийтэлнэ.")
     item = {
         "id": str(uuid4()),
         "title": announcement.title,
@@ -83,7 +93,7 @@ def create_announcement(author_user, announcement: AnnouncementCreate) -> dict[s
         "target_units": (
             []
             if announcement.kind == "Мэдээлэл" and announcement.info_type in _PUBLIC_INFO_TYPES
-            else announcement.target_units
+            else target_units
         ),
         "kind": announcement.kind,
         "info_type": announcement.info_type,

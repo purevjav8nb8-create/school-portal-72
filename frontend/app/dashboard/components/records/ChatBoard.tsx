@@ -5,14 +5,15 @@ import ChatSidebar from './ChatSidebar';
 import useChatBoard from './useChatBoard';
 
 interface Props {
-  isAdmin?: boolean;
+  canSendBroadcast?: boolean;
+  allowedUnits?: string[];
   showUnreadCount?: boolean;
   onConversationViewed?: (ids: string[]) => void;
 }
 
-export default function ChatBoard({ isAdmin = false, showUnreadCount = false, onConversationViewed }: Props) {
+export default function ChatBoard({ canSendBroadcast = false, allowedUnits, showUnreadCount = false, onConversationViewed }: Props) {
   const {
-    conversations, selectedId, messages, userQuery, searchResults, searching, draft, targetUnits,
+    conversations, selectedId, messages, userQuery, searchResults, searching, draft, targetUnits, groupComposer,
     loading, sending, deletingConversation, errorMessage, setUserQuery, setDraft, setTargetUnits,
     setSelectedUser, setSelectedId, setMessages, selectedConversation, send, deleteConversation,
   } = useChatBoard({ onConversationViewed });
@@ -33,6 +34,7 @@ export default function ChatBoard({ isAdmin = false, showUnreadCount = false, on
             userQuery={userQuery}
             searchResults={searchResults}
             searching={searching}
+            groupComposer={groupComposer}
             onSearch={setUserQuery}
             onUserSelect={(user) => {
               setSelectedUser(user);
@@ -47,9 +49,10 @@ export default function ChatBoard({ isAdmin = false, showUnreadCount = false, on
           <ChatMessagesPane
             conversation={selectedConversation}
             messages={messages}
-            isAdmin={isAdmin}
+            canSendBroadcast={canSendBroadcast}
             draft={draft}
             targetUnits={targetUnits}
+            allowedUnits={allowedUnits}
             sending={sending}
             canDeleteConversation={selectedConversation?.kind === 'private' && conversations.some((conversation) => conversation.conversation_id === selectedId)}
             deletingConversation={deletingConversation}

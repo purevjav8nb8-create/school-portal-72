@@ -151,6 +151,8 @@ export default function TeacherDashboardView({
             {activeCategory === 'Оролцоо' && <ActivityPanel unit={user.unit} subjects={user.subjects ?? (user.subject ? [user.subject] : [])} activities={activities} author={`${user.last_name} ${user.first_name}`.trim() || user.email} onSubmit={onActivity} />}
             {activeCategory === 'Судалгаа' && <SurveyBoard />}
             {activeCategory === 'Чат' && <ChatBoard
+              canSendBroadcast
+              allowedUnits={[teacher.unit]}
               showUnreadCount
               onConversationViewed={(ids) => ids.forEach((id) => onNotificationItemViewed('Чат', id))}
             />}

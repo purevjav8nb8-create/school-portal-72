@@ -9,15 +9,18 @@ export default function UnitTargetSelector({
   setSelectedUnits,
   label,
   compact = false,
+  allowedUnits = SCHOOL_UNITS,
 }: {
   selectedUnits: string[];
   setSelectedUnits: Dispatch<SetStateAction<string[]>>;
   label?: string;
   compact?: boolean;
+  allowedUnits?: readonly string[];
 }) {
-  const allSelected = SCHOOL_UNITS.every((unit) => selectedUnits.includes(unit));
+  const units = SCHOOL_UNITS.filter((unit) => allowedUnits.includes(unit));
+  const allSelected = units.length > 0 && units.every((unit) => selectedUnits.includes(unit));
 
-  const selectAll = () => setSelectedUnits([...SCHOOL_UNITS]);
+  const selectAll = () => setSelectedUnits([...units]);
   const toggleUnit = (unit: string, checked: boolean) => {
     setSelectedUnits((current) => {
       return checked
@@ -37,7 +40,7 @@ export default function UnitTargetSelector({
       >
         Бүгд
       </button>
-      {SCHOOL_UNITS.map((unit) => (
+      {units.map((unit) => (
         <label key={unit} style={{ "marginRight": (compact ? 8 : 10), "fontSize": (compact ? 12 : undefined) }}>
           <input
             type="checkbox"

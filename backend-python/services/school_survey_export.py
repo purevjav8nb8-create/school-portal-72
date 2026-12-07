@@ -3,8 +3,9 @@ from typing import Any
 from urllib.parse import quote
 from fastapi import HTTPException
 from openpyxl import Workbook
-from services.school_announcements import _is_admin
-from services.teacher_portal_storage import get_school_survey, list_survey_responses
+from services.school_announcements import _is_admin, _is_manager
+from services.manager_access import manager_units
+from services.teacher_portal_storage import get_school_survey, list_survey_responses, list_teacher_profiles
 
 def export_survey_xlsx(current_user, survey_id: str) -> tuple[bytes, str]:
     row = get_school_survey(survey_id)
@@ -12,10 +13,16 @@ def export_survey_xlsx(current_user, survey_id: str) -> tuple[bytes, str]:
         raise HTTPException(status_code=404, detail="Судалгаа олдсонгүй.")
 
     survey = row.get("payload") or {}
-    if str(survey.get("created_by", "")) != str(current_user.id) and "created_by" in survey:
+    is_owner = str(survey.get("created_by", "")) == str(current_user.id)
+    is_manager = _is_manager(current_user)
+    allowed_units = manager_units(current_user) if is_manager else set()
+    targets = survey.get("target_units") or []
+    manager_can_view = is_manager and (not targets or bool(allowed_units.intersection(targets)))
+    if not is_owner and not manager_can_view and not _is_admin(current_user) and "created_by" in survey:
         raise HTTPException(status_code=403, detail="Энэ судалгааны нэгтгэлийг зөвхөн оруулсан хэрэглэгч харах боломжтой.")
     if "created_by" not in survey and not _is_admin(current_user):
-        raise HTTPException(status_code=403, detail="Энэ судалгааны нэгтгэлийг зөвхөн оруулсан хэрэглэгч харах боломжтой.")
+        if not manager_can_view:
+            raise HTTPException(status_code=403, detail="Энэ судалгааны нэгтгэлийг зөвхөн оруулсан хэрэглэгч харах боломжтой.")
 
     questions = survey.get("questions", [])
     if not questions:
@@ -41,8 +48,19 @@ def export_survey_xlsx(current_user, survey_id: str) -> tuple[bytes, str]:
 
     grouped_responses: dict[str, list[dict[str, Any]]] = {}
     respondent_names: dict[str, str] = {}
+    manager_teacher_ids = set()
+    if is_manager:
+        manager_teacher_ids = {
+            str(profile.get("user_id"))
+            for profile in list_teacher_profiles()
+            if profile.get("role") == "teacher"
+            and profile.get("user_id")
+            and str(profile.get("unit") or "").strip().upper() in allowed_units
+        }
     for response_row in list_survey_responses(survey_id):
         teacher_id = str(response_row.get("teacher_id", ""))
+        if is_manager and teacher_id not in manager_teacher_ids:
+            continue
         grouped_responses.setdefault(teacher_id, []).append(response_row.get("payload") or {})
         respondent_names[teacher_id] = response_row.get("respondent_name") or "Нэргүй багш"
 

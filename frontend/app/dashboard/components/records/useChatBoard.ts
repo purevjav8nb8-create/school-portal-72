@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { ChatConversation, ChatMessage, ChatUser } from './chatTypes';
 import { chatRequest } from './chatApi';
+import useChatGroupComposer from './useChatGroupComposer';
 
 interface Options {
   onConversationViewed?: (ids: string[]) => void;
@@ -28,6 +29,12 @@ export default function useChatBoard({ onConversationViewed }: Options) {
     setConversations(result);
     return result;
   }, []);
+  const groupComposer = useChatGroupComposer(async (conversation) => {
+    await loadConversations();
+    setSelectedId(conversation.conversation_id);
+    setSelectedUser(null);
+    setMessages([]);
+  });
 
   useEffect(() => {
     const query = userQuery.trim();
@@ -191,5 +198,6 @@ export default function useChatBoard({ onConversationViewed }: Options) {
     conversations, selectedId, messages, userQuery, searchResults, searching, draft, targetUnits,
     loading, sending, deletingConversation, errorMessage, setUserQuery, setDraft, setTargetUnits,
     setSelectedUser, setSelectedId, setMessages, selectedConversation, send, deleteConversation,
+    groupComposer,
   };
 }

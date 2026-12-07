@@ -3,7 +3,8 @@ from typing import Any
 from uuid import uuid4
 from fastapi import HTTPException
 from schemas.teacher_records import SurveyCreate, SurveyResponseCreate, SurveySubmissionCreate
-from services.school_announcements import _is_admin
+from services.school_announcements import _is_admin, _is_manager
+from services.manager_access import manager_units
 from services.school_surveys_common import _survey_is_open
 from services.school_survey_listing import list_surveys
 from services.teacher_portal_storage import (
@@ -15,6 +16,11 @@ from services.teacher_portal_storage import (
 )
 
 def create_survey(user, survey: SurveyCreate) -> dict[str, Any]:
+    if _is_manager(user) and (
+        not survey.target_units
+        or not set(survey.target_units).issubset(manager_units(user))
+    ):
+        raise HTTPException(status_code=403, detail="Судалгааг зөвхөн хариуцсан нэгждээ нийтэлнэ.")
     item = {
         "id": str(uuid4()), "title": survey.title, "description": survey.description,
         "questions": [question.model_dump() for question in survey.questions],
