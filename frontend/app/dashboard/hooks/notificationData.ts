@@ -87,7 +87,6 @@ export async function fetchNotificationItems(
   role: 'admin' | 'manager' | 'teacher',
   accessToken: string,
 ): Promise<NotificationItem[]> {
-  if (role === 'admin') return [];
   const headers = { Authorization: `Bearer ${accessToken}` };
   const response = await fetchNotificationResponse(`${apiUrl}/api/teachers/notifications/items`, headers);
   return await readResponse<NotificationItem[]>(response);

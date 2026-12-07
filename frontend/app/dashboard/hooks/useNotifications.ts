@@ -10,7 +10,7 @@ export type NotificationCounts = Partial<Record<DashboardCategory, number>>;
 const emptyItems: NotificationItem[] = [];
 
 export function useNotifications(role: 'admin' | 'manager' | 'teacher', enabled = true) {
-  const notificationsEnabled = enabled && role !== 'admin';
+  const notificationsEnabled = enabled;
   const [items, setItems] = useState<NotificationItem[]>(emptyItems);
   const [counts, setCounts] = useState<NotificationCounts>({});
   const [unreadItems, setUnreadItems] = useState<Set<string>>(new Set());

@@ -9,6 +9,7 @@ from services.teacher_portal_storage import (
     list_teacher_profiles,
 )
 from services.manager_access import manager_can_review_grade, manager_units
+from services.school_survey_listing import list_surveys
 
 
 def _append(items: list[dict[str, str]], item_id: Any, category: str) -> None:
@@ -62,6 +63,12 @@ def list_notification_items(user) -> list[dict[str, str]]:
             role = "teacher"
     if role == "manager":
         _manager_items(items, user)
+    if role == "admin":
+        for survey in list_surveys(user):
+            survey_id = str(survey.get("id") or "")
+            _append(items, survey_id, "Судалгаа")
+            for respondent_id in survey.get("response_ids", []):
+                _append(items, f"{survey_id}:{respondent_id}", "Судалгаа")
     for announcement in list_announcements(user):
         category = "Мэдээлэл" if announcement.get("kind") == "Мэдээлэл" else "Зар"
         _append(items, announcement.get("id"), category)

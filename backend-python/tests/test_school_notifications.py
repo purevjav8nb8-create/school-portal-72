@@ -69,6 +69,37 @@ class SchoolNotificationTests(unittest.TestCase):
             "category": "Хөтөлбөр",
         }])
 
+    def test_admin_notifications_include_surveys_responses_announcements_and_chat(self):
+        admin = SimpleNamespace(
+            id="admin-1",
+            email="admin@moes.edu.mn",
+            app_metadata={"role": "admin"},
+            user_metadata={},
+        )
+
+        with (
+            patch("services.school_notifications.list_surveys", return_value=[
+                {"id": "survey-1", "response_ids": ["teacher-1", "teacher-2"]},
+            ]),
+            patch("services.school_notifications.list_announcements", return_value=[
+                {"id": "info-1", "kind": "Мэдээлэл"},
+                {"id": "announcement-1", "kind": "Зар"},
+            ]),
+            patch("services.school_notifications.list_chat_conversations", return_value=[
+                {"unread_message_ids": ["message-1"]},
+            ]),
+        ):
+            items = list_notification_items(admin)
+
+        self.assertEqual(items, [
+            {"id": "survey-1", "category": "Судалгаа"},
+            {"id": "survey-1:teacher-1", "category": "Судалгаа"},
+            {"id": "survey-1:teacher-2", "category": "Судалгаа"},
+            {"id": "info-1", "category": "Мэдээлэл"},
+            {"id": "announcement-1", "category": "Зар"},
+            {"id": "message-1", "category": "Чат"},
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()
