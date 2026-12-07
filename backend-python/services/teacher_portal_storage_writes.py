@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import time
 from typing import Any
 from uuid import uuid4
 
@@ -170,6 +171,23 @@ def replace_portal_collection(
             ),
             "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
         )
+
+
+def delete_program_plan(user, plan_id: str) -> None:
+    client = common._client()
+    for attempt in range(2):
+        try:
+            common._execute(
+                client.table("teacher_program_plans").delete()
+                .eq("teacher_id", str(user.id))
+                .eq("plan_id", plan_id),
+                "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
+            )
+            return
+        except HTTPException as error:
+            if error.status_code != 503 or attempt == 1:
+                raise
+            time.sleep(0.25)
 
 
 def save_teacher_portal_data(user, portal_data: dict[str, Any]):

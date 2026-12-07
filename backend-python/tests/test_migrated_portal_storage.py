@@ -2,11 +2,12 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from fastapi import HTTPException
 from schemas.teacher_records import AnnouncementCreate
 from services.school_announcements import create_announcement, list_announcements
 from services.school_survey_listing import list_surveys
 from services.teacher_portal_common import save_teacher_portal_data, teacher_portal_data
-from services.teacher_portal_storage import replace_portal_collection
+from services.teacher_portal_storage import delete_program_plan, replace_portal_collection
 
 
 class _Query:
@@ -19,6 +20,7 @@ class _Query:
         return self
 
     def eq(self, field, value):
+        self.client.calls.append(("eq", self.table_name, field, value))
         return self
 
     def order(self, field):
@@ -118,6 +120,39 @@ class MigratedPortalStorageTests(unittest.TestCase):
         self.assertEqual(upsert[1], "teacher_program_plans")
         self.assertEqual(upsert[3], "teacher_id,plan_id")
         self.assertEqual([row["plan_id"] for row in upsert[2]], ["plan-1", "plan-2"])
+
+    def test_program_plan_delete_targets_the_teacher_and_retries_once_on_503(self):
+        client = _Supabase()
+        user = SimpleNamespace(id="teacher-1")
+        transient_error = HTTPException(status_code=503, detail="temporary")
+
+        with (
+            patch("services.teacher_portal_storage.supabase", client),
+            patch("services.teacher_portal_storage.mock_data_enabled", return_value=False),
+            patch(
+                "services.teacher_portal_storage_writes.common._execute",
+                side_effect=[transient_error, None],
+            ) as execute,
+            patch("services.teacher_portal_storage_writes.time.sleep") as sleep,
+        ):
+            delete_program_plan(user, "plan-1")
+
+        self.assertEqual(execute.call_count, 2)
+        self.assertEqual(
+            [call for call in client.calls if call[0] == "delete"],
+            [("delete", "teacher_program_plans")] * 2,
+        )
+        filters = [call[2:] for call in client.calls if call[0] == "eq"]
+        self.assertEqual(
+            filters,
+            [
+                ("teacher_id", "teacher-1"),
+                ("plan_id", "plan-1"),
+                ("teacher_id", "teacher-1"),
+                ("plan_id", "plan-1"),
+            ],
+        )
+        sleep.assert_called_once_with(0.25)
 
     def test_teacher_announcement_is_written_to_announcement_table(self):
         client = _Supabase()

@@ -8,7 +8,7 @@ from schemas.teachers import HomeroomClassesUpdate, TrainingCreate
 from services.mock_school_data import get_mock_teacher_by_id, mock_data_enabled, update_mock_teacher_classes, update_mock_teacher_portal
 from services.attendance_automation import school_today
 from services.teacher_portal_common import validate_teacher_class
-from services.teacher_portal_storage import get_portal_collection, replace_portal_collection
+from services.teacher_portal_storage import delete_program_plan, get_portal_collection, replace_portal_collection
 from services.curriculum_alignment import (
     assess_plan_alignment,
     curriculum_alignment_enabled,
@@ -151,16 +151,26 @@ def submit_program_plan(
 
 
 def delete_my_program_plan(user, plan_id: str | None = None) -> None:
-    plans = get_portal_collection(str(user.id), "program_plans") or []
+    if mock_data_enabled():
+        plans = get_portal_collection(str(user.id), "program_plans") or []
+        target_id = plan_id
+        if target_id is None and len(plans) == 1:
+            target_id = str(plans[0].get("id", ""))
+        if target_id is None:
+            raise HTTPException(status_code=409, detail="Устгах төлөвлөгөөг сонгоно уу.")
+        updated = [plan for plan in plans if str(plan.get("id")) != target_id]
+        if len(updated) == len(plans):
+            raise HTTPException(status_code=404, detail="Хөтөлбөр, төлөвлөгөө олдсонгүй.")
+        replace_portal_collection(user, "program_plans", updated)
+        return
+
     target_id = plan_id
-    if target_id is None and len(plans) == 1:
-        target_id = str(plans[0].get("id", ""))
     if target_id is None:
-        raise HTTPException(status_code=409, detail="Устгах төлөвлөгөөг сонгоно уу.")
-    updated = [plan for plan in plans if str(plan.get("id")) != target_id]
-    if len(updated) == len(plans):
-        raise HTTPException(status_code=404, detail="Хөтөлбөр, төлөвлөгөө олдсонгүй.")
-    replace_portal_collection(user, "program_plans", updated)
+        plans = get_portal_collection(str(user.id), "program_plans") or []
+        if len(plans) != 1:
+            raise HTTPException(status_code=409, detail="Устгах төлөвлөгөөг сонгоно уу.")
+        target_id = str(plans[0].get("id", ""))
+    delete_program_plan(user, target_id)
 
 def add_my_activity(user, submission: ActivityCreate) -> dict[str, Any]:
     if submission.category == "Хичээлд суусан":

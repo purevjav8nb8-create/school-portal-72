@@ -4,10 +4,23 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 from schemas.teacher_records import ProgramPlanSubmit
-from services.teacher_portal_submissions import submit_program_plan
+from services.teacher_portal_submissions import delete_my_program_plan, submit_program_plan
 
 
 class ProgramPlanSubmissionTests(unittest.TestCase):
+    def test_plan_delete_uses_idempotent_targeted_storage_operation(self):
+        user = SimpleNamespace(id="teacher-1")
+
+        with (
+            patch("services.teacher_portal_submissions.mock_data_enabled", return_value=False),
+            patch("services.teacher_portal_submissions.get_portal_collection") as get_collection,
+            patch("services.teacher_portal_submissions.delete_program_plan") as delete_plan,
+        ):
+            delete_my_program_plan(user, "plan-1")
+
+        get_collection.assert_not_called()
+        delete_plan.assert_called_once_with(user, "plan-1")
+
     def test_keeps_uploaded_document_name(self):
         submission = ProgramPlanSubmit(
             documentUrl="https://res.cloudinary.com/test/image/upload/plan.pdf",

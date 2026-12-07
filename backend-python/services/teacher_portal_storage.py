@@ -61,6 +61,11 @@ def replace_portal_collection(
     return _writes.replace_portal_collection(user, collection, values, updated_at)
 
 
+def delete_program_plan(user, plan_id: str) -> None:
+    _sync_dependencies()
+    return _writes.delete_program_plan(user, plan_id)
+
+
 def save_teacher_portal_data(user, portal_data: dict[str, Any]):
     _sync_dependencies()
     return _writes.save_teacher_portal_data(user, portal_data)
