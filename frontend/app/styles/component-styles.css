@@ -1312,6 +1312,28 @@
   width: 100% !important;
 }
 
+.external-login-link {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  min-height: 56px !important;
+  padding: 8px 12px !important;
+  font-size: 15px !important;
+}
+
+.external-login-link-logo {
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  height: 36px !important;
+  object-fit: contain !important;
+}
+
+.external-login-link-logo-office {
+  object-fit: cover !important;
+  object-position: left center !important;
+}
+
 .xstyle-0f5f8bf9a8 {
   display: grid !important;
   gap: 8px !important;

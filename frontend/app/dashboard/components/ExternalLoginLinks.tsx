@@ -1,12 +1,13 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import { backendBaseUrl, fetchWithAuth } from '../../../lib/backendApi';
 import { LINKS } from '../constants/links';
 
 type Provider = 'gmail' | 'medle' | 'moes' | 'mozaik' | 'nuudel';
 type LoginCredential = { username: string; password: string };
-type LoginLink = { key: Provider; label: string; url?: string; color: string };
+type LoginLink = { key: Provider; label: string; url?: string; color: string; logo?: string };
 
 
 
@@ -17,11 +18,11 @@ export default function ExternalLoginLinks({ enableCredentialCopy = false }: { e
   const [errorMessage, setErrorMessage] = useState('');
   const [copyMessage, setCopyMessage] = useState('');
   const links: LoginLink[] = [
-    { key: 'gmail', label: '📧 Gmail', url: LINKS.gmail, color: '#2563eb' },
-    { key: 'medle', label: '🏢 Medle Office', url: LINKS.medle, color: '#0f766e' },
-    { key: 'mozaik', label: '📖 Mozaik', url: LINKS.mozaik, color: '#ea580c' },
-    { key: 'nuudel', label: '📚 Их Нүүдэл LMS', url: LINKS.lms, color: '#7c3aed' },
-    { key: 'moes', label: '🏫 MOES хаяг', color: '#1d4ed8' },
+    { key: 'gmail', label: 'Gmail', url: LINKS.gmail, color: '#4055e8', logo: '/external-logos/gmail.png' },
+    { key: 'medle', label: 'Medle Office', url: LINKS.medle, color: '#00796f', logo: '/external-logos/medle-office.svg' },
+    { key: 'mozaik', label: 'Mozaik', url: LINKS.mozaik, color: '#f4511e', logo: '/external-logos/mozaik.png' },
+    { key: 'nuudel', label: 'Их Нүүдэл LMS', url: LINKS.lms, color: '#8218e8', logo: '/external-logos/ih-nuudel.png' },
+    { key: 'moes', label: 'MOES хаяг', color: '#1d4ed8' },
   ];
 
   const openLogin = async (provider: Provider, url?: string) => {
@@ -63,13 +64,20 @@ export default function ExternalLoginLinks({ enableCredentialCopy = false }: { e
       {links.filter((link) => enableCredentialCopy || link.url).map((link) => (
         <button
           key={link.key}
-          className="xstyle-e8ec85ebba" style={{ "backgroundColor": (link.color) }}
+          className="xstyle-e8ec85ebba external-login-link" style={{ "backgroundColor": (link.color) }}
           title={link.url
             ? 'Нэвтрэх хуудас нээгдэнэ. Хэрэглэгчийн нэр, нууц үгийг тусад нь хуулж оруулаад өөрөө нэвтэрнэ.'
             : 'MOES хаягийн мэдээллээ хараад хуулна.'}
           onClick={() => void openLogin(link.key, link.url)}
         >
-          {link.label}
+          {link.logo && <Image
+            src={link.logo}
+            alt=""
+            width={36}
+            height={36}
+            className={`external-login-link-logo${link.key === 'medle' ? ' external-login-link-logo-office' : ''}`}
+          />}
+          <span>{link.label}</span>
         </button>
       ))}
       {enableCredentialCopy && selectedProvider && (

@@ -187,7 +187,7 @@ export default function AdminDashboardView({
           month={selectedMonth}
           gradeBand={reportGradeBand}
           subject={reportSubject}
-          showExternalLinks={user.role === 'admin'}
+          showExternalLinks
         />}
       </div>
       <TeacherDetailModal teacher={selectedTeacher} selectedMonth={selectedMonth} onClose={onCloseTeacher} onTeacherUpdated={onTeacherUpdated} />
