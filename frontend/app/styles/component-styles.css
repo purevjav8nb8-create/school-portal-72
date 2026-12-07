@@ -1320,9 +1320,14 @@
   gap: 8px !important;
   height: 34px !important;
   min-height: 34px !important;
-  padding: 3px 4px !important;
+  padding: 3px 8px !important;
   font-size: 12px !important;
   text-align: left !important;
+}
+
+.external-login-link > span {
+  flex: 1 1 auto !important;
+  text-align: center !important;
 }
 
 .external-login-link-logo {
