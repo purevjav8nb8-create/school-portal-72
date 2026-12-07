@@ -15,6 +15,13 @@ from services.curriculum_alignment import (
 )
 from services.learning_objectives import list_learning_objectives
 from services.curriculum_gemini_review import list_curriculum_reviews
+from services.manager_access import (
+    manager_can_review_grade,
+    manager_grades,
+    manager_units,
+    require_manager_plan,
+    require_manager_unit,
+)
 from services.mock_school_data import get_mock_teacher_by_id, load_mock_school_data, mock_data_enabled
 from services.teacher_portal_storage import (
     get_portal_collection,
@@ -33,6 +40,7 @@ def _get_teacher(user_id: str):
             id=user_id,
             email=teacher.get("email", ""),
             user_metadata={"role": "teacher"},
+            unit=teacher.get("unit", ""),
         )
     try:
         user = supabase.auth.admin.get_user_by_id(user_id).user
@@ -46,14 +54,34 @@ def _get_teacher(user_id: str):
     return user
 
 
-def list_teacher_records() -> list[dict[str, Any]]:
+def _require_manager_plan_access(reviewer: Any, teacher: Any, plan: dict[str, Any]) -> None:
+    if (getattr(reviewer, "app_metadata", None) or {}).get("role") != "manager":
+        return
+    if mock_data_enabled():
+        unit = getattr(teacher, "unit", "")
+    else:
+        profile = next(
+            (item for item in list_teacher_profiles() if str(item.get("user_id")) == str(teacher.id)),
+            None,
+        )
+        unit = profile.get("unit", "") if profile else ""
+    require_manager_unit(reviewer, str(unit or ""))
+    require_manager_plan(reviewer, plan)
+
+
+def list_teacher_records(request_user: Any = None, plans_only: bool = False) -> list[dict[str, Any]]:
+    is_manager = (getattr(request_user, "app_metadata", None) or {}).get("role") == "manager"
+    allowed_units = manager_units(request_user) if is_manager else None
     alignment_enabled = curriculum_alignment_enabled()
-    gemini_reviews = {} if mock_data_enabled() else list_curriculum_reviews()
+    gemini_reviews = {}
     objectives = {}
     if alignment_enabled:
+        grades = None
+        if is_manager:
+            grades = manager_grades(request_user)
         objectives = {
             (item.get("grade"), normalize_subject(str(item.get("subject", "")))): item
-            for item in list_learning_objectives()
+            for item in list_learning_objectives(grades=grades)
         }
 
     def enrich_plans(plans, owner_id: str):
@@ -89,6 +117,19 @@ def list_teacher_records() -> list[dict[str, Any]]:
             teachers = load_mock_school_data()["teachers"]
         except RuntimeError as error:
             raise HTTPException(status_code=503, detail="Багшийн материал уншигдсангүй.") from error
+        if is_manager:
+            teachers = [
+                teacher for teacher in teachers
+                if str(teacher.get("unit") or "") in allowed_units
+            ]
+            for teacher in teachers:
+                plans = teacher.get("program_plans") or (
+                    [teacher["program_plan"]] if isinstance(teacher.get("program_plan"), dict) else []
+                )
+                teacher["program_plans"] = [
+                    plan for plan in plans
+                    if manager_can_review_grade(request_user, plan.get("grade"))
+                ]
         return [
             {
                 "user_id": teacher["auth_id"],
@@ -103,26 +144,40 @@ def list_teacher_records() -> list[dict[str, Any]]:
                     or ([teacher["program_plan"]] if isinstance(teacher.get("program_plan"), dict) else []),
                     teacher["auth_id"],
                 ),
-                "trainings": teacher.get("trainings", []),
-                "activities": teacher.get("activities", []),
-                "evaluations": teacher.get("evaluations", []),
-                "awards": teacher.get("awards", []),
-                "professional_degrees": teacher.get("professional_degrees", []),
+                "trainings": [] if is_manager or plans_only else teacher.get("trainings", []),
+                "activities": [] if is_manager or plans_only else teacher.get("activities", []),
+                "evaluations": [] if is_manager or plans_only else teacher.get("evaluations", []),
+                "awards": [] if is_manager or plans_only else teacher.get("awards", []),
+                "professional_degrees": [] if is_manager or plans_only else teacher.get("professional_degrees", []),
                 "teaching_classes_updated_at": teacher.get("teaching_classes_updated_at"),
             }
             for teacher in teachers
         ]
 
     profiles = list_teacher_profiles()
-    portal_data_by_id = list_teacher_portal_data_by_id(collections=(
-        "program_plans",
-        "trainings",
-        "evaluations",
-        "activities",
-        "awards",
-        "professional_degrees",
-        "teaching_classes",
-    ))
+    if is_manager or plans_only:
+        profiles = [
+            profile for profile in profiles
+            if profile.get("role") == "teacher"
+            and (not is_manager or str(profile.get("unit") or "") in allowed_units)
+        ]
+        teacher_ids = {str(profile["user_id"]) for profile in profiles if profile.get("user_id")}
+        portal_data_by_id = list_teacher_portal_data_by_id(
+            collections=("program_plans",),
+            teacher_ids=teacher_ids,
+        )
+        gemini_reviews = list_curriculum_reviews(teacher_ids)
+    else:
+        portal_data_by_id = list_teacher_portal_data_by_id(collections=(
+            "program_plans",
+            "trainings",
+            "evaluations",
+            "activities",
+            "awards",
+            "professional_degrees",
+            "teaching_classes",
+        ))
+        gemini_reviews = list_curriculum_reviews()
     records = []
     admin_email = os.getenv("ADMIN_EMAIL", "admin@moes.edu.mn").lower()
     for profile in profiles:
@@ -131,6 +186,11 @@ def list_teacher_records() -> list[dict[str, Any]]:
         if email == admin_email or profile.get("role") in {"admin", "manager"} or profile.get("role") != "teacher":
             continue
         portal = portal_data_by_id.get(user_id, {})
+        plans = portal.get("program_plans") or (
+            [portal["program_plan"]] if isinstance(portal.get("program_plan"), dict) else []
+        )
+        if is_manager:
+            plans = [plan for plan in plans if manager_can_review_grade(request_user, plan.get("grade"))]
         records.append({
             "user_id": user_id,
             "teacher": {
@@ -139,16 +199,12 @@ def list_teacher_records() -> list[dict[str, Any]]:
                 "unit": profile.get("unit", ""),
                 "subject": profile.get("subject", ""),
             },
-            "program_plans": enrich_plans(
-                portal.get("program_plans")
-                or ([portal["program_plan"]] if isinstance(portal.get("program_plan"), dict) else []),
-                user_id,
-            ),
-            "trainings": portal.get("trainings", []),
-            "activities": portal.get("activities", []),
-            "evaluations": portal.get("evaluations", []),
-            "awards": portal.get("awards", []),
-            "professional_degrees": portal.get("professional_degrees", []),
+            "program_plans": enrich_plans(plans, user_id),
+            "trainings": [] if is_manager or plans_only else portal.get("trainings", []),
+            "activities": [] if is_manager or plans_only else portal.get("activities", []),
+            "evaluations": [] if is_manager or plans_only else portal.get("evaluations", []),
+            "awards": [] if is_manager or plans_only else portal.get("awards", []),
+            "professional_degrees": [] if is_manager or plans_only else portal.get("professional_degrees", []),
             "teaching_classes_updated_at": portal.get("teaching_classes_updated_at"),
         })
     return records
@@ -163,10 +219,16 @@ def _selected_plan(plans: list[dict[str, Any]], plan_id: str | None) -> dict[str
     return plan
 
 
-def review_program_plan(user_id: str, review: ProgramPlanReview, plan_id: str | None = None) -> dict[str, Any]:
+def review_program_plan(
+    user_id: str,
+    review: ProgramPlanReview,
+    plan_id: str | None = None,
+    reviewer: Any = None,
+) -> dict[str, Any]:
     user = _get_teacher(user_id)
     plans = get_portal_collection(str(user.id), "program_plans") or []
     program_plan = _selected_plan(plans, plan_id)
+    _require_manager_plan_access(reviewer, user, program_plan)
     if not program_plan:
         raise HTTPException(status_code=404, detail="Хөтөлбөр, төлөвлөгөө ирээгүй байна.")
     is_pdf = str(program_plan.get("documentName", "")).lower().endswith(".pdf")
@@ -185,20 +247,22 @@ def review_program_plan(user_id: str, review: ProgramPlanReview, plan_id: str | 
     return program_plan
 
 
-def delete_program_plan(user_id: str, plan_id: str | None = None) -> None:
+def delete_program_plan(user_id: str, plan_id: str | None = None, reviewer: Any = None) -> None:
     user = _get_teacher(user_id)
     plans = get_portal_collection(str(user.id), "program_plans") or []
     plan = _selected_plan(plans, plan_id)
+    _require_manager_plan_access(reviewer, user, plan)
     updated = [item for item in plans if str(item.get("id")) != str(plan.get("id"))]
     if len(updated) == len(plans):
         raise HTTPException(status_code=404, detail="Хөтөлбөр, төлөвлөгөө олдсонгүй.")
     replace_portal_collection(user, "program_plans", updated)
 
 
-def return_program_plan(user_id: str, plan_id: str | None = None) -> dict[str, Any]:
+def return_program_plan(user_id: str, plan_id: str | None = None, reviewer: Any = None) -> dict[str, Any]:
     user = _get_teacher(user_id)
     plans = get_portal_collection(str(user.id), "program_plans") or []
     program_plan = _selected_plan(plans, plan_id)
+    _require_manager_plan_access(reviewer, user, program_plan)
     if program_plan.get("approved"):
         raise HTTPException(status_code=409, detail="Батлагдсан төлөвлөгөөг багшид буцаах боломжгүй.")
     program_plan["returned"] = True
@@ -215,6 +279,7 @@ def create_program_plan_approval_pdf(user_id: str, approver: Any, plan_id: str |
     user = _get_teacher(user_id)
     plans = get_portal_collection(str(user.id), "program_plans") or []
     program_plan = _selected_plan(plans, plan_id)
+    _require_manager_plan_access(approver, user, program_plan)
     if not str(program_plan.get("documentName", "")).lower().endswith(".pdf"):
         raise HTTPException(status_code=422, detail="XLSX төлөвлөгөөнд PDF гарын үсэг нэгтгэх боломжгүй.")
     assets = get_approval_assets(approver)

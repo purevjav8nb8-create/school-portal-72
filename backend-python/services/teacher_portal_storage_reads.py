@@ -75,13 +75,18 @@ def get_teacher_portal_data(user) -> dict[str, Any]:
 
 def list_teacher_portal_data_by_id(
     collections: tuple[str, ...] | None = None,
+    teacher_ids: set[str] | None = None,
 ) -> dict[str, dict[str, Any]]:
     selected = collections or common._PORTAL_COLLECTIONS
     data: dict[str, dict[str, Any]] = {}
+    if teacher_ids is not None and not teacher_ids:
+        return data
     if common.mock_data_enabled():
         from services.mock_school_data import load_mock_school_data
 
         for teacher in load_mock_school_data()["teachers"]:
+            if teacher_ids is not None and str(teacher.get("auth_id", "")) not in teacher_ids:
+                continue
             data[str(teacher.get("auth_id", ""))] = {
                 key: teacher.get(key, [] if key != "program_plan" else None)
                 for key in selected
@@ -89,7 +94,7 @@ def list_teacher_portal_data_by_id(
         return data
 
     for collection in selected:
-        rows = list_portal_records(collection)
+        rows = list_portal_records(collection, teacher_ids=teacher_ids)
         for row in rows:
             teacher_id = str(row.get("teacher_id", ""))
             if not teacher_id:
@@ -109,8 +114,11 @@ def list_teacher_portal_data_by_id(
     for portal in data.values():
         portal["teaching_classes_updated_at"] = None
     if "teaching_classes" in selected:
+        query = common._client().table("teacher_teaching_class_sets").select("teacher_id,updated_at")
+        if teacher_ids is not None:
+            query = query.in_("teacher_id", list(teacher_ids))
         results = common._all_rows(
-            common._client().table("teacher_teaching_class_sets").select("teacher_id,updated_at"),
+            query,
             "Багшийн мэдээллийг Supabase-ээс уншиж чадсангүй.",
         )
         for row in results:
@@ -123,7 +131,7 @@ def list_teacher_portal_data_by_id(
     return data
 
 
-def list_portal_records(collection: str) -> list[dict[str, Any]]:
+def list_portal_records(collection: str, teacher_ids: set[str] | None = None) -> list[dict[str, Any]]:
     if collection in {"program_plan", "program_plans"}:
         table = "teacher_program_plans"
     elif collection == "survey_responses":
@@ -131,6 +139,8 @@ def list_portal_records(collection: str) -> list[dict[str, Any]]:
     else:
         table = common._PORTAL_TABLES[collection]
     query = common._client().table(table).select("*")
+    if teacher_ids is not None:
+        query = query.in_("teacher_id", list(teacher_ids))
     if collection == "program_plans":
         query = query.order("record_order")
     elif collection not in {"program_plan", "survey_responses"}:

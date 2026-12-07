@@ -26,8 +26,8 @@ def set_teacher_attendance(
     attendance: AttendanceUpdate,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
-    return update_teacher_attendance(user_id, attendance)
+    user = require_admin(authorization)
+    return update_teacher_attendance(user_id, attendance, user)
 
 
 @router.post("/managers")
@@ -35,13 +35,13 @@ def add_manager(
     manager: ManagerCreate,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
+    require_primary_admin(authorization)
     return {"manager": create_manager_account(manager)}
 
 
 @router.get("/users")
 def get_manageable_users(authorization: str | None = Header(default=None)):
-    user = require_admin(authorization)
+    user = require_primary_admin(authorization)
     return list_manageable_accounts(str(user.id))
 
 
@@ -62,7 +62,7 @@ def edit_teacher(
     teacher: TeacherUpdate,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
+    require_primary_admin(authorization)
     return {"teacher": update_teacher_account(user_id, teacher)}
 
 
@@ -71,7 +71,7 @@ def remove_teacher(
     user_id: str,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
+    require_primary_admin(authorization)
     delete_teacher_account(user_id)
     return {"deleted": True}
 
@@ -81,5 +81,5 @@ def bulk_add_teachers(
     file: UploadFile = File(...),
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
+    require_primary_admin(authorization)
     return import_teacher_file(file)

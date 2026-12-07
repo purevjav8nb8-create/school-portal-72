@@ -8,19 +8,21 @@ from services.learning_objectives import (
     save_learning_objective,
 )
 from services.teacher_auth import require_admin
+from services.manager_access import manager_can_review_grade, manager_grades
 
 router = APIRouter()
 
 
 @router.get("/review/learning-objectives")
 def get_learning_objectives_for_review(authorization: str | None = Header(default=None)):
-    require_admin(authorization)
+    user = require_admin(authorization)
+    grades = manager_grades(user) if (user.app_metadata or {}).get("role") == "manager" else None
     return [
         {
             key: objective.get(key)
             for key in ("id", "grade", "subject", "document_url", "document_name", "uploaded_at")
         }
-        for objective in list_learning_objectives(include_text=False)
+        for objective in list_learning_objectives(include_text=False, grades=grades)
     ]
 
 
@@ -30,6 +32,8 @@ def put_learning_objective(
     authorization: str | None = Header(default=None),
 ):
     user = require_admin(authorization)
+    if (user.app_metadata or {}).get("role") == "manager" and not manager_can_review_grade(user, objective.grade):
+        raise HTTPException(status_code=403, detail="Энэ ангийн суралцахуйн зорилтыг удирдах эрхгүй байна.")
     record = save_learning_objective(
         user,
         objective.grade,
@@ -50,7 +54,12 @@ def remove_learning_objective(
     objective_id: str,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
+    user = require_admin(authorization)
+    objective = get_learning_objective(objective_id)
+    if objective is None:
+        raise HTTPException(status_code=404, detail="Суралцахуйн зорилт олдсонгүй.")
+    if (user.app_metadata or {}).get("role") == "manager" and not manager_can_review_grade(user, objective.get("grade")):
+        raise HTTPException(status_code=403, detail="Энэ ангийн суралцахуйн зорилтыг удирдах эрхгүй байна.")
     delete_learning_objective(objective_id)
     return {"deleted": True}
 
@@ -63,10 +72,12 @@ def preview_learning_objective(
     limit: int = Query(default=100, ge=1, le=100),
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
+    user = require_admin(authorization)
     objective = get_learning_objective(objective_id)
     if objective is None:
         raise HTTPException(status_code=404, detail="Суралцахуйн зорилт олдсонгүй.")
+    if (user.app_metadata or {}).get("role") == "manager" and not manager_can_review_grade(user, objective.get("grade")):
+        raise HTTPException(status_code=403, detail="Энэ ангийн суралцахуйн зорилтыг харах эрхгүй байна.")
     sheets = objective.get("sheets", [])
     if sheet >= len(sheets):
         raise HTTPException(status_code=404, detail="XLSX sheet олдсонгүй.")

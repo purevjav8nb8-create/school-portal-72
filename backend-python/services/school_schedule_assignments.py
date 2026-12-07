@@ -6,6 +6,7 @@ from services.school_schedule_common import _SCHEDULE_TABLE, _SUBSTITUTE_TABLE, 
 from services.school_schedule_year import _get_academic_year
 from services.mock_school_data import get_mock_teacher_by_id, mock_data_enabled
 from services.teacher_portal_storage import list_teacher_profiles
+from services.manager_access import manager_units
 
 def get_teacher_schedule_assignments(teacher_id: str) -> list[dict[str, Any]]:
     if mock_data_enabled():
@@ -129,11 +130,16 @@ def save_substitute_hours(
     if month > year_end or month_end < year_start:
         raise HTTPException(status_code=422, detail="Сонгосон сар хичээлийн жилийн гадна байна.")
 
-    teacher_ids = {
-        str(profile["user_id"])
-        for profile in list_teacher_profiles()
+    profiles = [
+        profile for profile in list_teacher_profiles()
         if profile.get("role") == "teacher" and profile.get("user_id")
-    }
+    ]
+    allowed_units = manager_units(user) if (user.app_metadata or {}).get("role") == "manager" else None
+    permitted_profiles = [
+        profile for profile in profiles
+        if allowed_units is None or str(profile.get("unit") or "") in allowed_units
+    ]
+    teacher_ids = {str(profile["user_id"]) for profile in permitted_profiles}
     entries = [item for item in submission.entries if str(item.teacher_id) in teacher_ids]
     if len(entries) != len(submission.entries):
         raise HTTPException(status_code=422, detail="Зөвхөн бүртгэлтэй багшийн орлон цагийг оруулна уу.")

@@ -45,9 +45,10 @@ def get_teacher_portal_data(user) -> dict[str, Any]:
 
 def list_teacher_portal_data_by_id(
     collections: tuple[str, ...] | None = None,
+    teacher_ids: set[str] | None = None,
 ) -> dict[str, dict[str, Any]]:
     _sync_dependencies()
-    return _reads.list_teacher_portal_data_by_id(collections)
+    return _reads.list_teacher_portal_data_by_id(collections, teacher_ids)
 
 
 def replace_portal_collection(
@@ -65,9 +66,9 @@ def save_teacher_portal_data(user, portal_data: dict[str, Any]):
     return _writes.save_teacher_portal_data(user, portal_data)
 
 
-def list_portal_records(collection: str) -> list[dict[str, Any]]:
+def list_portal_records(collection: str, teacher_ids: set[str] | None = None) -> list[dict[str, Any]]:
     _sync_dependencies()
-    return _reads.list_portal_records(collection)
+    return _reads.list_portal_records(collection, teacher_ids)
 
 
 def list_school_announcements() -> list[dict[str, Any]]:

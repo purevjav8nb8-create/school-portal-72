@@ -193,11 +193,16 @@ def review_submitted_plan(
             logger.exception("Could not save failed Gemini review state for plan %s.", plan_id)
 
 
-def list_curriculum_reviews() -> dict[tuple[str, str], dict[str, Any]]:
-    rows = storage._all_rows(
-        storage._client().table("curriculum_alignment_reviews").select(
+def list_curriculum_reviews(teacher_ids: set[str] | None = None) -> dict[tuple[str, str], dict[str, Any]]:
+    if teacher_ids is not None and not teacher_ids:
+        return {}
+    query = storage._client().table("curriculum_alignment_reviews").select(
             "teacher_id,plan_id,status,result,model,error_code,updated_at"
-        ),
+        )
+    if teacher_ids is not None:
+        query = query.in_("teacher_id", list(teacher_ids))
+    rows = storage._all_rows(
+        query,
         "Gemini үнэлгээний мэдээлэл уншигдсангүй.",
     )
     return {

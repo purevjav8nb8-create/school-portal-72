@@ -7,6 +7,7 @@ from services.school_schedule_common import _SCHEDULE_TABLE, _SUBSTITUTE_TABLE, 
 from services.school_schedule_year import _get_academic_year
 from services.school_schedule_overtime_math import _calculate_teacher_month
 from services.teacher_portal_storage import list_teacher_profiles
+from services.manager_access import manager_units
 
 def calculate_my_monthly_overtime(user: Any, month: date) -> dict[str, Any]:
     month = _month_start(month)
@@ -45,6 +46,7 @@ def calculate_monthly_overtime(
     academic_year: str,
     month: date,
     only_teacher_id: str | None = None,
+    manager: Any = None,
 ) -> dict[str, Any]:
     month = _month_start(month)
     school_year = _get_academic_year(academic_year)
@@ -115,8 +117,12 @@ def calculate_monthly_overtime(
     }
 
     report = []
-    for teacher in list_teacher_profiles():
+    profiles = list_teacher_profiles()
+    allowed_units = manager_units(manager) if manager and (manager.app_metadata or {}).get("role") == "manager" else None
+    for teacher in profiles:
         if teacher.get("role") != "teacher":
+            continue
+        if allowed_units is not None and str(teacher.get("unit") or "") not in allowed_units:
             continue
         teacher_id = str(teacher.get("user_id") or "")
         if not teacher_id:

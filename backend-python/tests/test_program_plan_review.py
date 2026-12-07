@@ -2,6 +2,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from fastapi import HTTPException
 from schemas.teacher_records import ProgramPlanReview
 from services.teacher_records import list_teacher_records, review_program_plan
 from services.teacher_portal_profile import get_my_program_plans
@@ -70,6 +71,86 @@ class ProgramPlanReviewTests(unittest.TestCase):
         self.assertEqual(result["documentUrl"], plan["documentUrl"])
         self.assertTrue(result["approved"])
         replace.assert_called_once_with(user, "program_plans", plans)
+
+    def test_manager_plan_list_loads_only_scoped_teacher_plans_and_grades(self):
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"]})
+        profiles = [
+            {"user_id": "primary-teacher", "role": "teacher", "unit": "БАЗАН"},
+            {"user_id": "secondary-teacher", "role": "teacher", "unit": "БУЗАН"},
+        ]
+        portal_data = {
+            "secondary-teacher": {
+                "program_plans": [
+                    {"id": "plan-6", "grade": 6, "subject": "Математик"},
+                    {"id": "plan-9", "grade": 9, "subject": "Математик"},
+                    {"id": "plan-10", "grade": 10, "subject": "Математик"},
+                ],
+            },
+        }
+
+        with (
+            patch("services.teacher_records.mock_data_enabled", return_value=False),
+            patch("services.teacher_records.curriculum_alignment_enabled", return_value=False),
+            patch("services.teacher_records.list_teacher_profiles", return_value=profiles),
+            patch("services.teacher_records.list_teacher_portal_data_by_id", return_value=portal_data) as load_portal,
+            patch("services.teacher_records.list_curriculum_reviews", return_value={}),
+        ):
+            result = list_teacher_records(manager, plans_only=True)
+
+        load_portal.assert_called_once_with(
+            collections=("program_plans",),
+            teacher_ids={"secondary-teacher"},
+        )
+        self.assertEqual([plan["grade"] for plan in result[0]["program_plans"]], [6, 9])
+        self.assertEqual(result[0]["activities"], [])
+
+    def test_manager_cannot_review_plan_outside_assigned_grade_band(self):
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"]})
+        teacher = SimpleNamespace(id="teacher-1", email="teacher@moes.edu.mn", unit="БУЗАН")
+        plans = [{"id": "plan-10", "grade": 10, "approved": False}]
+
+        with (
+            patch("services.teacher_records._get_teacher", return_value=teacher),
+            patch("services.teacher_records.mock_data_enabled", return_value=True),
+            patch("services.teacher_records.get_portal_collection", return_value=plans),
+            patch("services.teacher_records.replace_portal_collection") as save,
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                review_program_plan(
+                    "teacher-1",
+                    ProgramPlanReview(approved=True),
+                    "plan-10",
+                    reviewer=manager,
+                )
+
+        self.assertEqual(raised.exception.status_code, 403)
+        save.assert_not_called()
+
+    def test_manager_cannot_review_plan_from_unassigned_teacher_unit(self):
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"]})
+        teacher = SimpleNamespace(id="teacher-1", email="teacher@moes.edu.mn")
+        plans = [{"id": "plan-7", "grade": 7, "approved": False}]
+
+        with (
+            patch("services.teacher_records._get_teacher", return_value=teacher),
+            patch("services.teacher_records.mock_data_enabled", return_value=False),
+            patch(
+                "services.teacher_records.list_teacher_profiles",
+                return_value=[{"user_id": "teacher-1", "unit": "БАЗАН"}],
+            ),
+            patch("services.teacher_records.get_portal_collection", return_value=plans),
+            patch("services.teacher_records.replace_portal_collection") as save,
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                review_program_plan(
+                    "teacher-1",
+                    ProgramPlanReview(approved=True),
+                    "plan-7",
+                    reviewer=manager,
+                )
+
+        self.assertEqual(raised.exception.status_code, 403)
+        save.assert_not_called()
 
 
 if __name__ == "__main__":

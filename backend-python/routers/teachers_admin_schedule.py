@@ -48,7 +48,7 @@ def set_academic_year(
     structure: AcademicYearUpdate,
     authorization: str | None = Header(default=None),
 ):
-    user = require_admin(authorization)
+    user = require_primary_admin(authorization)
     return save_academic_year(structure, user)
 
 
@@ -57,7 +57,7 @@ def remove_academic_year(
     academic_year: str = Path(pattern=r"^\d{4}-\d{4}$"),
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
+    require_primary_admin(authorization)
     delete_academic_year(academic_year)
     return {"deleted": True}
 
@@ -67,7 +67,7 @@ def get_teacher_schedule_template(
     academic_year: str = Path(pattern=r"^\d{4}-\d{4}$"),
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
+    require_primary_admin(authorization)
     return Response(
         content=create_schedule_template(academic_year),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -81,7 +81,7 @@ def export_teacher_schedule(
     term_id: str | None = None,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
+    require_primary_admin(authorization)
     return Response(
         content=create_saved_schedule_export(academic_year, term_id),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -106,7 +106,7 @@ def upload_teacher_schedule(
     term_id: str | None = None,
     authorization: str | None = Header(default=None),
 ):
-    user = require_admin(authorization)
+    user = require_primary_admin(authorization)
     return import_teacher_schedule(academic_year, file, user, term_id)
 
 
@@ -116,8 +116,8 @@ def get_monthly_overtime(
     month: date,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
-    return calculate_monthly_overtime(academic_year, month)
+    user = require_admin(authorization)
+    return calculate_monthly_overtime(academic_year, month, manager=user)
 
 
 @router.put("/academic-years/{academic_year}/substitute-hours")

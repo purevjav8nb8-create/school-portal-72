@@ -17,6 +17,7 @@ export default function useAdminTeacherTools(
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [teacher, setTeacher] = useState({ first_name: '', last_name: '', email: '', unit: 'БАЗАН' as Teacher['unit'], subject: '', password: '', esis_id: '', esis_pass: '', medle_id: '', medle_pass: '', moes_id: '', moes_pass: '' });
   const [isManager, setIsManager] = useState(false);
+  const [managerBands, setManagerBands] = useState<Array<'primary' | 'middle' | 'high'>>([]);
 
   useEffect(() => {
     if (!message) return undefined;
@@ -54,6 +55,7 @@ export default function useAdminTeacherTools(
     event.preventDefault();
     return run(async () => {
       if (isManager) {
+        if (!managerBands.length) throw new Error('Менежерийн хариуцах бага, дунд, ахлах ангийн аль нэгийг сонгоно уу.');
         const result = await requestAdminJson('/api/teachers/managers', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -62,11 +64,13 @@ export default function useAdminTeacherTools(
             last_name: teacher.last_name,
             email: teacher.email,
             password: teacher.password,
+            manager_bands: managerBands,
           }),
         }) as { manager: { email: string } };
         setMessage(`${result.manager.email} сургалтын менежерийн эрхтэй боллоо.`);
         setTeacher({ first_name: '', last_name: '', email: '', unit: 'БАЗАН', subject: '', password: '', esis_id: '', esis_pass: '', medle_id: '', medle_pass: '', moes_id: '', moes_pass: '' });
         setIsManager(false);
+        setManagerBands([]);
         return;
       }
       const result = await requestAdminJson('/api/teachers', {
@@ -81,6 +85,7 @@ export default function useAdminTeacherTools(
         : `${created.email} хэрэглэгч үүслээ. Нэвтрэхдээ оруулсан нууц үгийг ашиглана.`);
       setTeacher({ first_name: '', last_name: '', email: '', unit: 'БАЗАН', subject: '', password: '', esis_id: '', esis_pass: '', medle_id: '', medle_pass: '', moes_id: '', moes_pass: '' });
       setIsManager(false);
+      setManagerBands([]);
     }, 'Багш нэмэхэд алдаа гарлаа.');
   };
 
@@ -155,7 +160,7 @@ export default function useAdminTeacherTools(
   }, 'Багшийн жагсаалт татаж чадсангүй.');
 
   return {
-    busy, message, teacher, setTeacher, isManager, setIsManager, selectedTeacherId, setSelectedTeacherId,
+    busy, message, teacher, setTeacher, isManager, setIsManager, managerBands, setManagerBands, selectedTeacherId, setSelectedTeacherId,
     targetPassword, setTargetPassword, managedUsers, confirmDelete, setConfirmDelete,
     addTeacher, importTeachers, deleteTeacher, resetTeacherPassword, downloadTemplate, downloadTeacherDirectory, loadUsers,
   };

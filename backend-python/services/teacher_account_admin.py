@@ -15,6 +15,7 @@ def create_manager_account(manager: ManagerCreate) -> dict[str, Any]:
         "first_name": manager.first_name.strip(),
         "last_name": manager.last_name.strip(),
         "role": "manager",
+        "manager_bands": manager.manager_bands,
     }
     try:
         created_user = supabase.auth.admin.create_user({
@@ -22,7 +23,7 @@ def create_manager_account(manager: ManagerCreate) -> dict[str, Any]:
             "password": manager.password,
             "email_confirm": True,
             "user_metadata": metadata,
-            "app_metadata": {"role": "manager"},
+            "app_metadata": {"role": "manager", "manager_bands": manager.manager_bands},
         }).user
     except Exception as error:
         if getattr(error, "status", None) in {401, 403}:

@@ -1,6 +1,6 @@
 'use client';
 
-import { Dispatch, FormEvent, SetStateAction, useState } from 'react';
+import { Dispatch, FormEvent, SetStateAction, useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Teacher } from '../types';
 import { subjectsForUnit } from './records/ClassFields';
@@ -24,7 +24,7 @@ type TeacherDraft = {
 
 export default function AdminTeacherCreationTools({
   mode, busy, teacher, setTeacher, isManager, setIsManager, managedUsers, selectedUserId,
-  setSelectedUserId, targetPassword, setTargetPassword, onAddTeacher, onResetPassword, onBack, onClose,
+  managerBands, setManagerBands, canCreateManagers, allowedTeacherUnits, setSelectedUserId, targetPassword, setTargetPassword, onAddTeacher, onResetPassword, onBack, onClose,
 }: {
   mode: 'add' | 'reset';
   busy: boolean;
@@ -32,6 +32,10 @@ export default function AdminTeacherCreationTools({
   setTeacher: Dispatch<SetStateAction<TeacherDraft>>;
   isManager: boolean;
   setIsManager: Dispatch<SetStateAction<boolean>>;
+  managerBands: Array<'primary' | 'middle' | 'high'>;
+  setManagerBands: Dispatch<SetStateAction<Array<'primary' | 'middle' | 'high'>>>;
+  canCreateManagers: boolean;
+  allowedTeacherUnits: Array<Teacher['unit']>;
   managedUsers: ManagedUser[];
   selectedUserId: string;
   setSelectedUserId: Dispatch<SetStateAction<string>>;
@@ -50,6 +54,11 @@ export default function AdminTeacherCreationTools({
   const [showEsisPassword, setShowEsisPassword] = useState(false);
   const [showMedlePassword, setShowMedlePassword] = useState(false);
   const [showMoesPassword, setShowMoesPassword] = useState(false);
+  useEffect(() => {
+    if (!isManager && mode === 'add' && allowedTeacherUnits.length && !allowedTeacherUnits.includes(teacher.unit)) {
+      setTeacher((current) => ({ ...current, unit: allowedTeacherUnits[0], subject: '' }));
+    }
+  }, [allowedTeacherUnits, isManager, mode, setTeacher, teacher.unit]);
   const filteredUsers = managedUsers.filter((item) =>
     `${item.last_name} ${item.first_name} ${item.email} ${item.role}`.toLocaleLowerCase().includes(userSearch.trim().toLocaleLowerCase())
   );
@@ -135,12 +144,31 @@ export default function AdminTeacherCreationTools({
         <button type="submit" disabled={busy || !selectedUserId} className="xstyle-d3b0bb1f03">{busy ? 'Шинэчилж байна...' : 'Нууц үг шинэчлэх'}</button>
       </form> : <form onSubmit={async (event) => { if (await onAddTeacher(event)) onClose(); }} className="xstyle-564c62e75b">
         <button type="button" onClick={onBack} className="xstyle-fb3fcffeed">Буцах</button>
-        <label className="xstyle-16fc38910f"><input type="checkbox" checked={isManager} onChange={(event) => setIsManager(event.target.checked)} /> Сургалтын менежер</label>
+        {canCreateManagers && <label className="xstyle-16fc38910f"><input type="checkbox" checked={isManager} onChange={(event) => setIsManager(event.target.checked)} /> Сургалтын менежер</label>}
+        {isManager && canCreateManagers && <fieldset className="xstyle-52939dd7b9">
+          <legend>Хариуцах анги (нэг эсвэл хэдийг сонгоно)</legend>
+          {([
+            ['primary', 'Бага анги (1-5)'],
+            ['middle', 'Дунд анги (6-9)'],
+            ['high', 'Ахлах анги (10-12)'],
+          ] as const).map(([band, label]) => (
+            <label key={band} className="xstyle-16fc38910f">
+              <input
+                type="checkbox"
+                checked={managerBands.includes(band)}
+                onChange={(event) => setManagerBands((current) => event.target.checked
+                  ? [...current, band]
+                  : current.filter((item) => item !== band))}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>}
         <label className="xstyle-52939dd7b9">Овог<input required placeholder="Овог" value={teacher.last_name} onChange={(event) => setTeacher({ ...teacher, last_name: event.target.value })} className="xstyle-ba842a5626" /></label>
         <label className="xstyle-52939dd7b9">Нэр<input required placeholder="Нэр" value={teacher.first_name} onChange={(event) => setTeacher({ ...teacher, first_name: event.target.value })} className="xstyle-ba842a5626" /></label>
         <label className="xstyle-52939dd7b9">И-мэйл<input required type="email" pattern=".+@moes\.edu\.mn" placeholder="Нэр@moes.edu.mn" value={teacher.email} onChange={(event) => setTeacher({ ...teacher, email: event.target.value })} className="xstyle-ba842a5626" /></label>
         {!isManager && <>
-          <label className="xstyle-52939dd7b9">Нэгж<select value={teacher.unit} onChange={(event) => setTeacher({ ...teacher, unit: event.target.value as Teacher['unit'], subject: '' })} className="xstyle-ba842a5626"><option>БАЗАН</option><option>БУЗАН</option><option>НУЗАН</option></select></label>
+          <label className="xstyle-52939dd7b9">Нэгж<select value={teacher.unit} onChange={(event) => setTeacher({ ...teacher, unit: event.target.value as Teacher['unit'], subject: '' })} className="xstyle-ba842a5626">{allowedTeacherUnits.map((unit) => <option key={unit}>{unit}</option>)}</select></label>
           <label className="xstyle-52939dd7b9">Заах хичээл<select required value={teacher.subject} onChange={(event) => setTeacher({ ...teacher, subject: event.target.value })} className="xstyle-ba842a5626"><option value="" disabled>Заах хичээл сонгох</option>{subjectsForUnit(teacher.unit).map((subject) => <option key={subject}>{subject}</option>)}</select></label>
         </>}
         <label className="xstyle-52939dd7b9">{isManager ? 'Нууц үг' : 'Нууц үг (заавал биш)'}

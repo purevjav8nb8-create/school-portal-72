@@ -69,23 +69,46 @@ export default function AdminDashboardView({
               setActiveCategory={onCategoryChange ?? setActiveCategory}
               notificationCounts={notificationCounts}
               notificationError={notificationError}
-              categories={['Ирц', 'Хуваарь', 'Хянах', 'Суралцахуйн зорилт', 'Үнэлгээ', 'Мэдээлэл', 'Оролцоо', 'Сургалт', 'Судалгаа', 'Зар', 'Чат']}
+              categories={user.role === 'manager'
+                ? ['Ирц', 'Хуваарь', 'Хянах']
+                : ['Ирц', 'Хуваарь', 'Хянах', 'Суралцахуйн зорилт', 'Үнэлгээ', 'Мэдээлэл', 'Оролцоо', 'Сургалт', 'Судалгаа', 'Зар', 'Чат']}
             />
-            <AdminTeacherTools teachers={teachers} onTeachersAdded={onTeachersAdded} onTeacherRemoved={onTeacherRemoved} canManagePasswords={user.role === 'admin'} />
+            <AdminTeacherTools
+              teachers={teachers}
+              onTeachersAdded={onTeachersAdded}
+              onTeacherRemoved={onTeacherRemoved}
+              canManagePasswords={user.role === 'admin'}
+              canCreateManagers={user.role === 'admin'}
+              allowedTeacherUnits={user.role === 'manager' && user.manager_bands
+                ? [
+                  ...(user.manager_bands.includes('primary') ? ['БАЗАН' as const] : []),
+                  ...(user.manager_bands.some((band) => band === 'middle' || band === 'high') ? ['БУЗАН' as const, 'НУЗАН' as const] : []),
+                ]
+                : ['БАЗАН', 'БУЗАН', 'НУЗАН']}
+            />
           </div>
-          <button
+          {user.role === 'admin' && <button
             type="button"
             onClick={() => (onCategoryChange ?? setActiveCategory)('Data ашиглалт')}
             className="xstyle-e5c2479092 dashboard-data-usage-button" style={{ "background": (activeCategory === 'Data ашиглалт' ? 'var(--school-accent-active)' : 'var(--school-accent)') }}
           >
             Дата ашиглалт
-          </button>
+          </button>}
         </aside>
         <section className="xstyle-7d7e9fddbe">
           {teacherLoadError && <p role="alert" className="xstyle-2bd9f001e3">{teacherLoadError}</p>}
           {activeCategory === 'Ирц' && <UnitTabs
               activeUnit={activeUnit}
               setActiveUnit={setActiveUnit}
+              allowedUnits={user.role === 'manager'
+                ? !user.manager_bands
+                  ? ['НИЙТ', 'БАЗАН', 'БУЗАН', 'НУЗАН']
+                  : user.manager_bands.includes('primary')
+                  ? user.manager_bands.some((band) => band === 'middle' || band === 'high')
+                    ? ['НИЙТ', 'БАЗАН', 'БУЗАН', 'НУЗАН']
+                    : ['НИЙТ', 'БАЗАН']
+                  : ['НИЙТ', 'БУЗАН', 'НУЗАН']
+                : ['НИЙТ', 'БАЗАН', 'БУЗАН', 'НУЗАН']}
               totalTeachers={teachers.length}
               activeTeachers={activeTeachers}
               {...unitStats}
@@ -107,7 +130,7 @@ export default function AdminDashboardView({
               unreadNotificationKeys={unreadNotificationKeys}
               onTrainingViewed={(id) => onNotificationItemViewed('Сургалт', id)}
             />}
-            {activeCategory === 'Хуваарь' && <AcademicSchedulePanel />}
+            {activeCategory === 'Хуваарь' && <AcademicSchedulePanel managerMode={user.role === 'manager'} />}
             {activeCategory === 'Үнэлгээ' && <AdminReviewPanel
               summaryOnly
               selectedBand={reportGradeBand}
@@ -153,13 +176,13 @@ export default function AdminDashboardView({
             {activeCategory === 'Data ашиглалт' && <DataUsagePanel />}
           </div>
         </section>
-        <QuickActions
+        {user.role === 'admin' && <QuickActions
           unit={activeUnit}
           category={activeCategory}
           month={selectedMonth}
           gradeBand={reportGradeBand}
           subject={reportSubject}
-        />
+        />}
       </div>
       <TeacherDetailModal teacher={selectedTeacher} selectedMonth={selectedMonth} onClose={onCloseTeacher} onTeacherUpdated={onTeacherUpdated} />
     </main>

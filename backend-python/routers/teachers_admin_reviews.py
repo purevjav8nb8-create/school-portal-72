@@ -24,9 +24,16 @@ router.include_router(learning_objectives_router)
 
 
 @router.get("/review")
-def get_teacher_records_for_review(authorization: str | None = Header(default=None)):
-    require_admin(authorization)
-    return list_teacher_records()
+def get_teacher_records_for_review(
+    view: str = "",
+    authorization: str | None = Header(default=None),
+):
+    user = require_admin(authorization)
+    if view not in {"", "plans"}:
+        raise HTTPException(status_code=422, detail="Материалын харагдац буруу байна.")
+    if (user.app_metadata or {}).get("role") == "manager" and view != "plans":
+        raise HTTPException(status_code=403, detail="Менежер зөвхөн хариуцах ангийн хөтөлбөр, төлөвлөгөөг харах эрхтэй.")
+    return list_teacher_records(user, plans_only=view == "plans")
 
 
 @router.get("/review/program-plan/approval-assets")
@@ -68,8 +75,8 @@ def set_program_plan_review(
     review: ProgramPlanReview,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
-    return {"program_plan": review_program_plan(user_id, review)}
+    user = require_admin(authorization)
+    return {"program_plan": review_program_plan(user_id, review, reviewer=user)}
 
 
 @router.patch("/review/{user_id}/program-plans/{plan_id}")
@@ -79,8 +86,8 @@ def set_teacher_program_plan_review(
     review: ProgramPlanReview,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
-    return {"program_plan": review_program_plan(user_id, review, plan_id)}
+    user = require_admin(authorization)
+    return {"program_plan": review_program_plan(user_id, review, plan_id, reviewer=user)}
 
 
 @router.delete("/review/{user_id}/program-plan")
@@ -88,8 +95,8 @@ def remove_program_plan(
     user_id: str,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
-    delete_program_plan(user_id)
+    user = require_primary_admin(authorization)
+    delete_program_plan(user_id, reviewer=user)
     return {"deleted": True}
 
 
@@ -99,8 +106,8 @@ def remove_teacher_program_plan(
     plan_id: str,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
-    delete_program_plan(user_id, plan_id)
+    user = require_primary_admin(authorization)
+    delete_program_plan(user_id, plan_id, reviewer=user)
     return {"deleted": True}
 
 
@@ -109,8 +116,8 @@ def return_teacher_program_plan(
     user_id: str,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
-    return {"program_plan": return_program_plan(user_id)}
+    user = require_admin(authorization)
+    return {"program_plan": return_program_plan(user_id, reviewer=user)}
 
 
 @router.post("/review/{user_id}/program-plans/{plan_id}/return")
@@ -119,8 +126,8 @@ def return_teacher_program_plan_by_id(
     plan_id: str,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
-    return {"program_plan": return_program_plan(user_id, plan_id)}
+    user = require_admin(authorization)
+    return {"program_plan": return_program_plan(user_id, plan_id, reviewer=user)}
 
 
 @router.post("/review/{user_id}/program-plan/approved-pdf")
@@ -151,5 +158,5 @@ def set_activity_review(
     review: ActivityReview,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
+    require_primary_admin(authorization)
     return {"activity": review_activity(user_id, activity_id, review)}

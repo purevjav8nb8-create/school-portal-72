@@ -8,6 +8,7 @@ export interface UserProfile {
   subjects?: string[];
   teaching_classes?: Array<{ grade: number; section: string; weekly_hours: number; homeroom?: boolean }>;
   role: 'admin' | 'manager' | 'teacher';
+  manager_bands?: Array<'primary' | 'middle' | 'high'>;
   weekly_teaching_hours?: number;
   scheduled_hours?: number;
   substitute_hours?: number;

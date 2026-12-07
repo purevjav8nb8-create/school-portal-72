@@ -80,6 +80,15 @@ class ManagerCreate(BaseModel):
     last_name: str = Field(min_length=1)
     email: str = Field(min_length=3)
     password: str = Field(min_length=6)
+    manager_bands: list[str] = Field(min_length=1)
+
+    @field_validator("manager_bands")
+    @classmethod
+    def validate_manager_bands(cls, value: list[str]) -> list[str]:
+        allowed = {"primary", "middle", "high"}
+        if len(set(value)) != len(value) or any(band not in allowed for band in value):
+            raise ValueError("Менежерийн хариуцах анги буруу байна.")
+        return value
 
     @field_validator("first_name", "last_name", "email")
     @classmethod

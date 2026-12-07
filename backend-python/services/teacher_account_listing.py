@@ -4,11 +4,13 @@ from fastapi import HTTPException
 from database import supabase
 from services.attendance_automation import ensure_today_attendance, has_teacher_identity, school_today
 from services.mock_school_data import load_mock_school_data, mock_data_enabled
+from services.manager_access import manager_units
 from services.teacher_portal_storage import list_teacher_portal_data_by_id, list_teacher_profiles
 
 def list_teacher_accounts(
     include_records: bool = False,
     include_external_login_ids: bool = False,
+    manager: Any = None,
 ) -> list[dict[str, Any]]:
     if mock_data_enabled():
         ensure_today_attendance()
@@ -52,7 +54,8 @@ def list_teacher_accounts(
                     "moes_id": teacher.get("moes_id") or "",
                 } if include_external_login_ids else {}),
             })
-        return accounts
+        allowed_units = manager_units(manager) if manager and (manager.app_metadata or {}).get("role") == "manager" else None
+        return [account for account in accounts if allowed_units is None or account["unit"] in allowed_units]
     if supabase is None:
         raise HTTPException(status_code=503, detail="Supabase backend тохируулагдаагүй байна.")
     profile_rows = (
@@ -61,17 +64,21 @@ def list_teacher_accounts(
         else list_teacher_profiles()
     )
     profiles = [profile for profile in profile_rows if has_teacher_identity(profile)]
+    allowed_units = manager_units(manager) if manager and (manager.app_metadata or {}).get("role") == "manager" else None
+    if allowed_units is not None:
+        profiles = [profile for profile in profiles if str(profile.get("unit") or "") in allowed_units]
     ensure_today_attendance(profiles)
-    portal_by_teacher = list_teacher_portal_data_by_id(
-        ("trainings", "evaluations", "teaching_classes")
-        if include_records
-        else ("teaching_classes",)
-    )
     teacher_ids = [
         str(profile["user_id"])
         for profile in profiles
         if profile.get("role") == "teacher"
     ]
+    portal_by_teacher = list_teacher_portal_data_by_id(
+        ("trainings", "evaluations", "teaching_classes")
+        if include_records
+        else ("teaching_classes",),
+        teacher_ids=set(teacher_ids) if allowed_units is not None else None,
+    )
     try:
         attendance_result = (
             supabase.table("teacher_attendance")

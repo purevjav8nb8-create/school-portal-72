@@ -14,6 +14,7 @@ import {
 export default function useAcademicYearData(
   setErrorMessage: (message: string) => void,
   setSuccessMessage: (message: string) => void,
+  skipScheduleStatus = false,
 ) {
   const [years, setYears] = useState<AcademicYear[]>([]);
   const [draft, setDraft] = useState<AcademicYear>(() => createDefaultYear(2026));
@@ -50,6 +51,7 @@ export default function useAcademicYearData(
   }, [setErrorMessage]);
 
   useEffect(() => {
+    if (skipScheduleStatus) return;
     if (!savedYear) {
       setTermStatuses({});
       return;
@@ -71,7 +73,7 @@ export default function useAcademicYearData(
       ));
     });
     return () => { active = false; };
-  }, [draft.academic_year, draft.terms, savedYear, selectedTermId, setErrorMessage]);
+  }, [draft.academic_year, draft.terms, savedYear, selectedTermId, setErrorMessage, skipScheduleStatus]);
 
   const chooseYear = (academicYear: string) => {
     const existing = years.find((item) => item.academic_year === academicYear);

@@ -41,7 +41,7 @@ export default function AdminReviewPanel({
   return (
     <section>
       <header className="xstyle-60a8e58e9b">
-        <h2 className="xstyle-0a3bd04ed3">{summaryOnly ? 'Үнэлгээний нэгтгэл' : 'Багшийн материал хянах'}</h2>
+        <h2 className="xstyle-0a3bd04ed3">{summaryOnly ? 'Үнэлгээний нэгтгэл' : 'Багшийн хөтөлбөр, төлөвлөгөө'}</h2>
         {!summaryOnly && <button type="button" aria-label="Гарын үсэг, тамганы тохиргоо" title="Гарын үсэг, тамганы тохиргоо" onClick={() => { setApprovalAssetsDraft(approvalAssets); setApprovalAssetsOpen(true); }} className="xstyle-6ef8605183">
           <PenLine size={18} />
         </button>}
@@ -90,6 +90,7 @@ export default function AdminReviewPanel({
         onReview={(userId, planId, approved) => void reviewPlan(userId, planId, approved)}
         onReturn={(userId, planId) => void returnPlan(userId, planId)}
         onDelete={(userId, planId) => void deletePlan(userId, planId)}
+        allowDelete={isPrimaryAdmin}
       />}
     </section>
   );

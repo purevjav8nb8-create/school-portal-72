@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { uploadCloudinaryFile } from '../../../../components/LosslessCloudinaryUpload';
 import { isValidEvaluationRecord } from '../../hooks/notificationData';
 import { adminReviewFetch, adminReviewRequest, adminReviewResponseError } from './adminReviewApi';
@@ -21,11 +21,14 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
   const [approvalAssetsOpen, setApprovalAssetsOpen] = useState(false);
   const [savingApprovalAssets, setSavingApprovalAssets] = useState(false);
   const [reviewingPlan, setReviewingPlan] = useState('');
+  const pendingReviewRefreshes = useRef(0);
 
-  const loadRecords = async () => {
-    setLoading(true);
+  const loadRecords = async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
-      const result = await adminReviewRequest<TeacherRecords[]>('/api/teachers/review');
+      const result = await adminReviewRequest<TeacherRecords[]>(
+        `/api/teachers/review${summaryOnly ? '' : '?view=plans'}`,
+      );
       setRecords(Array.isArray(result) ? result.map((record) => ({
         ...record,
         program_plans: Array.isArray(record.program_plans)
@@ -39,7 +42,7 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Материал уншигдсангүй.');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   };
 
@@ -70,6 +73,22 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
       void loadManagerApprovalAssets();
     }
   }, []);
+
+  const hasPendingAiReview = records.some((record) =>
+    (record.program_plans ?? []).some((plan) => plan.gemini_review?.status === 'pending'),
+  );
+  useEffect(() => {
+    if (summaryOnly || !hasPendingAiReview) {
+      pendingReviewRefreshes.current = 0;
+      return;
+    }
+    if (pendingReviewRefreshes.current >= 12) return;
+    const timer = window.setTimeout(() => {
+      pendingReviewRefreshes.current += 1;
+      void loadRecords(false);
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [hasPendingAiReview, records, summaryOnly]);
 
   const saveApprovalAssets = async () => {
     if (!approvalAssetsDraft.signature_url || !approvalAssetsDraft.stamp_url) {

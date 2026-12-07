@@ -54,6 +54,10 @@ export default function DashboardPage() {
           unit: authUser.user_metadata?.unit ?? 'Захиргаа',
           subject: authUser.user_metadata?.subject ?? 'Администратор',
           role: role === 'manager' ? 'manager' : 'admin',
+          manager_bands: Array.isArray(authUser.app_metadata?.manager_bands)
+            ? authUser.app_metadata.manager_bands.filter((band): band is 'primary' | 'middle' | 'high' =>
+              band === 'primary' || band === 'middle' || band === 'high')
+            : undefined,
         });
       } catch {
         setAuthError('Нэвтрэх эрхийг шалгаж чадсангүй. Дахин ачаална уу.');

@@ -13,9 +13,14 @@ from services.mock_school_data import (
 )
 
 
-def list_learning_objectives(include_text: bool = True) -> list[dict[str, Any]]:
+def list_learning_objectives(
+    include_text: bool = True,
+    grades: set[int] | None = None,
+) -> list[dict[str, Any]]:
     if mock_data_enabled():
         objectives = get_mock_learning_objectives()
+        if grades is not None:
+            objectives = [item for item in objectives if item.get("grade") in grades]
         if include_text:
             return objectives
         return [
@@ -31,7 +36,12 @@ def list_learning_objectives(include_text: bool = True) -> list[dict[str, Any]]:
         fields = "id,grade,subject,document_url,document_name,uploaded_at"
         if include_text:
             fields += ",objective_text"
-        result = supabase.table("learning_objectives").select(fields).order("grade").order("subject").execute()
+        query = supabase.table("learning_objectives").select(fields)
+        if grades is not None:
+            if not grades:
+                return []
+            query = query.in_("grade", sorted(grades))
+        result = query.order("grade").order("subject").execute()
     except Exception as error:
         raise HTTPException(status_code=503, detail="Суралцахуйн зорилт уншигдсангүй.") from error
     return result.data or []

@@ -2,6 +2,7 @@
 
 interface Props {
   activeUnit: string;
+  allowedUnits?: readonly string[];
   setActiveUnit: (
     unit: 'НИЙТ' | 'БАЗАН' | 'БУЗАН' | 'НУЗАН'
   ) => void;
@@ -21,6 +22,7 @@ interface Props {
 
 export default function UnitTabs({
   activeUnit,
+  allowedUnits = ['НИЙТ', 'БАЗАН', 'БУЗАН', 'НУЗАН'],
   setActiveUnit,
   totalTeachers,
   activeTeachers,
@@ -58,7 +60,7 @@ export default function UnitTabs({
     <div
       className="xstyle-c48b7ac27b"
     >
-      {tabs.map((tab) => (
+      {tabs.filter((tab) => allowedUnits.includes(tab.key)).map((tab) => (
         <button
           key={tab.key}
           onClick={() =>

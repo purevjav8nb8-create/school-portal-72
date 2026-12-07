@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import FileAttachmentActions from './FileAttachmentActions';
 import { formatTeacherName } from '../../utils/teacherName';
 import { AdminProgramPlan, SubmittedPlanRecord } from './adminReviewTypes';
@@ -11,6 +12,7 @@ interface Props {
   onReview: (userId: string, planId: string, approved: boolean) => void;
   onReturn: (userId: string, planId: string) => void;
   onDelete: (userId: string, planId: string) => void;
+  allowDelete?: boolean;
   unreadNotificationKeys?: ReadonlySet<string>;
   onPlanViewed?: (userId: string, submittedAt: string) => void;
 }
@@ -21,6 +23,7 @@ export default function PlanReviewList({
   onReview,
   onReturn,
   onDelete,
+  allowDelete = true,
   unreadNotificationKeys = new Set(),
   onPlanViewed,
 }: Props) {
@@ -34,29 +37,34 @@ export default function PlanReviewList({
         const isUnread = unreadNotificationKeys.has(`Хянах:${reviewPlanNotificationId(record.user_id, plan.submittedAt, plan.id)}`);
         const markViewed = () => onPlanViewed?.(record.user_id, plan.submittedAt);
         return (
-          <article key={`${record.user_id}:${plan.id}`} className="xstyle-e3b89043e3" style={{ "fontWeight": (isUnread ? 600 : 400) }}>
+          <article key={`${record.user_id}:${plan.id}`} className="xstyle-e3b89043e3 plan-review-card" style={{ fontWeight: isUnread ? 600 : 400 }}>
             <div className="xstyle-e415577905">
               <FileAttachmentActions attachment={{ name: plan.documentName || 'Хөтөлбөр, төлөвлөгөө.pdf', url: plan.documentUrl, file_type: 'document' }} inlinePreview previewWidth={112} previewHeight={104} onViewed={markViewed} />
             </div>
-            <div className="xstyle-7ea2042b69">
-              <small className="xstyle-5a57910299">Хянах · Хөтөлбөр, төлөвлөгөө</small>
-              <h3 className="xstyle-28dfe51835" style={{ "fontWeight": (isUnread ? 700 : 400) }}>{formatTeacherName(record.teacher.name)}</h3>
-              <small className="xstyle-9115531ad0">{record.teacher.email} · {record.teacher.unit} · {record.teacher.subject}</small>
-              {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5">{plan.grade}-р анги {plan.section} бүлэг · {plan.subject}</p>}
-              {plan.note && <p className="xstyle-7633d447d5">{plan.note}</p>}
-              {plan.returned || plan.review_status === 'returned' ? <strong className="xstyle-e1799de988">Засуулахаар буцаасан</strong> : null}
-              <AlignmentStatus plan={plan} />
-              <GeminiReviewStatus plan={plan} />
-              {plan.submittedAt && <small className="xstyle-7ba16b6bfa">{new Date(plan.submittedAt).toLocaleString('mn-MN')}</small>}
-              <PlanActions
-                approved={plan.approved}
-                returned={!!plan.returned}
-                busy={busy}
-                onReview={() => { markViewed(); onReview(record.user_id, plan.id, !plan.approved); }}
-                onReturn={() => { markViewed(); onReturn(record.user_id, plan.id); }}
-                onDelete={() => { markViewed(); onDelete(record.user_id, plan.id); }}
-              />
-              <SubmittedCredentials record={record} onViewed={markViewed} />
+            <div className="xstyle-7ea2042b69 plan-review-card-content">
+              <div style={{ minWidth: 0 }}>
+                <small className="xstyle-5a57910299">Хөтөлбөр · Төлөвлөгөө</small>
+                <h3 className="xstyle-28dfe51835" style={{ fontWeight: isUnread ? 700 : 400 }}>{formatTeacherName(record.teacher.name)}</h3>
+                <small className="xstyle-9115531ad0">{record.teacher.email} · {record.teacher.unit} · {record.teacher.subject}</small>
+                {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5">{plan.grade}-р анги {plan.section} бүлэг · {plan.subject}</p>}
+                {plan.note && <p className="xstyle-7633d447d5">{plan.note}</p>}
+                {plan.returned || plan.review_status === 'returned' ? <strong className="xstyle-e1799de988">Засуулахаар буцаасан</strong> : null}
+                {plan.submittedAt && <small className="xstyle-7ba16b6bfa">{new Date(plan.submittedAt).toLocaleString('mn-MN')}</small>}
+                <PlanActions
+                  approved={plan.approved}
+                  returned={!!plan.returned}
+                  busy={busy}
+                  allowDelete={allowDelete}
+                  onReview={() => { markViewed(); onReview(record.user_id, plan.id, !plan.approved); }}
+                  onReturn={() => { markViewed(); onReturn(record.user_id, plan.id); }}
+                  onDelete={() => { markViewed(); onDelete(record.user_id, plan.id); }}
+                />
+                <SubmittedCredentials record={record} onViewed={markViewed} />
+              </div>
+              <div className="plan-review-ai-panel">
+                <AlignmentStatus plan={plan} />
+                <GeminiReviewStatus plan={plan} />
+              </div>
             </div>
           </article>
         );
@@ -89,35 +97,50 @@ function AlignmentStatus({ plan }: { plan: AdminProgramPlan }) {
 }
 
 function GeminiReviewStatus({ plan }: { plan: AdminProgramPlan }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const review = plan.gemini_review;
   if (!review) return null;
   const statuses = {
-    pending: { label: 'Gemini нийцлийг шалгаж байна', color: '#64748b' },
-    aligned: { label: 'Gemini: нийцсэн', color: '#15803d' },
-    partially_aligned: { label: 'Gemini: хэсэгчлэн нийцсэн', color: '#d97706' },
-    misaligned: { label: 'Gemini: нийцээгүй', color: '#dc2626' },
-    needs_review: { label: 'Gemini: менежерийн нягтлах шаардлагатай', color: '#d97706' },
-    failed: { label: 'Gemini шалгаж чадсангүй; гараар хянана', color: '#64748b' },
-    unconfigured: { label: 'Gemini эсвэл хариуцсан менежер тохируулаагүй', color: '#64748b' },
+    pending: { label: 'AI шалгаж байна', color: '#64748b' },
+    aligned: { label: 'Нийцнэ', color: '#15803d' },
+    partially_aligned: { label: 'Нийцэхгүй · хэсэгчлэн нийцсэн', color: '#d97706' },
+    misaligned: { label: 'Нийцэхгүй', color: '#dc2626' },
+    needs_review: { label: 'Менежер нягтлах шаардлагатай', color: '#d97706' },
+    failed: { label: 'AI шалгаж чадсангүй; гараар хянана', color: '#64748b' },
+    unconfigured: { label: 'AI тохиргоо хийгдээгүй', color: '#64748b' },
     no_objectives: { label: 'Суралцахуйн зорилт ороогүй', color: '#d97706' },
-    disabled: { label: 'Gemini AI шалгалт идэвхгүй', color: '#64748b' },
+    disabled: { label: 'AI шалгалт идэвхгүй', color: '#64748b' },
   } as const;
   const status = statuses[review.status];
+  const hasDetails = !!review.summary || !!review.evidence?.length;
   return (
-    <div style={{ color: status.color }}>
-      <p style={{ fontWeight: 600, marginBottom: 4 }}>{status.label}</p>
-      {review.summary && <p>{review.summary}</p>}
-      {typeof review.confidence === 'number' && <small>AI итгэлцлийн үнэлгээ: {Math.round(review.confidence * 100)}% · Энэ нь баталгаатай үнэн зөвийн магадлал биш.</small>}
-      {!!review.evidence?.length && (
-        <details>
-          <summary>Үндэслэл, нотолгоо</summary>
-          <ul>{review.evidence.map((item, index) => <li key={`${index}:${item}`}>{item}</li>)}</ul>
-        </details>
-      )}
-      {review.status !== 'pending' && review.status !== 'disabled' && review.status !== 'unconfigured' && (
-        <small style={{ display: 'block' }}>AI зөвлөмж; батлах эсэхийг сургалтын менежер өөрөө шийднэ.</small>
-      )}
-    </div>
+    <>
+      <section aria-label="AI нийцлийн шалгалт">
+        <strong style={{ display: 'block', marginBottom: 8 }}>AI нийцлийн шалгалт</strong>
+        <p style={{ color: status.color, fontWeight: 700, margin: '0 0 8px' }}>{status.label}</p>
+        {review.summary && <p style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: '0 0 6px' }}>{review.summary}</p>}
+        {hasDetails && <button type="button" onClick={() => setDetailsOpen(true)} style={{ color: '#1d4ed8', textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>Дэлгэрэнгүй...</button>}
+        {typeof review.confidence === 'number' && <small style={{ display: 'block', marginTop: 6 }}>AI үнэлгээ: {Math.round(review.confidence * 100)}% · Зөвлөмжийг менежер нягтална.</small>}
+      </section>
+      {detailsOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(15, 23, 42, .55)', display: 'grid', placeItems: 'center', padding: 16 }}>
+        <section role="dialog" aria-modal="true" aria-labelledby={`ai-review-${plan.id}`} style={{ background: '#fff', borderRadius: 12, padding: 24, width: 'min(720px, 100%)', maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 20px 50px rgba(0,0,0,.25)' }}>
+          <header style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'start' }}>
+            <div>
+              <h3 id={`ai-review-${plan.id}`} style={{ margin: '0 0 8px' }}>AI нийцлийн дэлгэрэнгүй</h3>
+              <strong style={{ color: status.color }}>{status.label}</strong>
+            </div>
+            <button type="button" aria-label="Хаах" onClick={() => setDetailsOpen(false)}>Хаах</button>
+          </header>
+          {review.summary && <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{review.summary}</p>}
+          {!!review.evidence?.length && <div>
+            <h4>Үндэслэл, нотолгоо</h4>
+            <ul>{review.evidence.map((item, index) => <li key={`${index}:${item}`} style={{ marginBottom: 8 }}>{item}</li>)}</ul>
+          </div>}
+          {typeof review.confidence === 'number' && <small>AI үнэлгээ: {Math.round(review.confidence * 100)}% · Баталгаатай үнэн зөвийн магадлал биш.</small>}
+          <p><small>AI-ийн дүгнэлт нь зөвлөмж; эцсийн шийдвэрийг сургалтын менежер гаргана.</small></p>
+        </section>
+      </div>}
+    </>
   );
 }
 
@@ -125,6 +148,7 @@ function PlanActions({
   approved,
   returned,
   busy,
+  allowDelete,
   onReview,
   onReturn,
   onDelete,
@@ -132,6 +156,7 @@ function PlanActions({
   approved: boolean;
   returned: boolean;
   busy: boolean;
+  allowDelete: boolean;
   onReview: () => void;
   onReturn: () => void;
   onDelete: () => void;
@@ -143,7 +168,7 @@ function PlanActions({
         {busy ? 'Хадгалж байна...' : approved ? 'Баталгааг цуцлах' : 'Батлах'}
       </button>
       {!approved && !returned && <button type="button" disabled={busy} onClick={onReturn} className="xstyle-d1803029a8" style={{ "background": (busy ? '#cbd5e1' : '#d97706'), "cursor": (busy ? 'not-allowed' : 'pointer') }}>Багшид буцаах</button>}
-      <button type="button" disabled={busy} onClick={onDelete} className="xstyle-d1803029a8" style={{ "background": (busy ? '#cbd5e1' : '#dc2626'), "cursor": (busy ? 'not-allowed' : 'pointer') }}>Устгах</button>
+      {allowDelete && <button type="button" disabled={busy} onClick={onDelete} className="xstyle-d1803029a8" style={{ "background": (busy ? '#cbd5e1' : '#dc2626'), "cursor": (busy ? 'not-allowed' : 'pointer') }}>Устгах</button>}
     </div>
   );
 }

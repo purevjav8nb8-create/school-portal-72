@@ -9,7 +9,8 @@ from routers.teachers_profile import create_my_activity, create_my_award, create
 from routers.teachers_profile import router as profile_router
 from schemas.teachers import TeacherCreate
 from services.teacher_accounts import create_teacher_account, list_teacher_accounts
-from services.teacher_auth import require_admin
+from services.manager_access import require_manager_unit
+from services.teacher_auth import require_admin, require_primary_admin
 from services.teacher_directory_export import create_teacher_directory_workbook
 
 __all__ = [
@@ -61,15 +62,16 @@ def get_teachers(
     include: str = "",
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
-    return list_teacher_accounts(include_records=include == "records")
+    user = require_admin(authorization)
+    is_manager = (user.app_metadata or {}).get("role") == "manager"
+    return list_teacher_accounts(include_records=include == "records" and not is_manager, manager=user)
 
 
 @router.get("/export/excel")
 def export_teacher_directory(
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
+    require_primary_admin(authorization)
     workbook = create_teacher_directory_workbook(
         list_teacher_accounts(include_external_login_ids=True)
     )
@@ -85,7 +87,8 @@ def add_teacher(
     teacher: TeacherCreate,
     authorization: str | None = Header(default=None),
 ):
-    require_admin(authorization)
+    user = require_admin(authorization)
+    require_manager_unit(user, teacher.unit)
     return {"teacher": create_teacher_account(teacher)}
 
 

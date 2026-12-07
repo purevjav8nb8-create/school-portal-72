@@ -1330,6 +1330,38 @@
   color: #b91c1c !important;
 }
 
+.plan-review-card {
+  display: grid !important;
+  grid-template-columns: 120px minmax(0, 1fr) !important;
+  align-items: start !important;
+  gap: 16px !important;
+}
+
+.plan-review-card-content {
+  display: grid !important;
+  grid-template-columns: minmax(240px, 1fr) minmax(280px, 0.9fr) !important;
+  gap: 20px !important;
+}
+
+.plan-review-ai-panel {
+  min-width: 0 !important;
+  padding-left: 18px !important;
+  border-left: 1px solid #e2e8f0 !important;
+}
+
+@media (max-width: 700px) {
+  .plan-review-card-content {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .plan-review-ai-panel {
+    padding-left: 0 !important;
+    border-left: 0 !important;
+    border-top: 1px solid #e2e8f0 !important;
+    padding-top: 12px !important;
+  }
+}
+
 .xstyle-44e9cdc483 {
   color: #15803d !important;
 }
