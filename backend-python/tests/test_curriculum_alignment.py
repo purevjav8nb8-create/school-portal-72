@@ -9,6 +9,7 @@ from openpyxl import Workbook
 from services.curriculum_alignment import (
     assess_alignment,
     assess_plan_alignment,
+    curriculum_ai_enabled,
     curriculum_alignment_enabled,
     normalize_subject,
     read_xlsx,
@@ -21,6 +22,17 @@ class CurriculumAlignmentTests(unittest.TestCase):
             self.assertFalse(curriculum_alignment_enabled())
         with patch.dict(os.environ, {"CURRICULUM_ALIGNMENT_ENABLED": "true"}, clear=True):
             self.assertTrue(curriculum_alignment_enabled())
+
+    def test_ai_review_is_controlled_independently_from_legacy_alignment(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertFalse(curriculum_ai_enabled())
+            self.assertFalse(curriculum_alignment_enabled())
+        with patch.dict(os.environ, {
+            "CURRICULUM_AI_ENABLED": "true",
+            "CURRICULUM_ALIGNMENT_ENABLED": "false",
+        }, clear=True):
+            self.assertTrue(curriculum_ai_enabled())
+            self.assertFalse(curriculum_alignment_enabled())
 
     def test_classifies_text_overlap_and_reports_matched_terms(self):
         result = assess_alignment(

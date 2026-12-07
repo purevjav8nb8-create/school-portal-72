@@ -14,6 +14,12 @@ services:
         value: "false"
       - key: EXTERNAL_CREDENTIALS_ENCRYPTION_KEY
         sync: false
+      - key: GEMINI_KEYS_ENCRYPTION_KEY
+        sync: false
+      - key: CURRICULUM_ALIGNMENT_ENABLED
+        value: "false"
+      - key: CURRICULUM_AI_ENABLED
+        value: "true"
       - key: FRONTEND_ORIGINS
         sync: false
       - key: SUPABASE_URL
