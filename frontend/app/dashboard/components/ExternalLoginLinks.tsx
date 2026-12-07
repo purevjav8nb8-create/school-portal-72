@@ -73,9 +73,9 @@ export default function ExternalLoginLinks({ enableCredentialCopy = false }: { e
           {link.logo && <Image
             src={link.logo}
             alt=""
-            width={36}
-            height={36}
-            className={`external-login-link-logo${link.key === 'medle' ? ' external-login-link-logo-office' : ''}`}
+            width={26}
+            height={26}
+            className={`external-login-link-logo${link.key === 'medle' ? ' external-login-link-logo-office' : ''}${link.key === 'nuudel' ? ' external-login-link-logo-nuudel' : ''}`}
           />}
           <span>{link.label}</span>
         </button>

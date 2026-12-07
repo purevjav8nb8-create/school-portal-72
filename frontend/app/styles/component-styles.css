@@ -1315,23 +1315,33 @@
 .external-login-link {
   display: flex !important;
   align-items: center !important;
-  justify-content: center !important;
-  gap: 10px !important;
-  min-height: 56px !important;
-  padding: 8px 12px !important;
-  font-size: 15px !important;
+  justify-content: flex-start !important;
+  box-sizing: border-box !important;
+  gap: 8px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 3px 4px !important;
+  font-size: 12px !important;
+  text-align: left !important;
 }
 
 .external-login-link-logo {
-  flex: 0 0 36px !important;
-  width: 36px !important;
-  height: 36px !important;
+  flex: 0 0 26px !important;
+  width: 26px !important;
+  height: 26px !important;
   object-fit: contain !important;
 }
 
 .external-login-link-logo-office {
   object-fit: cover !important;
   object-position: left center !important;
+}
+
+.external-login-link-logo-nuudel {
+  box-sizing: border-box !important;
+  padding: 2px !important;
+  background-color: #fff !important;
+  border-radius: 2px !important;
 }
 
 .xstyle-0f5f8bf9a8 {

@@ -519,6 +519,7 @@ where users.raw_app_meta_data ->> 'role' in ('admin', 'manager')
    or lower(users.email) like '%@moes.edu.mn'
 on conflict (user_id) do nothing;
 
+-- Source: 20261203_gemini_single_manager_backfill.sql
 do $gemini_manager_backfill$
 declare
     manager_ids uuid[];
@@ -534,6 +535,10 @@ begin
         set assigned_manager_id = manager_ids[1]
         where teacher.role = 'teacher'
           and teacher.assigned_manager_id is null;
+
+        update public.curriculum_alignment_reviews
+        set manager_id = manager_ids[1]
+        where manager_id is null;
     end if;
 end
 $gemini_manager_backfill$;
