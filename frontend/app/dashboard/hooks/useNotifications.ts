@@ -76,12 +76,10 @@ export function useNotifications(role: 'admin' | 'manager' | 'teacher', enabled 
       if (document.visibilityState === 'visible') void refresh();
     };
     void refresh();
-    const interval = window.setInterval(() => { void refresh(); }, 30_000);
     window.addEventListener('focus', refreshWhenVisible);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
       active = false;
-      window.clearInterval(interval);
       window.removeEventListener('focus', refreshWhenVisible);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };

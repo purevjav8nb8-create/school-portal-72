@@ -3,6 +3,7 @@ from fastapi import APIRouter, File, Header, UploadFile
 from schemas.teachers import (
     AttendanceUpdate,
     ManagerCreate,
+    ManagerUnitUpdate,
     PasswordUpdate,
     TeacherUpdate,
 )
@@ -11,6 +12,7 @@ from services.teacher_accounts import (
     delete_teacher_account,
     list_manageable_accounts,
     update_account_password,
+    update_manager_unit,
     update_teacher_account,
 )
 from services.teacher_auth import require_admin, require_primary_admin
@@ -37,6 +39,16 @@ def add_manager(
 ):
     require_primary_admin(authorization)
     return {"manager": create_manager_account(manager)}
+
+
+@router.put("/managers/{user_id}/unit")
+def update_manager_responsible_unit(
+    user_id: str,
+    update: ManagerUnitUpdate,
+    authorization: str | None = Header(default=None),
+):
+    require_primary_admin(authorization)
+    return update_manager_unit(user_id, update)
 
 
 @router.get("/users")

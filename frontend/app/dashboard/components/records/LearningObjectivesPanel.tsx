@@ -1,31 +1,31 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { EVALUATION_SUBJECTS_BY_UNIT, SUBJECTS, SUBJECTS_BY_UNIT } from './ClassFields';
+import { curriculumSubjectsForGrade } from './ClassFields';
 import LearningObjectiveUploadDialog from './LearningObjectiveUploadDialog';
 import LearningObjectiveFileCard from './LearningObjectiveFileCard';
 import LearningObjectiveWorkbookViewer from './LearningObjectiveWorkbookViewer';
 import ManagerGeminiSettings from '../ManagerGeminiSettings';
+import { invalidateAdminReviewCache } from './adminReviewApi';
 import { deleteLearningObjective, type LearningObjective, listLearningObjectives } from './learningObjectivesApi';
-
-const subjects = [...new Map([
-  ...SUBJECTS,
-  ...SUBJECTS_BY_UNIT.БУЗАН,
-  ...SUBJECTS_BY_UNIT.НУЗАН,
-  ...EVALUATION_SUBJECTS_BY_UNIT.БАЗАН,
-].map((subject) => [normalizeSubject(subject), subject])).values()].sort((a, b) => a.localeCompare(b, 'mn'));
 
 function normalizeSubject(subject: string) {
   return subject.trim().normalize('NFC').replace(/\s+/g, '').toLocaleLowerCase('mn-MN');
 }
 
-export default function LearningObjectivesPanel({ isManager }: { isManager: boolean }) {
+export default function LearningObjectivesPanel({
+  isManager,
+  allowedGrades,
+}: {
+  isManager: boolean;
+  allowedGrades?: number[];
+}) {
   const [records, setRecords] = useState<LearningObjective[]>([]);
-  const [grade, setGrade] = useState(1);
+  const [grade, setGrade] = useState(allowedGrades?.[0] ?? 1);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [uploadTargetSubject, setUploadTargetSubject] = useState(subjects[0]);
+  const [uploadTargetSubject, setUploadTargetSubject] = useState(curriculumSubjectsForGrade(allowedGrades?.[0] ?? 1)[0]);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [previewTarget, setPreviewTarget] = useState<LearningObjective>();
 
@@ -40,6 +40,7 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
     },
     [records, grade],
   );
+  const subjects = useMemo(() => curriculumSubjectsForGrade(grade), [grade]);
   const visibleSubjects = useMemo(() => {
     const known = new Set(subjects.map(normalizeSubject));
     const extra = records
@@ -47,10 +48,11 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
       .map((record) => record.subject.trim())
       .filter((subject) => subject && !known.has(normalizeSubject(subject)));
     return [...subjects, ...new Set(extra)].sort((a, b) => a.localeCompare(b, 'mn'));
-  }, [records, grade]);
-  const loadRecords = async () => {
+  }, [records, grade, subjects]);
+  const loadRecords = async (refresh = false) => {
     setLoading(true);
     try {
+      if (refresh) invalidateAdminReviewCache();
       setRecords(await listLearningObjectives());
       setErrorMessage('');
     } catch (error) {
@@ -61,6 +63,9 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
   };
 
   useEffect(() => { void loadRecords(); }, []);
+  useEffect(() => {
+    if (allowedGrades?.length && !allowedGrades.includes(grade)) setGrade(allowedGrades[0]);
+  }, [allowedGrades, grade]);
 
   const remove = async (record: LearningObjective) => {
     if (!window.confirm(`${record.grade}-р ангийн ${record.subject} суралцахуйн зорилтыг устгах уу?`)) return;
@@ -89,13 +94,14 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
         <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
           Анги
           <select value={grade} onChange={(event) => setGrade(Number(event.target.value))} className="xstyle-9a23448ec5">
-            {Array.from({ length: 12 }, (_, index) => index + 1).map((item) => <option key={item} value={item}>{item}-р анги</option>)}
+            {(allowedGrades?.length ? allowedGrades : Array.from({ length: 12 }, (_, index) => index + 1))
+              .map((item) => <option key={item} value={item}>{item}-р анги</option>)}
           </select>
         </label>
         <button
           type="button"
           disabled={loading || busy}
-          onClick={() => void loadRecords()}
+          onClick={() => void loadRecords(true)}
           className="xstyle-d1803029a8"
           style={{ background: loading || busy ? '#94a3b8' : '#2563eb', color: '#fff', border: 0, fontWeight: 700 }}
         >
@@ -106,6 +112,7 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 12 }}>
           {visibleSubjects.map((subject) => {
             const subjectRecords = recordsBySubject.get(normalizeSubject(subject)) ?? [];
+            const supportedSubject = subjects.some((item) => normalizeSubject(item) === normalizeSubject(subject));
             return (
               <article key={normalizeSubject(subject)} style={{ minHeight: 88, border: '1px solid #cbd5e1', borderRadius: 10, padding: 14, display: 'grid', gridTemplateRows: '1fr auto', gap: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
@@ -144,6 +151,7 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
                       key={record.id}
                       record={record}
                       busy={busy}
+                      allowUpload={supportedSubject}
                       onView={() => setPreviewTarget(record)}
                       onUpload={() => {
                         setUploadTargetSubject(record.subject);
@@ -154,6 +162,9 @@ export default function LearningObjectivesPanel({ isManager }: { isManager: bool
                   ))
                 ) : (
                   <small style={{ color: '#64748b' }}>Файл оруулаагүй байна</small>
+                )}
+                {!supportedSubject && subjectRecords.length > 0 && (
+                  <small style={{ color: '#b45309' }}>Хичээлийн нэр өөрчлөгдсөн. Устгаад зөв нэрээр дахин оруулна уу.</small>
                 )}
               </article>
             );

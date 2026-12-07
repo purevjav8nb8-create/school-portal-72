@@ -1,26 +1,33 @@
 import unittest
 from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from fastapi import HTTPException
 
-from schemas.teachers import ManagerCreate
+from schemas.teachers import ManagerCreate, ManagerUnitUpdate
 from services.manager_access import (
     manager_can_review_grade,
     manager_units,
     require_manager_plan,
     require_manager_unit,
 )
+from services.teacher_account_admin import create_manager_account, update_manager_unit
 
 
 class ManagerAccessTests(unittest.TestCase):
     def test_manager_bands_map_to_teacher_units_and_grade_ranges(self):
-        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"]})
+        manager = SimpleNamespace(app_metadata={
+            "role": "manager",
+            "manager_bands": ["middle"],
+            "manager_unit": "БУЗАН",
+        })
 
-        self.assertEqual(manager_units(manager), {"БУЗАН", "НУЗАН"})
+        self.assertEqual(manager_units(manager), {"БУЗАН"})
         self.assertTrue(manager_can_review_grade(manager, 6))
         self.assertTrue(manager_can_review_grade(manager, 9))
         self.assertFalse(manager_can_review_grade(manager, 10))
         self.assertFalse(manager_can_review_grade(manager, 5))
+        self.assertFalse("НУЗАН" in manager_units(manager))
 
     def test_manager_cannot_manage_unassigned_unit_or_plan(self):
         manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["primary"]})
@@ -33,6 +40,11 @@ class ManagerAccessTests(unittest.TestCase):
         self.assertEqual(unit_error.exception.status_code, 403)
         self.assertEqual(plan_error.exception.status_code, 403)
 
+    def test_middle_manager_without_assigned_unit_has_no_secondary_unit_access(self):
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"]})
+
+        self.assertEqual(manager_units(manager), set())
+
     def test_manager_creation_requires_valid_scope(self):
         with self.assertRaises(ValueError):
             ManagerCreate(
@@ -42,14 +54,96 @@ class ManagerAccessTests(unittest.TestCase):
                 password="secure1",
                 manager_bands=[],
             )
+        with self.assertRaises(ValueError):
+            ManagerCreate(
+                first_name="Менежер",
+                last_name="Багш",
+                email="manager@moes.edu.mn",
+                password="secure1",
+                manager_bands=["middle"],
+            )
         manager = ManagerCreate(
             first_name="Менежер",
             last_name="Багш",
             email="manager@moes.edu.mn",
             password="secure1",
             manager_bands=["middle", "high"],
+            manager_unit="НУЗАН",
         )
         self.assertEqual(manager.manager_bands, ["middle", "high"])
+        self.assertEqual(manager.manager_unit, "НУЗАН")
+
+    def test_existing_manager_unit_update_persists_auth_and_profile_metadata(self):
+        manager = SimpleNamespace(
+            id="manager-1",
+            email="manager@moes.edu.mn",
+            app_metadata={"role": "manager", "manager_bands": ["middle"]},
+            user_metadata={"first_name": "Менежер"},
+        )
+        updated_manager = SimpleNamespace(
+            id="manager-1",
+            email="manager@moes.edu.mn",
+            app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "НУЗАН"},
+            user_metadata={"first_name": "Менежер", "manager_unit": "НУЗАН", "unit": "НУЗАН"},
+        )
+        admin = SimpleNamespace(
+            get_user_by_id=Mock(return_value=SimpleNamespace(user=manager)),
+            update_user_by_id=Mock(return_value=SimpleNamespace(user=updated_manager)),
+        )
+        client = SimpleNamespace(auth=SimpleNamespace(admin=admin))
+
+        with (
+            patch("services.teacher_account_admin.supabase", client),
+            patch("services.teacher_account_admin.save_teacher_profile") as save_profile,
+        ):
+            result = update_manager_unit("manager-1", ManagerUnitUpdate(manager_unit="НУЗАН"))
+
+        self.assertEqual(result["manager_unit"], "НУЗАН")
+        admin.update_user_by_id.assert_called_once_with("manager-1", {
+            "app_metadata": {"role": "manager", "manager_bands": ["middle"], "manager_unit": "НУЗАН"},
+            "user_metadata": {"first_name": "Менежер", "manager_unit": "НУЗАН", "unit": "НУЗАН"},
+        })
+        save_profile.assert_called_once_with(updated_manager)
+
+    def test_manager_creation_stores_the_selected_unit_in_auth_metadata(self):
+        manager = ManagerCreate(
+            first_name="Менежер",
+            last_name="Багш",
+            email="manager@moes.edu.mn",
+            password="secure1",
+            manager_bands=["middle"],
+            manager_unit="БУЗАН",
+        )
+        created = SimpleNamespace(id="manager-1", user_metadata={})
+        admin = SimpleNamespace(create_user=Mock(return_value=SimpleNamespace(user=created)))
+        client = SimpleNamespace(auth=SimpleNamespace(admin=admin))
+
+        with (
+            patch("services.teacher_account_admin.supabase", client),
+            patch("services.teacher_account_admin.save_teacher_profile") as save_profile,
+        ):
+            result = create_manager_account(manager)
+
+        self.assertEqual(result["manager_unit"], "БУЗАН")
+        admin.create_user.assert_called_once_with({
+            "email": "manager@moes.edu.mn",
+            "password": "secure1",
+            "email_confirm": True,
+            "user_metadata": {
+                "first_name": "Менежер",
+                "last_name": "Багш",
+                "role": "manager",
+                "manager_bands": ["middle"],
+                "manager_unit": "БУЗАН",
+                "unit": "БУЗАН",
+            },
+            "app_metadata": {
+                "role": "manager",
+                "manager_bands": ["middle"],
+                "manager_unit": "БУЗАН",
+            },
+        })
+        save_profile.assert_called_once_with(created)
 
 
 if __name__ == "__main__":

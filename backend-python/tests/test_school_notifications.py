@@ -10,7 +10,7 @@ class SchoolNotificationTests(unittest.TestCase):
         manager = SimpleNamespace(
             id="manager-1",
             email="manager@moes.edu.mn",
-            app_metadata={"role": "manager", "manager_bands": ["middle"]},
+            app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"},
             user_metadata={},
         )
         portal_records = {

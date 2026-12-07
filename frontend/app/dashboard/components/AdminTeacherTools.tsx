@@ -1,10 +1,11 @@
 'use client';
 
 import { ChangeEvent, useRef, useState } from 'react';
-import { Download, FileSpreadsheet, FileUp, KeyRound, Trash2, UserPlus } from 'lucide-react';
+import { Building2, Download, FileSpreadsheet, FileUp, KeyRound, Trash2, UserPlus } from 'lucide-react';
 import { Teacher } from '../types';
 import AdminTeacherAccountTools from './AdminTeacherAccountTools';
 import AdminTeacherCreationTools from './AdminTeacherCreationTools';
+import AdminManagerUnitTools from './AdminManagerUnitTools';
 import FloatingComposer from './records/FloatingComposer';
 import useAdminTeacherTools from './useAdminTeacherTools';
 
@@ -19,13 +20,14 @@ interface Props {
 
 export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacherRemoved, canManagePasswords, canCreateManagers, allowedTeacherUnits }: Props) {
   const tools = useAdminTeacherTools(onTeachersAdded, onTeacherRemoved);
-  const [panel, setPanel] = useState<'menu' | 'add' | 'delete' | 'reset'>('menu');
+  const [panel, setPanel] = useState<'menu' | 'add' | 'delete' | 'reset' | 'manager-unit'>('menu');
   const fileInput = useRef<HTMLInputElement>(null);
   const panelTitle = {
     menu: 'Багшийн үйлдлүүд',
     add: 'Багш нэмэх',
     delete: 'Багш устгах',
     reset: 'Нууц үг солих',
+    'manager-unit': 'Менежерийн ЗАН тохируулах',
   }[panel];
 
   const backButton = <button type="button" onClick={() => setPanel('menu')} className="xstyle-3c0b22cf84">Буцах</button>;
@@ -47,6 +49,7 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
             <button type="button" disabled={tools.busy} onClick={() => { close(); void tools.downloadTeacherDirectory(); }} className="xstyle-15d0092c01"><Download size={16} aria-hidden="true" /> Багшийн жагсаалт татах</button>
           </>}
           {canManagePasswords && <button type="button" disabled={tools.busy} onClick={() => { tools.loadUsers(); setPanel('reset'); }} className="xstyle-15d0092c01"><KeyRound size={16} aria-hidden="true" /> Нууц үг солих</button>}
+          {canManagePasswords && <button type="button" disabled={tools.busy} onClick={() => { tools.loadUsers(); setPanel('manager-unit'); }} className="xstyle-15d0092c01"><Building2 size={16} aria-hidden="true" /> Менежерийн ЗАН тохируулах</button>}
           {canCreateManagers && <small className="xstyle-9115531ad0">Загвар файлд Gmail/Mozaik, Их Нүүдэл, Medle Office, MOES-ийн нэвтрэх мэдээллийн баганууд орсон.</small>}
         </div> : panel === 'delete' ? <>
           {backButton}
@@ -60,6 +63,13 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
             onDelete={tools.deleteTeacher}
             onClose={close}
           />
+        </> : panel === 'manager-unit' ? <>
+          <AdminManagerUnitTools
+            users={tools.managedUsers}
+            busy={tools.busy}
+            onSave={tools.updateManagerUnit}
+            onBack={() => setPanel('menu')}
+          />
         </> : <>
           <AdminTeacherCreationTools
             mode={panel}
@@ -70,6 +80,8 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
             setIsManager={tools.setIsManager}
             managerBands={tools.managerBands}
             setManagerBands={tools.setManagerBands}
+            managerUnit={tools.managerUnit}
+            setManagerUnit={tools.setManagerUnit}
             canCreateManagers={canCreateManagers}
             allowedTeacherUnits={allowedTeacherUnits}
             managedUsers={tools.managedUsers}

@@ -48,6 +48,24 @@ export default function AdminDashboardView({
   reportSubject,
   setReportSubject,
 }: AdminDashboardViewProps) {
+  const managerBands = user.manager_bands;
+  const managerAllowedUnits = managerBands === undefined
+    ? ['БАЗАН' as const, ...(user.manager_unit ? [user.manager_unit] : [])]
+    : [
+      ...(managerBands.includes('primary') ? ['БАЗАН' as const] : []),
+      ...(managerBands.some((band) => band === 'middle' || band === 'high')
+        ? user.manager_unit ? [user.manager_unit] : []
+        : []),
+    ];
+  const managerObjectiveGrades = managerBands
+    ? [
+      ...(managerBands.includes('primary') ? [1, 2, 3, 4, 5] : []),
+      ...(managerBands.includes('middle') ? [6, 7, 8, 9] : []),
+      ...(managerBands.includes('high') ? [10, 11, 12] : []),
+    ]
+    : undefined;
+  const managerCanManageObjectives = managerBands === undefined
+    || managerBands.some((band) => band === 'middle' || band === 'high');
   const activeTeachers = teachers.filter((teacher) => teacher.attendance !== 'Тасалсан').length;
   const unitStats = {
     bazanTotal: teachers.filter((teacher) => teacher.unit === 'БАЗАН').length,
@@ -70,7 +88,12 @@ export default function AdminDashboardView({
               notificationCounts={notificationCounts}
               notificationError={notificationError}
               categories={user.role === 'manager'
-                ? ['Ирц', 'Хуваарь', 'Хянах']
+                ? [
+                  'Ирц',
+                  'Хуваарь',
+                  'Хянах',
+                  ...(managerCanManageObjectives ? ['Суралцахуйн зорилт' as const] : []),
+                ]
                 : ['Ирц', 'Хуваарь', 'Хянах', 'Суралцахуйн зорилт', 'Үнэлгээ', 'Мэдээлэл', 'Оролцоо', 'Сургалт', 'Судалгаа', 'Зар', 'Чат']}
             />
             <AdminTeacherTools
@@ -79,12 +102,7 @@ export default function AdminDashboardView({
               onTeacherRemoved={onTeacherRemoved}
               canManagePasswords={user.role === 'admin'}
               canCreateManagers={user.role === 'admin'}
-              allowedTeacherUnits={user.role === 'manager' && user.manager_bands
-                ? [
-                  ...(user.manager_bands.includes('primary') ? ['БАЗАН' as const] : []),
-                  ...(user.manager_bands.some((band) => band === 'middle' || band === 'high') ? ['БУЗАН' as const, 'НУЗАН' as const] : []),
-                ]
-                : ['БАЗАН', 'БУЗАН', 'НУЗАН']}
+              allowedTeacherUnits={user.role === 'manager' ? [...managerAllowedUnits] : ['БАЗАН', 'БУЗАН', 'НУЗАН']}
             />
           </div>
           {user.role === 'admin' && <button
@@ -96,18 +114,16 @@ export default function AdminDashboardView({
           </button>}
         </aside>
         <section className="xstyle-7d7e9fddbe">
+          {user.role === 'manager'
+            && (managerBands === undefined || managerBands.some((band) => band === 'middle' || band === 'high'))
+            && !user.manager_unit
+            && <p role="alert" className="xstyle-e1799de988">Хариуцах ЗАН тохируулаагүй байна. Админаас БУЗАН эсвэл НУЗАН-ы аль нэгийг сонгуулна уу.</p>}
           {teacherLoadError && <p role="alert" className="xstyle-2bd9f001e3">{teacherLoadError}</p>}
           {activeCategory === 'Ирц' && <UnitTabs
               activeUnit={activeUnit}
               setActiveUnit={setActiveUnit}
               allowedUnits={user.role === 'manager'
-                ? !user.manager_bands
-                  ? ['НИЙТ', 'БАЗАН', 'БУЗАН', 'НУЗАН']
-                  : user.manager_bands.includes('primary')
-                  ? user.manager_bands.some((band) => band === 'middle' || band === 'high')
-                    ? ['НИЙТ', 'БАЗАН', 'БУЗАН', 'НУЗАН']
-                    : ['НИЙТ', 'БАЗАН']
-                  : ['НИЙТ', 'БУЗАН', 'НУЗАН']
+                ? ['НИЙТ', ...managerAllowedUnits]
                 : ['НИЙТ', 'БАЗАН', 'БУЗАН', 'НУЗАН']}
               totalTeachers={teachers.length}
               activeTeachers={activeTeachers}
@@ -149,7 +165,10 @@ export default function AdminDashboardView({
               unreadNotificationKeys={unreadNotificationKeys}
               onPlanViewed={onReviewMaterialViewed}
             />}
-            {activeCategory === 'Суралцахуйн зорилт' && <LearningObjectivesPanel isManager={user.role === 'manager'} />}
+            {activeCategory === 'Суралцахуйн зорилт' && <LearningObjectivesPanel
+              isManager={user.role === 'manager'}
+              allowedGrades={user.role === 'manager' ? managerObjectiveGrades : undefined}
+            />}
             {activeCategory === 'Судалгаа' && <SurveyBoard
               unreadNotificationKeys={unreadNotificationKeys}
               onSurveyViewed={(id) => onNotificationItemViewed('Судалгаа', id)}

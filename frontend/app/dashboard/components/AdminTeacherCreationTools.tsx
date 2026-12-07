@@ -25,6 +25,7 @@ type TeacherDraft = {
 export default function AdminTeacherCreationTools({
   mode, busy, teacher, setTeacher, isManager, setIsManager, managedUsers, selectedUserId,
   managerBands, setManagerBands, canCreateManagers, allowedTeacherUnits, setSelectedUserId, targetPassword, setTargetPassword, onAddTeacher, onResetPassword, onBack, onClose,
+  managerUnit, setManagerUnit,
 }: {
   mode: 'add' | 'reset';
   busy: boolean;
@@ -34,6 +35,8 @@ export default function AdminTeacherCreationTools({
   setIsManager: Dispatch<SetStateAction<boolean>>;
   managerBands: Array<'primary' | 'middle' | 'high'>;
   setManagerBands: Dispatch<SetStateAction<Array<'primary' | 'middle' | 'high'>>>;
+  managerUnit: 'БУЗАН' | 'НУЗАН' | '';
+  setManagerUnit: Dispatch<SetStateAction<'БУЗАН' | 'НУЗАН' | ''>>;
   canCreateManagers: boolean;
   allowedTeacherUnits: Array<Teacher['unit']>;
   managedUsers: ManagedUser[];
@@ -144,7 +147,13 @@ export default function AdminTeacherCreationTools({
         <button type="submit" disabled={busy || !selectedUserId} className="xstyle-d3b0bb1f03">{busy ? 'Шинэчилж байна...' : 'Нууц үг шинэчлэх'}</button>
       </form> : <form onSubmit={async (event) => { if (await onAddTeacher(event)) onClose(); }} className="xstyle-564c62e75b">
         <button type="button" onClick={onBack} className="xstyle-fb3fcffeed">Буцах</button>
-        {canCreateManagers && <label className="xstyle-16fc38910f"><input type="checkbox" checked={isManager} onChange={(event) => setIsManager(event.target.checked)} /> Сургалтын менежер</label>}
+        {canCreateManagers && <label className="xstyle-16fc38910f"><input type="checkbox" checked={isManager} onChange={(event) => {
+          setIsManager(event.target.checked);
+          if (!event.target.checked) {
+            setManagerBands([]);
+            setManagerUnit('');
+          }
+        }} /> Сургалтын менежер</label>}
         {isManager && canCreateManagers && <fieldset className="xstyle-52939dd7b9">
           <legend>Хариуцах анги (нэг эсвэл хэдийг сонгоно)</legend>
           {([
@@ -156,13 +165,26 @@ export default function AdminTeacherCreationTools({
               <input
                 type="checkbox"
                 checked={managerBands.includes(band)}
-                onChange={(event) => setManagerBands((current) => event.target.checked
-                  ? [...current, band]
-                  : current.filter((item) => item !== band))}
+                onChange={(event) => {
+                  const next = event.target.checked
+                    ? [...managerBands, band]
+                    : managerBands.filter((item) => item !== band);
+                  setManagerBands(next);
+                  if (!next.some((item) => item === 'middle' || item === 'high')) setManagerUnit('');
+                }}
               />
               {label}
             </label>
           ))}
+          {managerBands.some((band) => band === 'middle' || band === 'high') && (
+            <label className="xstyle-52939dd7b9">Хариуцах ЗАН
+              <select required value={managerUnit} onChange={(event) => setManagerUnit(event.target.value as 'БУЗАН' | 'НУЗАН' | '')} className="xstyle-ba842a5626">
+                <option value="" disabled>ЗАН сонгох</option>
+                <option value="БУЗАН">БУЗАН</option>
+                <option value="НУЗАН">НУЗАН</option>
+              </select>
+            </label>
+          )}
         </fieldset>}
         <label className="xstyle-52939dd7b9">Овог<input required placeholder="Овог" value={teacher.last_name} onChange={(event) => setTeacher({ ...teacher, last_name: event.target.value })} className="xstyle-ba842a5626" /></label>
         <label className="xstyle-52939dd7b9">Нэр<input required placeholder="Нэр" value={teacher.first_name} onChange={(event) => setTeacher({ ...teacher, first_name: event.target.value })} className="xstyle-ba842a5626" /></label>

@@ -1,4 +1,9 @@
-from services.teacher_account_admin import create_manager_account, list_manageable_accounts, update_account_password
+from services.teacher_account_admin import (
+    create_manager_account,
+    list_manageable_accounts,
+    update_account_password,
+    update_manager_unit,
+)
 from services.teacher_account_listing import list_teacher_accounts
 from services.teacher_account_mutations import create_teacher_account, delete_teacher_account, update_teacher_account
 
@@ -9,5 +14,6 @@ __all__ = [
     "list_manageable_accounts",
     "list_teacher_accounts",
     "update_account_password",
+    "update_manager_unit",
     "update_teacher_account",
 ]

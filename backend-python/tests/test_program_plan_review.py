@@ -73,7 +73,7 @@ class ProgramPlanReviewTests(unittest.TestCase):
         replace.assert_called_once_with(user, "program_plans", plans)
 
     def test_manager_plan_list_loads_only_scoped_teacher_plans_and_grades(self):
-        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"]})
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"})
         profiles = [
             {"user_id": "primary-teacher", "role": "teacher", "unit": "БАЗАН"},
             {"user_id": "secondary-teacher", "role": "teacher", "unit": "БУЗАН"},
@@ -105,7 +105,7 @@ class ProgramPlanReviewTests(unittest.TestCase):
         self.assertEqual(result[0]["activities"], [])
 
     def test_manager_cannot_review_plan_outside_assigned_grade_band(self):
-        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"]})
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"})
         teacher = SimpleNamespace(id="teacher-1", email="teacher@moes.edu.mn", unit="БУЗАН")
         plans = [{"id": "plan-10", "grade": 10, "approved": False}]
 
@@ -127,7 +127,7 @@ class ProgramPlanReviewTests(unittest.TestCase):
         save.assert_not_called()
 
     def test_manager_cannot_review_plan_from_unassigned_teacher_unit(self):
-        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"]})
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"})
         teacher = SimpleNamespace(id="teacher-1", email="teacher@moes.edu.mn")
         plans = [{"id": "plan-7", "grade": 7, "approved": False}]
 

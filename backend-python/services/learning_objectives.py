@@ -5,6 +5,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 
 from database import supabase
+from services.curriculum_subjects import is_supported_curriculum_subject
 from services.curriculum_alignment import read_xlsx
 from services.mock_school_data import (
     get_mock_learning_objectives,
@@ -75,6 +76,8 @@ def save_learning_objective(
     document_url: str,
     document_name: str,
 ) -> dict[str, Any]:
+    if not is_supported_curriculum_subject(grade, subject):
+        raise HTTPException(status_code=422, detail="Энэ ангид тохирох хичээлийг сонгоно уу.")
     sheets, objective_text = read_xlsx(document_url)
     if not objective_text.strip():
         raise HTTPException(status_code=422, detail="XLSX файлд унших боломжтой суралцахуйн зорилтын мэдээлэл алга.")

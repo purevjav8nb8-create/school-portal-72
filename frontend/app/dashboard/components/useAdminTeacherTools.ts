@@ -18,6 +18,7 @@ export default function useAdminTeacherTools(
   const [teacher, setTeacher] = useState({ first_name: '', last_name: '', email: '', unit: 'БАЗАН' as Teacher['unit'], subject: '', password: '', esis_id: '', esis_pass: '', medle_id: '', medle_pass: '', moes_id: '', moes_pass: '' });
   const [isManager, setIsManager] = useState(false);
   const [managerBands, setManagerBands] = useState<Array<'primary' | 'middle' | 'high'>>([]);
+  const [managerUnit, setManagerUnit] = useState<'БУЗАН' | 'НУЗАН' | ''>('');
 
   useEffect(() => {
     if (!message) return undefined;
@@ -65,12 +66,15 @@ export default function useAdminTeacherTools(
             email: teacher.email,
             password: teacher.password,
             manager_bands: managerBands,
+            manager_unit: managerUnit || undefined,
           }),
         }) as { manager: { email: string } };
         setMessage(`${result.manager.email} сургалтын менежерийн эрхтэй боллоо.`);
+        usersLoaded.current = false;
         setTeacher({ first_name: '', last_name: '', email: '', unit: 'БАЗАН', subject: '', password: '', esis_id: '', esis_pass: '', medle_id: '', medle_pass: '', moes_id: '', moes_pass: '' });
         setIsManager(false);
         setManagerBands([]);
+        setManagerUnit('');
         return;
       }
       const result = await requestAdminJson('/api/teachers', {
@@ -86,6 +90,7 @@ export default function useAdminTeacherTools(
       setTeacher({ first_name: '', last_name: '', email: '', unit: 'БАЗАН', subject: '', password: '', esis_id: '', esis_pass: '', medle_id: '', medle_pass: '', moes_id: '', moes_pass: '' });
       setIsManager(false);
       setManagerBands([]);
+      setManagerUnit('');
     }, 'Багш нэмэхэд алдаа гарлаа.');
   };
 
@@ -129,6 +134,16 @@ export default function useAdminTeacherTools(
     }, 'Нууц үг шинэчлэгдсэнгүй.');
   };
 
+  const updateManagerUnit = (userId: string, managerUnit: 'БУЗАН' | 'НУЗАН') => run(async () => {
+    await requestAdminJson(`/api/teachers/managers/${userId}/unit`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ manager_unit: managerUnit }),
+    });
+    setManagedUsers((current) => current.map((user) => user.id === userId ? { ...user, unit: managerUnit } : user));
+    setMessage('Менежерийн хариуцах ЗАН шинэчлэгдлээ.');
+  }, 'Менежерийн хариуцах ЗАН шинэчлэгдсэнгүй.');
+
   const downloadTemplate = () => {
     const csv = [
       'first_name,last_name,email,unit,subject,password,esis_id,esis_pass,medle_id,medle_pass,moes_id,moes_pass',
@@ -160,8 +175,8 @@ export default function useAdminTeacherTools(
   }, 'Багшийн жагсаалт татаж чадсангүй.');
 
   return {
-    busy, message, teacher, setTeacher, isManager, setIsManager, managerBands, setManagerBands, selectedTeacherId, setSelectedTeacherId,
+    busy, message, teacher, setTeacher, isManager, setIsManager, managerBands, setManagerBands, managerUnit, setManagerUnit, selectedTeacherId, setSelectedTeacherId,
     targetPassword, setTargetPassword, managedUsers, confirmDelete, setConfirmDelete,
-    addTeacher, importTeachers, deleteTeacher, resetTeacherPassword, downloadTemplate, downloadTeacherDirectory, loadUsers,
+    addTeacher, importTeachers, deleteTeacher, resetTeacherPassword, updateManagerUnit, downloadTemplate, downloadTeacherDirectory, loadUsers,
   };
 }

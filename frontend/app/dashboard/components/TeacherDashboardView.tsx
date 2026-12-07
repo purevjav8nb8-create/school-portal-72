@@ -137,7 +137,7 @@ export default function TeacherDashboardView({
               </section>
             )}
             {activeCategory === 'Үнэлгээ' && (
-              <EvaluationPanel unit={user.unit} subjects={user.subjects ?? (user.subject ? [user.subject] : [])} teachingSchedule={teachingSchedule} evaluations={evaluations} sharedEvaluations={homeroomEvaluations} onSubmit={onEvaluation} onDelete={onDeleteEvaluation} />
+              <EvaluationPanel unit={user.unit} subjects={user.subjects ?? (user.subject ? [user.subject] : [])} teachingSchedule={teachingSchedule} homeroomClasses={user.teaching_classes ?? []} evaluations={evaluations} sharedEvaluations={homeroomEvaluations} onSubmit={onEvaluation} onDelete={onDeleteEvaluation} />
             )}
             {activeCategory === 'Хөтөлбөр' && <ProgramPlanPanel
               programPlans={programPlans}

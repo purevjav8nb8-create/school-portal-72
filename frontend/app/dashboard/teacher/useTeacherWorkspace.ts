@@ -38,8 +38,6 @@ const RESOURCES_BY_CATEGORY: Partial<Record<DashboardCategory, Resource[]>> = {
   'Хөтөлбөр': ['program-plans'],
 };
 
-const ACTIVE_PLAN_REFRESH_MS = 30_000;
-
 export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
@@ -155,11 +153,9 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
         refreshing = false;
       }
     };
-    const interval = window.setInterval(() => { void refreshProgramPlan(); }, ACTIVE_PLAN_REFRESH_MS);
     window.addEventListener('focus', refreshProgramPlan);
     return () => {
       active = false;
-      window.clearInterval(interval);
       window.removeEventListener('focus', refreshProgramPlan);
     };
   }, [ready, activeCategory]);

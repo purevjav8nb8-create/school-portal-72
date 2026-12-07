@@ -58,6 +58,9 @@ export default function DashboardPage() {
             ? authUser.app_metadata.manager_bands.filter((band): band is 'primary' | 'middle' | 'high' =>
               band === 'primary' || band === 'middle' || band === 'high')
             : undefined,
+          manager_unit: authUser.app_metadata?.manager_unit === 'БУЗАН' || authUser.app_metadata?.manager_unit === 'НУЗАН'
+            ? authUser.app_metadata.manager_unit
+            : undefined,
         });
       } catch {
         setAuthError('Нэвтрэх эрхийг шалгаж чадсангүй. Дахин ачаална уу.');

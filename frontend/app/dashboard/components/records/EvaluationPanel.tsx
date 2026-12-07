@@ -8,6 +8,8 @@ import SharedEvaluationList from './SharedEvaluationList';
 import { EVALUATION_LEVELS } from './evaluationTypes';
 import type { EvaluationRecord } from './evaluationTypes';
 import type { TeachingScheduleAssignment } from '../../types';
+import { evaluationClassesFor } from './evaluationClasses';
+import type { HomeroomClass } from './evaluationClasses';
 import { schoolToday } from '../../../../lib/schoolDate';
 export { EVALUATION_LEVELS } from './evaluationTypes';
 export type { EvaluationRecord } from './evaluationTypes';
@@ -16,6 +18,7 @@ interface Props {
   unit: string;
   subjects: string[];
   teachingSchedule: TeachingScheduleAssignment[];
+  homeroomClasses: HomeroomClass[];
   evaluations: EvaluationRecord[];
   onSubmit: (evaluation: Omit<EvaluationRecord, 'id' | 'createdAt'>) => Promise<void>;
   onDelete: (evaluationId: string) => Promise<void>;
@@ -24,7 +27,7 @@ interface Props {
 
 
 
-export default function EvaluationPanel({ unit, subjects, teachingSchedule, evaluations, onSubmit, onDelete, sharedEvaluations = [] }: Props) {
+export default function EvaluationPanel({ unit, subjects, teachingSchedule, homeroomClasses, evaluations, onSubmit, onDelete, sharedEvaluations = [] }: Props) {
   const [grade, setGrade] = useState(0);
   const [section, setSection] = useState('');
   const [subject, setSubject] = useState('');
@@ -36,19 +39,10 @@ export default function EvaluationPanel({ unit, subjects, teachingSchedule, eval
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const availableClasses = useMemo(() => {
-    const classes = new Map<string, { grade: number; section: string; subject: string }>();
-    for (const assignment of teachingSchedule) {
-      if (evaluationDate < assignment.start_date || evaluationDate > assignment.end_date) continue;
-      const key = `${assignment.grade}-${assignment.section}-${assignment.subject}`;
-      classes.set(key, {
-        grade: assignment.grade,
-        section: assignment.section,
-        subject: assignment.subject,
-      });
-    }
-    return [...classes.values()];
-  }, [evaluationDate, teachingSchedule]);
+  const availableClasses = useMemo(
+    () => evaluationClassesFor(unit, evaluationDate, teachingSchedule, homeroomClasses),
+    [unit, evaluationDate, teachingSchedule, homeroomClasses],
+  );
 
   useEffect(() => {
     if (!availableClasses.length) {
@@ -107,7 +101,7 @@ export default function EvaluationPanel({ unit, subjects, teachingSchedule, eval
       if (!availableClasses.some((item) => (
         item.grade === grade && item.section === section && item.subject === subject
       ))) {
-        throw new Error('Сонгосон огноо, анги, хичээл таны хуваарьт байхгүй байна.');
+        throw new Error('Сонгосон огноо, анги, хичээл таны үнэлгээний эрхэд тохирохгүй байна.');
       }
       const entries = EVALUATION_LEVELS
         .map((item) => ({ level: item, students_count: Number(levelCounts[item] || 0) }))
@@ -144,8 +138,9 @@ export default function EvaluationPanel({ unit, subjects, teachingSchedule, eval
       <SharedEvaluationList evaluations={sharedEvaluations} />
       <FloatingComposer title="Үнэлгээ оруулах" label="Үнэлгээ оруулах">
         {(close) => <form onSubmit={async (event) => { if (await submit(event)) close(); }} className="xstyle-3be3d706a0">
-        {!teachingSchedule.length && <p role="status" className="xstyle-ea4c42e477">Таны хуваарьт хичээл бүртгэгдээгүй байна. Үнэлгээ оруулахын өмнө хуваарийг шинэчлүүлнэ үү.</p>}
-        {teachingSchedule.length > 0 && !availableClasses.length && <p role="status" className="xstyle-ea4c42e477">Сонгосон огноонд таны хуваарьт хичээл алга.</p>}
+        {unit.trim().toUpperCase() === 'БАЗАН' && !availableClasses.length && <p role="status" className="xstyle-ea4c42e477">Танд даасан анги бүртгэгдээгүй байна.</p>}
+        {unit.trim().toUpperCase() !== 'БАЗАН' && !teachingSchedule.length && <p role="status" className="xstyle-ea4c42e477">Таны хуваарьт хичээл бүртгэгдээгүй байна. Үнэлгээ оруулахын өмнө хуваарийг шинэчлүүлнэ үү.</p>}
+        {unit.trim().toUpperCase() !== 'БАЗАН' && teachingSchedule.length > 0 && !availableClasses.length && <p role="status" className="xstyle-ea4c42e477">Сонгосон огноонд таны ЗАН-д тохирох хичээл хуваарьт алга.</p>}
         <ClassFields
           unit={unit}
           subjects={subjects}
@@ -156,7 +151,6 @@ export default function EvaluationPanel({ unit, subjects, teachingSchedule, eval
           onGradeChange={setGrade}
           onSectionChange={setSection}
           onSubjectChange={setSubject}
-          evaluationSubjects
         />
         <div className="xstyle-47252d9917">
           {EVALUATION_LEVELS.map((item) => (

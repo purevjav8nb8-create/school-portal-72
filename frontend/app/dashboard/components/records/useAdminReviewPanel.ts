@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { uploadCloudinaryFile } from '../../../../components/LosslessCloudinaryUpload';
 import { isValidEvaluationRecord } from '../../hooks/notificationData';
-import { adminReviewFetch, adminReviewRequest, adminReviewResponseError } from './adminReviewApi';
+import { adminReviewFetch, adminReviewRequest, adminReviewResponseError, invalidateAdminReviewCache } from './adminReviewApi';
 import { AdminProgramPlan, ApprovalAssets, GradeBand, ManagerApprovalAsset, SubmittedPlanRecord, TeacherRecords } from './adminReviewTypes';
 
 interface Options {
@@ -85,6 +85,7 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
     if (pendingReviewRefreshes.current >= 12) return;
     const timer = window.setTimeout(() => {
       pendingReviewRefreshes.current += 1;
+      invalidateAdminReviewCache();
       void loadRecords(false);
     }, 5000);
     return () => window.clearTimeout(timer);

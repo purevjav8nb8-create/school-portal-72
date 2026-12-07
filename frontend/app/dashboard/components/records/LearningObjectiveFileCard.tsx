@@ -8,12 +8,13 @@ import LearningObjectiveWorkbookThumbnail from './LearningObjectiveWorkbookThumb
 interface Props {
   record: LearningObjective;
   busy: boolean;
+  allowUpload?: boolean;
   onView: () => void;
   onUpload: () => void;
   onDelete: () => void;
 }
 
-export default function LearningObjectiveFileCard({ record, busy, onView, onUpload, onDelete }: Props) {
+export default function LearningObjectiveFileCard({ record, busy, allowUpload = true, onView, onUpload, onDelete }: Props) {
   return (
     <div style={{ display: 'grid', height: '100%' }}>
       <div style={{
@@ -55,7 +56,7 @@ export default function LearningObjectiveFileCard({ record, busy, onView, onUplo
             >
               <Eye size={15} aria-hidden="true" />
             </button>
-            <button
+            {allowUpload && <button
               type="button"
               disabled={busy}
               onClick={onUpload}
@@ -64,7 +65,7 @@ export default function LearningObjectiveFileCard({ record, busy, onView, onUplo
               style={{ display: 'grid', placeItems: 'center', border: 0, borderRadius: 6, padding: 7, background: '#fff', color: '#0f766e', cursor: busy ? 'not-allowed' : 'pointer' }}
             >
               <Upload size={15} aria-hidden="true" />
-            </button>
+            </button>}
             {record.document_url && (
               <a
                 href={cloudinaryDownloadUrl(record.document_url, record.document_name)}

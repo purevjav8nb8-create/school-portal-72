@@ -1,6 +1,29 @@
 import { backendBaseUrl, fetchWithAuth } from '../../../../lib/backendApi';
 import { supabase } from '../../../../lib/supabaseClient';
 
+const responseCache = new Map<string, Map<string, string>>();
+
+function cacheForUser(userId: string) {
+  let cache = responseCache.get(userId);
+  if (!cache) {
+    cache = new Map<string, string>();
+    responseCache.set(userId, cache);
+  }
+  return cache;
+}
+
+export function invalidateAdminReviewCache(userId?: string) {
+  if (userId) responseCache.delete(userId);
+  else responseCache.clear();
+}
+
+let activeUserId: string | null = null;
+supabase.auth.onAuthStateChange((_event, session) => {
+  const nextUserId = session?.user.id ?? null;
+  if (activeUserId && nextUserId !== activeUserId) invalidateAdminReviewCache();
+  activeUserId = nextUserId;
+});
+
 async function authenticatedFetch(path: string, options: RequestInit = {}): Promise<Response> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('Дахин нэвтэрнэ үү.');
@@ -15,13 +38,27 @@ export async function adminReviewRequest<T>(
   method = 'GET',
   body?: object,
 ): Promise<T> {
+  const normalizedMethod = method.toUpperCase();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('Дахин нэвтэрнэ үү.');
+  if (activeUserId && activeUserId !== session.user.id) invalidateAdminReviewCache();
+  activeUserId = session.user.id;
+  const userCache = cacheForUser(session.user.id);
+  if (normalizedMethod === 'GET') {
+    const cached = userCache.get(path);
+    if (cached !== undefined) return JSON.parse(cached) as T;
+  }
+
   const response = await authenticatedFetch(path, {
-    method,
+    method: normalizedMethod,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) throw await adminReviewResponseError(response, 'Хүсэлт амжилтгүй боллоо.');
-  return await response.json() as T;
+  if (normalizedMethod !== 'GET') invalidateAdminReviewCache(session.user.id);
+  const result = await response.text();
+  if (normalizedMethod === 'GET') userCache.set(path, result);
+  return result ? JSON.parse(result) as T : undefined as T;
 }
 
 export async function adminReviewResponseError(response: Response, fallback: string): Promise<Error> {

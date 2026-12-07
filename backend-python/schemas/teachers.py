@@ -1,6 +1,7 @@
 from datetime import date
+from typing import Literal
 
-from pydantic import BaseModel, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 from schemas.teacher_schedule import (
     AcademicTerm,
     AcademicYearUpdate,
@@ -81,6 +82,7 @@ class ManagerCreate(BaseModel):
     email: str = Field(min_length=3)
     password: str = Field(min_length=6)
     manager_bands: list[str] = Field(min_length=1)
+    manager_unit: str | None = None
 
     @field_validator("manager_bands")
     @classmethod
@@ -89,6 +91,20 @@ class ManagerCreate(BaseModel):
         if len(set(value)) != len(value) or any(band not in allowed for band in value):
             raise ValueError("Менежерийн хариуцах анги буруу байна.")
         return value
+
+    @field_validator("manager_unit")
+    @classmethod
+    def validate_manager_unit(cls, value: str | None) -> str | None:
+        if value is not None and value not in {"БУЗАН", "НУЗАН"}:
+            raise ValueError("Менежерийн хариуцах ЗАН буруу байна.")
+        return value
+
+    @model_validator(mode="after")
+    def require_manager_unit_for_secondary_grades(self):
+        needs_unit = any(band in {"middle", "high"} for band in self.manager_bands)
+        if needs_unit != (self.manager_unit is not None):
+            raise ValueError("Дунд, ахлах ангийн менежерт БУЗАН эсвэл НУЗАН-ы аль нэгийг сонгоно уу.")
+        return self
 
     @field_validator("first_name", "last_name", "email")
     @classmethod
@@ -105,6 +121,10 @@ class ManagerCreate(BaseModel):
         if len(value) < 6:
             raise ValueError("Менежерийн нууц үг дор хаяж 6 тэмдэгт байна.")
         return value
+
+
+class ManagerUnitUpdate(BaseModel):
+    manager_unit: Literal["БУЗАН", "НУЗАН"]
 
 
 class PasswordUpdate(BaseModel):

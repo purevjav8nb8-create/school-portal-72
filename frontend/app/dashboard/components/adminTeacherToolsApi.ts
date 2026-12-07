@@ -19,6 +19,7 @@ export interface ManagedUser {
   last_name: string;
   email: string;
   role: string;
+  unit?: string;
 }
 
 export async function accessToken() {

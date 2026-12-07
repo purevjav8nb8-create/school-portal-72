@@ -52,7 +52,7 @@ class TeacherPortalEvaluationTests(unittest.TestCase):
         self.assertEqual(result[0]["id"], "teacher-1:own-evaluation")
         self.assertEqual(result[0]["evaluator_id"], "teacher-1")
 
-    def test_accepts_evaluation_for_scheduled_class_outside_profile_unit(self):
+    def test_rejects_primary_evaluation_outside_primary_grade_band(self):
         user = SimpleNamespace(id="teacher-1", user_metadata={"unit": "БАЗАН"})
         evaluation = EvaluationCreate(
             grade=12,
@@ -63,9 +63,109 @@ class TeacherPortalEvaluationTests(unittest.TestCase):
             average_score=80,
             evaluation_date=date(2026, 11, 21),
         )
-        item = {"id": "evaluation-1"}
         with (
-            patch("services.teacher_portal_evaluations.validate_teacher_schedule_assignment") as validate_schedule,
+            patch("services.teacher_evaluation_access.get_portal_collection", return_value=[]),
+            patch("services.teacher_evaluation_access.validate_teacher_schedule_assignment") as validate_schedule,
+            patch("services.teacher_portal_evaluations.get_portal_collection") as get_collection,
+            patch("services.teacher_portal_evaluations.replace_portal_collection") as save_collection,
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                add_evaluation(user, evaluation)
+
+        self.assertEqual(raised.exception.status_code, 422)
+        validate_schedule.assert_not_called()
+        get_collection.assert_not_called()
+        save_collection.assert_not_called()
+
+    def test_rejects_primary_evaluation_for_another_homeroom_section(self):
+        user = SimpleNamespace(id="teacher-1", user_metadata={"unit": "БАЗАН"})
+        evaluation = EvaluationCreate(
+            grade=5,
+            section="Б",
+            subject="Хүн ба нийгэм",
+            level="I",
+            students_count=1,
+            average_score=80,
+            evaluation_date=date(2026, 11, 21),
+        )
+        with (
+            patch(
+                "services.teacher_evaluation_access.get_portal_collection",
+                return_value=[{"grade": 5, "section": "А", "homeroom": True}],
+            ),
+            patch("services.teacher_portal_evaluations.get_portal_collection") as get_collection,
+            patch("services.teacher_portal_evaluations.replace_portal_collection") as save_collection,
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                add_evaluation(user, evaluation)
+
+        self.assertEqual(raised.exception.status_code, 422)
+        get_collection.assert_not_called()
+        save_collection.assert_not_called()
+
+    def test_accepts_evaluation_for_homeroom_class_and_primary_subject(self):
+        user = SimpleNamespace(id="teacher-1", user_metadata={"unit": "БАЗАН"})
+        evaluation = EvaluationCreate(
+            grade=5,
+            section="Б",
+            subject="Хүн ба нийгэм",
+            level="I",
+            students_count=1,
+            average_score=80,
+            evaluation_date=date(2026, 11, 21),
+        )
+        with (
+            patch(
+                "services.teacher_evaluation_access.get_portal_collection",
+                return_value=[{"grade": 5, "section": "Б", "homeroom": True}],
+            ),
+            patch("services.teacher_evaluation_access.validate_teacher_schedule_assignment") as validate_schedule,
+            patch("services.teacher_portal_evaluations.get_portal_collection", return_value=[]),
+            patch("services.teacher_portal_evaluations.replace_portal_collection") as save_collection,
+        ):
+            result = add_evaluation(user, evaluation)
+
+        validate_schedule.assert_not_called()
+        save_collection.assert_called_once()
+        self.assertEqual(result["subject"], "Хүн ба нийгэм")
+
+    def test_rejects_secondary_subject_outside_teacher_unit(self):
+        user = SimpleNamespace(id="teacher-1", user_metadata={"unit": "БУЗАН"})
+        evaluation = EvaluationCreate(
+            grade=10,
+            section="А",
+            subject="Монгол хэл",
+            level="I",
+            students_count=1,
+            average_score=80,
+            evaluation_date=date(2026, 11, 21),
+        )
+        with (
+            patch("services.teacher_evaluation_access.validate_teacher_schedule_assignment") as validate_schedule,
+            patch("services.teacher_portal_evaluations.get_portal_collection") as get_collection,
+            patch("services.teacher_portal_evaluations.replace_portal_collection") as save_collection,
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                add_evaluation(user, evaluation)
+
+        self.assertEqual(raised.exception.status_code, 422)
+        validate_schedule.assert_not_called()
+        get_collection.assert_not_called()
+        save_collection.assert_not_called()
+
+    def test_accepts_secondary_subject_from_teacher_unit_when_scheduled(self):
+        user = SimpleNamespace(id="teacher-1", user_metadata={"unit": "БУЗАН"})
+        evaluation = EvaluationCreate(
+            grade=10,
+            section="А",
+            subject="Дизайн зураг зүй, технологи",
+            level="I",
+            students_count=1,
+            average_score=80,
+            evaluation_date=date(2026, 11, 21),
+        )
+        with (
+            patch("services.teacher_evaluation_access.validate_teacher_schedule_assignment") as validate_schedule,
             patch("services.teacher_portal_evaluations.get_portal_collection", return_value=[]),
             patch("services.teacher_portal_evaluations.replace_portal_collection") as save_collection,
         ):
@@ -74,12 +174,12 @@ class TeacherPortalEvaluationTests(unittest.TestCase):
         validate_schedule.assert_called_once_with(
             "teacher-1",
             date(2026, 11, 21),
-            12,
-            "Б",
-            "Математик",
+            10,
+            "А",
+            "Дизайн зураг зүй, технологи",
         )
         save_collection.assert_called_once()
-        self.assertEqual(result["subject"], "Математик")
+        self.assertEqual(result["subject"], "Дизайн зураг зүй, технологи")
 
     def test_rejects_evaluation_when_class_is_not_in_teacher_schedule(self):
         user = SimpleNamespace(id="teacher-1", user_metadata={"unit": "БУЗАН"})
@@ -93,7 +193,7 @@ class TeacherPortalEvaluationTests(unittest.TestCase):
             evaluation_date=date(2026, 11, 21),
         )
         with (
-            patch("services.teacher_portal_evaluations.validate_teacher_schedule_assignment", side_effect=HTTPException(422, "not scheduled")),
+            patch("services.teacher_evaluation_access.validate_teacher_schedule_assignment", side_effect=HTTPException(422, "not scheduled")),
             patch("services.teacher_portal_evaluations.get_portal_collection") as get_collection,
             patch("services.teacher_portal_evaluations.replace_portal_collection") as save_collection,
         ):

@@ -27,7 +27,9 @@ def manager_units(user: Any) -> set[str]:
     if "primary" in bands:
         units.add("БАЗАН")
     if bands.intersection({"middle", "high"}):
-        units.update({"БУЗАН", "НУЗАН"})
+        assigned_unit = (getattr(user, "app_metadata", None) or {}).get("manager_unit")
+        if assigned_unit in {"БУЗАН", "НУЗАН"}:
+            units.add(assigned_unit)
     return units
 
 
