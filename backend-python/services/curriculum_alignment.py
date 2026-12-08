@@ -31,10 +31,7 @@ def curriculum_alignment_enabled() -> bool:
 
 
 def curriculum_ai_enabled() -> bool:
-    default = "true" if os.getenv("ENVIRONMENT", "").strip().casefold() in {
-        "prod", "production",
-    } else "false"
-    return os.getenv("CURRICULUM_AI_ENABLED", default).strip().casefold() in {
+    return os.getenv("CURRICULUM_AI_ENABLED", "true").strip().casefold() in {
         "1", "true", "yes", "on",
     }
 

@@ -25,12 +25,9 @@ class CurriculumAlignmentTests(unittest.TestCase):
 
     def test_ai_review_is_controlled_independently_from_legacy_alignment(self):
         with patch.dict(os.environ, {}, clear=True):
-            self.assertFalse(curriculum_ai_enabled())
-            self.assertFalse(curriculum_alignment_enabled())
-        with patch.dict(os.environ, {"ENVIRONMENT": "production"}, clear=True):
             self.assertTrue(curriculum_ai_enabled())
+            self.assertFalse(curriculum_alignment_enabled())
         with patch.dict(os.environ, {
-            "ENVIRONMENT": "production",
             "CURRICULUM_AI_ENABLED": "false",
         }, clear=True):
             self.assertFalse(curriculum_ai_enabled())

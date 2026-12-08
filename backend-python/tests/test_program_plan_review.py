@@ -29,8 +29,7 @@ class ProgramPlanReviewTests(unittest.TestCase):
             patch("services.teacher_records.curriculum_ai_enabled", return_value=True),
             patch("services.teacher_records._get_teacher", return_value=teacher),
             patch("services.teacher_records.get_portal_collection", return_value=[plan]),
-            patch("services.teacher_records.read_plan_text", return_value="Төлөвлөгөөний текст"),
-            patch("services.teacher_records.queue_curriculum_review") as queue,
+            patch("services.teacher_records.queue_curriculum_document_review") as queue,
         ):
             result = queue_existing_program_plan_review(
                 "teacher-1",
@@ -45,7 +44,8 @@ class ProgramPlanReviewTests(unittest.TestCase):
             "plan-1",
             7,
             "Математик",
-            "Төлөвлөгөөний текст",
+            "https://example.test/plan.pdf",
+            "plan.pdf",
         )
 
     def test_return_requires_a_reason_and_saves_it_on_the_plan(self):

@@ -10,7 +10,9 @@ from services.curriculum_gemini_review import (
     AlignmentAssessment,
     _request_assessment,
     anonymize_text,
+    queue_curriculum_document_review,
     queue_curriculum_review,
+    review_submitted_plan_document,
     review_submitted_plan,
 )
 from services.manager_gemini_credentials import (
@@ -70,6 +72,53 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
 
         self.assertEqual(len(background_tasks.tasks), 1)
         self.assertEqual(background_tasks.tasks[0].args[:2], ("teacher-1", "plan-1"))
+
+    def test_document_extraction_runs_in_background_and_marks_unreadable_files_failed(self):
+        background_tasks = BackgroundTasks()
+        with (
+            patch("services.curriculum_gemini_review.curriculum_ai_enabled", return_value=True),
+            patch("services.curriculum_gemini_review._save_review"),
+        ):
+            queue_curriculum_document_review(
+                background_tasks,
+                "teacher-1",
+                "plan-1",
+                7,
+                "Математик",
+                "https://example.test/plan.pdf",
+                "plan.pdf",
+            )
+
+        task = background_tasks.tasks[0]
+        self.assertIs(task.func, review_submitted_plan_document)
+        self.assertEqual(
+            task.args,
+            (
+                "teacher-1",
+                "plan-1",
+                7,
+                "Математик",
+                "https://example.test/plan.pdf",
+                "plan.pdf",
+            ),
+        )
+        with (
+            patch(
+                "services.curriculum_gemini_review.read_plan_text",
+                side_effect=HTTPException(status_code=422, detail="Unreadable"),
+            ),
+            patch("services.curriculum_gemini_review._save_review") as save,
+            self.assertLogs("services.curriculum_gemini_review", level="WARNING"),
+        ):
+            task.func(*task.args)
+
+        save.assert_called_once_with(
+            "teacher-1",
+            "plan-1",
+            None,
+            "failed",
+            error_code="document_unreadable",
+        )
 
     def test_manager_key_is_encrypted_before_storage_and_not_returned(self):
         key = Fernet.generate_key()

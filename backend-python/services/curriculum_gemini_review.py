@@ -3,14 +3,14 @@ import logging
 import os
 import re
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 import httpx
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
 from services import teacher_portal_storage_common as storage
-from services.curriculum_alignment import curriculum_ai_enabled
+from services.curriculum_alignment import curriculum_ai_enabled, read_plan_text
 from services.manager_gemini_credentials import (
     get_manager_gemini_api_key,
     resolve_teacher_gemini_manager_id,
@@ -41,13 +41,52 @@ def queue_curriculum_review(
     subject: str,
     plan_text: str,
 ) -> None:
+    _schedule_review(
+        background_tasks,
+        teacher_id,
+        plan_id,
+        review_submitted_plan,
+        grade,
+        subject,
+        plan_text,
+    )
+
+
+def queue_curriculum_document_review(
+    background_tasks,
+    teacher_id: str,
+    plan_id: str,
+    grade: int,
+    subject: str,
+    document_url: str,
+    document_name: str,
+) -> None:
+    _schedule_review(
+        background_tasks,
+        teacher_id,
+        plan_id,
+        review_submitted_plan_document,
+        grade,
+        subject,
+        document_url,
+        document_name,
+    )
+
+
+def _schedule_review(
+    background_tasks,
+    teacher_id: str,
+    plan_id: str,
+    task: Callable[..., None],
+    *task_args: Any,
+) -> None:
     if not curriculum_ai_enabled():
         return
     try:
         _save_review(teacher_id, plan_id, None, "pending")
     except HTTPException:
         logger.exception("Could not save pending Gemini review state for plan %s.", plan_id)
-    background_tasks.add_task(review_submitted_plan, teacher_id, plan_id, grade, subject, plan_text)
+    background_tasks.add_task(task, teacher_id, plan_id, *task_args)
 
 
 def anonymize_text(text: str) -> str:
@@ -182,6 +221,38 @@ def review_submitted_plan(
             _save_review(teacher_id, plan_id, str(manager_id) if manager_id else None, "failed", error_code=code)
         except HTTPException:
             logger.exception("Could not save failed Gemini review state for plan %s.", plan_id)
+
+
+def review_submitted_plan_document(
+    teacher_id: str,
+    plan_id: str,
+    grade: int,
+    subject: str,
+    document_url: str,
+    document_name: str,
+) -> None:
+    try:
+        plan_text = read_plan_text(document_url, document_name)
+        if not plan_text.strip():
+            raise HTTPException(status_code=422, detail="Төлөвлөгөөний файлаас унших текст олдсонгүй.")
+    except (HTTPException, TypeError, ValueError):
+        logger.warning(
+            "Could not extract text for Gemini curriculum review of plan %s.",
+            plan_id,
+            exc_info=True,
+        )
+        try:
+            _save_review(
+                teacher_id,
+                plan_id,
+                None,
+                "failed",
+                error_code="document_unreadable",
+            )
+        except HTTPException:
+            logger.exception("Could not save failed Gemini review state for plan %s.", plan_id)
+        return
+    review_submitted_plan(teacher_id, plan_id, grade, subject, plan_text)
 
 
 def list_curriculum_reviews(teacher_ids: set[str] | None = None) -> dict[tuple[str, str], dict[str, Any]]:

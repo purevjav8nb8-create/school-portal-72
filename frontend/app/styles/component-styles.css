@@ -1376,7 +1376,7 @@
 
 .plan-review-card-content {
   display: grid !important;
-  grid-template-columns: minmax(210px, 0.75fr) minmax(340px, 1.25fr) !important;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr) !important;
   gap: 20px !important;
 }
 
@@ -1386,7 +1386,7 @@
   border-left: 1px solid #e2e8f0 !important;
 }
 
-@media (max-width: 1050px) {
+@media (max-width: 1250px) {
   .plan-review-card-content {
     grid-template-columns: minmax(0, 1fr) !important;
   }
