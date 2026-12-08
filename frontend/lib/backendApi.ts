@@ -118,10 +118,7 @@ function shouldCacheRequest(method: string, url: string) {
   const parsedUrl = new URL(url, window.location.origin);
   if (parsedUrl.origin !== new URL(backendBaseUrl).origin) return false;
   const pathname = parsedUrl.pathname;
-  return !pathname.includes('/notifications/')
-    && !pathname.includes('/chat/')
-    && !pathname.includes('/review')
-    && !pathname.endsWith('/me/profile');
+  return !pathname.endsWith('/chat/conversations');
 }
 
 async function refreshAccessToken(): Promise<string | null> {

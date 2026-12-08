@@ -31,8 +31,6 @@ type Resource =
   | 'professional-degrees'
   | 'program-plans';
 
-const refreshOptions: RequestInit = { cache: 'no-store' };
-
 // Tab бүр нээгдэхэд л татах өгөгдлүүд.
 const RESOURCES_BY_CATEGORY: Partial<Record<DashboardCategory, Resource[]>> = {
   'Ирц': ['attendance'],
@@ -93,59 +91,58 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
     return () => { active = false; };
   }, []);
 
-  const loadResource = useCallback(async (key: Resource, forceRefresh = false) => {
-    const requestOptions = forceRefresh ? refreshOptions : undefined;
+  const loadResource = useCallback(async (key: Resource) => {
     switch (key) {
       case 'attendance': {
-        const data = (await loadTeacherResource<{ attendance: AttendanceRecord[] }>('attendance', requestOptions)).attendance;
+        const data = (await loadTeacherResource<{ attendance: AttendanceRecord[] }>('attendance')).attendance;
         updateIfChanged(setAttendance, data);
         writeDashboardData(cacheScope, key, data);
         break;
       }
       case 'schedule': {
-        const data = (await loadTeacherResource<{ teaching_schedule: TeachingScheduleAssignment[] }>('schedule', requestOptions)).teaching_schedule;
+        const data = (await loadTeacherResource<{ teaching_schedule: TeachingScheduleAssignment[] }>('schedule')).teaching_schedule;
         updateIfChanged(setTeachingSchedule, data);
         writeDashboardData(cacheScope, key, data);
         break;
       }
       case 'trainings': {
-        const data = (await loadTeacherResource<{ trainings: TeacherTraining[] }>('trainings', requestOptions)).trainings;
+        const data = (await loadTeacherResource<{ trainings: TeacherTraining[] }>('trainings')).trainings;
         updateIfChanged(setTrainings, data);
         writeDashboardData(cacheScope, key, data);
         break;
       }
       case 'evaluations': {
-        const data = (await loadTeacherResource<{ evaluations: EvaluationRecord[] }>('evaluations', requestOptions)).evaluations;
+        const data = (await loadTeacherResource<{ evaluations: EvaluationRecord[] }>('evaluations')).evaluations;
         updateIfChanged(setEvaluations, data);
         writeDashboardData(cacheScope, key, data);
         break;
       }
       case 'homeroom-evaluations': {
-        const data = (await loadTeacherResource<{ homeroom_evaluations: NonNullable<TeacherWorkspace['homeroom_evaluations']> }>('homeroom-evaluations', requestOptions)).homeroom_evaluations;
+        const data = (await loadTeacherResource<{ homeroom_evaluations: NonNullable<TeacherWorkspace['homeroom_evaluations']> }>('homeroom-evaluations')).homeroom_evaluations;
         updateIfChanged(setHomeroomEvaluations, data);
         writeDashboardData(cacheScope, key, data);
         break;
       }
       case 'activities': {
-        const data = (await loadTeacherResource<{ activities: TeacherActivity[] }>('activities', requestOptions)).activities;
+        const data = (await loadTeacherResource<{ activities: TeacherActivity[] }>('activities')).activities;
         updateIfChanged(setActivities, data);
         writeDashboardData(cacheScope, key, data);
         break;
       }
       case 'awards': {
-        const data = (await loadTeacherResource<{ awards: TeacherWorkspace['awards'] }>('awards', requestOptions)).awards;
+        const data = (await loadTeacherResource<{ awards: TeacherWorkspace['awards'] }>('awards')).awards;
         updateIfChanged(setAwards, data);
         writeDashboardData(cacheScope, key, data);
         break;
       }
       case 'professional-degrees': {
-        const data = (await loadTeacherResource<{ professional_degrees: TeacherWorkspace['professional_degrees'] }>('professional-degrees', requestOptions)).professional_degrees;
+        const data = (await loadTeacherResource<{ professional_degrees: TeacherWorkspace['professional_degrees'] }>('professional-degrees')).professional_degrees;
         updateIfChanged(setDegrees, data);
         writeDashboardData(cacheScope, key, data);
         break;
       }
       case 'program-plans': {
-        const data = await loadTeacherProgramPlans(requestOptions);
+        const data = await loadTeacherProgramPlans();
         updateIfChanged(setProgramPlans, data);
         writeDashboardData(cacheScope, key, data);
         break;
@@ -232,12 +229,12 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
 
     let active = true;
     let refreshing = false;
-    const refreshResources = async (target: Resource[], forceRefresh: boolean) => {
+    const refreshResources = async (target: Resource[]) => {
       if (!active || refreshing || document.visibilityState !== 'visible' || target.length === 0) return;
       refreshing = true;
       setPending((count) => count + target.length);
       try {
-        const results = await Promise.allSettled(target.map((key) => loadResource(key, forceRefresh)));
+        const results = await Promise.allSettled(target.map((key) => loadResource(key)));
         results.forEach((result, index) => {
           if (result.status === 'fulfilled') hydrated.current.add(target[index]);
         });
@@ -253,14 +250,12 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
       }
     };
     const refreshActiveResources = () => {
-      void refreshResources(resources, true);
+      void refreshResources(resources);
     };
-    void refreshResources(firstLoadResources, false);
-    window.addEventListener('focus', refreshActiveResources);
+    void refreshResources(firstLoadResources);
     window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshActiveResources);
     return () => {
       active = false;
-      window.removeEventListener('focus', refreshActiveResources);
       window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshActiveResources);
     };
   }, [activeCategory, ready, hydrateResource, loadResource]);

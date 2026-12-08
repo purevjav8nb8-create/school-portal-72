@@ -42,6 +42,7 @@ export async function adminReviewRequest<T>(
   path: string,
   method = 'GET',
   body?: object,
+  requestOptions: RequestInit = {},
 ): Promise<T> {
   const normalizedMethod = method.toUpperCase();
   const { data: { session } } = await supabase.auth.getSession();
@@ -55,6 +56,7 @@ export async function adminReviewRequest<T>(
   }
 
   const response = await authenticatedFetch(path, {
+    ...requestOptions,
     method: normalizedMethod,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,

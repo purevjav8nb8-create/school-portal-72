@@ -43,13 +43,13 @@ export function useTeachers(
     if (attendanceWeekMonth) query.set('week', `${attendanceWeekMonth}-01`);
     const queryString = query.toString();
     const url = `${apiUrl}/api/teachers${queryString ? `?${queryString}` : ''}`;
-    const loadTeachers = async (forceRefresh = false) => {
+    const loadTeachers = async () => {
       if (refreshing || document.visibilityState !== 'visible') return;
       refreshing = true;
       for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
         if (!active) break;
         try {
-          const response = await fetchWithAuth(url, forceRefresh ? { cache: 'no-store' } : {});
+          const response = await fetchWithAuth(url);
           if (response.ok) {
             const records = await response.json() as Teacher[];
             if (active && Array.isArray(records)) {
@@ -80,15 +80,13 @@ export function useTeachers(
       refreshing = false;
     };
     void loadTeachers();
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') void loadTeachers(true);
+    const refreshAfterChange = () => {
+      if (document.visibilityState === 'visible') void loadTeachers();
     };
-    window.addEventListener('focus', refreshWhenVisible);
-    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshWhenVisible);
+    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshAfterChange);
     return () => {
       active = false;
-      window.removeEventListener('focus', refreshWhenVisible);
-      window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshWhenVisible);
+      window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshAfterChange);
     };
   }, [enabled, withRecords, cacheScope, attendanceMonth, attendanceWeekMonth]);
 

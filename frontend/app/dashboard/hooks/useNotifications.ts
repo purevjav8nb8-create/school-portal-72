@@ -68,23 +68,16 @@ export function useNotifications(role: 'admin' | 'manager' | 'teacher', enabled 
     let active = true;
     let loading = false;
     const refresh = async () => {
-      if (!active || loading) return;
+      if (!active || loading || document.visibilityState !== 'visible') return;
       loading = true;
       await load(() => active);
       loading = false;
     };
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') void refresh();
-    };
     void refresh();
-    window.addEventListener('focus', refreshWhenVisible);
-    document.addEventListener('visibilitychange', refreshWhenVisible);
-    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshWhenVisible);
+    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
     return () => {
       active = false;
-      window.removeEventListener('focus', refreshWhenVisible);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
-      window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshWhenVisible);
+      window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
     };
   }, [notificationsEnabled, load]);
 

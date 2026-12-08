@@ -24,11 +24,14 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
   const [reviewingPlan, setReviewingPlan] = useState('');
   const pendingReviewRefreshes = useRef(0);
 
-  const loadRecords = async (showLoading = true) => {
+  const loadRecords = async (showLoading = true, forceRefresh = false) => {
     if (showLoading) setLoading(true);
     try {
       const result = await adminReviewRequest<TeacherRecords[]>(
         `/api/teachers/review${summaryOnly ? '?view=evaluations' : '?view=plans'}`,
+        'GET',
+        undefined,
+        forceRefresh ? { cache: 'no-store' } : undefined,
       );
       setRecords(Array.isArray(result) ? result.map((record) => ({
         ...record,
@@ -93,7 +96,7 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
     const timer = window.setTimeout(() => {
       pendingReviewRefreshes.current += 1;
       invalidateAdminReviewCache();
-      void loadRecords(false);
+      void loadRecords(false, true);
     }, 5000);
     return () => window.clearTimeout(timer);
   }, [hasPendingAiReview, records, summaryOnly]);
