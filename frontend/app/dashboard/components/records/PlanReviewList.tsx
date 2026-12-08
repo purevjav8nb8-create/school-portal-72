@@ -11,6 +11,7 @@ interface Props {
   reviewingPlan: string;
   onReview: (userId: string, planId: string, approved: boolean) => void;
   onReturn: (userId: string, planId: string, reason: string) => Promise<boolean>;
+  onGeminiReview: (userId: string, planId: string) => void;
   onDelete: (userId: string, planId: string) => void;
   allowDelete?: boolean;
   unreadNotificationKeys?: ReadonlySet<string>;
@@ -22,6 +23,7 @@ export default function PlanReviewList({
   reviewingPlan,
   onReview,
   onReturn,
+  onGeminiReview,
   onDelete,
   allowDelete = true,
   unreadNotificationKeys = new Set(),
@@ -96,7 +98,11 @@ export default function PlanReviewList({
               </div>
               <div className="plan-review-ai-panel">
                 <AlignmentStatus plan={plan} />
-                <GeminiReviewStatus plan={plan} />
+                <GeminiReviewStatus
+                  plan={plan}
+                  busy={busy}
+                  onRecheck={() => { markViewed(); onGeminiReview(record.user_id, plan.id); }}
+                />
               </div>
             </div>
           </article>
@@ -164,10 +170,17 @@ function AlignmentStatus({ plan }: { plan: AdminProgramPlan }) {
   );
 }
 
-function GeminiReviewStatus({ plan }: { plan: AdminProgramPlan }) {
+function GeminiReviewStatus({
+  plan,
+  busy,
+  onRecheck,
+}: {
+  plan: AdminProgramPlan;
+  busy: boolean;
+  onRecheck: () => void;
+}) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const review = plan.gemini_review;
-  if (!review) return null;
   const statuses = {
     pending: { label: 'AI шалгаж байна', color: '#64748b' },
     aligned: { label: 'Нийцнэ', color: '#15803d' },
@@ -179,23 +192,35 @@ function GeminiReviewStatus({ plan }: { plan: AdminProgramPlan }) {
     no_objectives: { label: 'Суралцахуйн зорилт ороогүй', color: '#d97706' },
     disabled: { label: 'AI шалгалт идэвхгүй', color: '#64748b' },
   } as const;
-  const status = statuses[review.status];
-  const hasDetails = !!review.summary || !!review.evidence?.length;
+  const status = review ? statuses[review.status] : null;
+  const hasDetails = !!review?.summary || !!review?.evidence?.length;
+  const canRecheck = !review || ['failed', 'unconfigured', 'no_objectives', 'disabled'].includes(review.status);
   return (
     <>
       <section aria-label="AI нийцлийн шалгалт">
         <strong style={{ display: 'block', marginBottom: 8 }}>AI нийцлийн шалгалт</strong>
-        <p style={{ color: status.color, fontWeight: 700, margin: '0 0 8px' }}>{status.label}</p>
-        {review.summary && <p style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: '0 0 6px' }}>{review.summary}</p>}
+        <p style={{ color: status?.color ?? '#64748b', fontWeight: 700, margin: '0 0 8px' }}>
+          {status?.label ?? 'AI шалгалт хийгдээгүй'}
+        </p>
+        {review?.summary && <p style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: '0 0 6px' }}>{review.summary}</p>}
         {hasDetails && <button type="button" onClick={() => setDetailsOpen(true)} style={{ color: '#1d4ed8', textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>Дэлгэрэнгүй...</button>}
-        {typeof review.confidence === 'number' && <small style={{ display: 'block', marginTop: 6 }}>AI үнэлгээ: {Math.round(review.confidence * 100)}% · Зөвлөмжийг менежер нягтална.</small>}
+        {typeof review?.confidence === 'number' && <small style={{ display: 'block', marginTop: 6 }}>AI үнэлгээ: {Math.round(review.confidence * 100)}% · Зөвлөмжийг менежер нягтална.</small>}
+        {canRecheck && <button
+          type="button"
+          disabled={busy}
+          onClick={onRecheck}
+          className="xstyle-d1803029a8"
+          style={{ marginTop: 8, background: busy ? '#cbd5e1' : '#0f766e', cursor: busy ? 'not-allowed' : 'pointer' }}
+        >
+          {busy ? 'Gemini-д илгээж байна...' : review ? 'Gemini-р дахин шалгах' : 'Gemini-р шалгах'}
+        </button>}
       </section>
-      {detailsOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(15, 23, 42, .55)', display: 'grid', placeItems: 'center', padding: 16 }}>
+      {review && detailsOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(15, 23, 42, .55)', display: 'grid', placeItems: 'center', padding: 16 }}>
         <section role="dialog" aria-modal="true" aria-labelledby={`ai-review-${plan.id}`} style={{ background: '#fff', borderRadius: 12, padding: 24, width: 'min(720px, 100%)', maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 20px 50px rgba(0,0,0,.25)' }}>
           <header style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'start' }}>
             <div>
               <h3 id={`ai-review-${plan.id}`} style={{ margin: '0 0 8px' }}>AI нийцлийн дэлгэрэнгүй</h3>
-              <strong style={{ color: status.color }}>{status.label}</strong>
+              <strong style={{ color: status?.color ?? '#64748b' }}>{status?.label}</strong>
             </div>
             <button type="button" aria-label="Хаах" onClick={() => setDetailsOpen(false)}>Хаах</button>
           </header>

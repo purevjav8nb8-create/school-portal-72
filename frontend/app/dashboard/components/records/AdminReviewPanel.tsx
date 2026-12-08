@@ -33,7 +33,7 @@ export default function AdminReviewPanel({
   const {
     records, loading, errorMessage, approvalAssets, approvalAssetsDraft, setApprovalAssetsDraft,
     managerApprovalAssets, approvalAssetsOpen, setApprovalAssetsOpen, savingApprovalAssets,
-    reviewingPlan, saveApprovalAssets, reviewPlan, deletePlan, returnPlan, submittedRecords,
+    reviewingPlan, saveApprovalAssets, reviewPlan, deletePlan, returnPlan, recheckPlanWithGemini, submittedRecords,
   } = useAdminReviewPanel({ summaryOnly, isPrimaryAdmin });
 
   if (loading) return <p>Материал ачаалж байна...</p>;
@@ -89,6 +89,7 @@ export default function AdminReviewPanel({
         onPlanViewed={onPlanViewed}
         onReview={(userId, planId, approved) => void reviewPlan(userId, planId, approved)}
         onReturn={(userId, planId, reason) => returnPlan(userId, planId, reason)}
+        onGeminiReview={(userId, planId) => void recheckPlanWithGemini(userId, planId)}
         onDelete={(userId, planId) => void deletePlan(userId, planId)}
         allowDelete={isPrimaryAdmin}
       />}

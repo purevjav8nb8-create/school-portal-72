@@ -3,18 +3,20 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any
 
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 
 from database import supabase
 from schemas.teacher_records import ActivityReview, ProgramPlanReturn, ProgramPlanReview
 from services.program_plan_approval import create_approved_pdf, get_approval_assets
 from services.curriculum_alignment import (
     assess_plan_alignment,
+    curriculum_ai_enabled,
     curriculum_alignment_enabled,
     normalize_subject,
+    read_plan_text,
 )
 from services.learning_objectives import list_learning_objectives
-from services.curriculum_gemini_review import list_curriculum_reviews
+from services.curriculum_gemini_review import list_curriculum_reviews, queue_curriculum_review
 from services.manager_access import (
     manager_can_review_grade,
     manager_grades,
@@ -284,6 +286,35 @@ def return_program_plan(
     if not saved_plan or saved_plan.get("review_status") != "returned":
         raise HTTPException(status_code=503, detail="Буцаасан төлөв Supabase-д хадгалагдсангүй.")
     return saved_plan
+
+
+def queue_existing_program_plan_review(
+    user_id: str,
+    plan_id: str,
+    background_tasks: BackgroundTasks,
+    reviewer: Any = None,
+) -> dict[str, str]:
+    if not curriculum_ai_enabled():
+        raise HTTPException(status_code=503, detail="Gemini AI шалгалт системийн тохиргоогоор идэвхгүй байна.")
+    user = _get_teacher(user_id)
+    plans = get_portal_collection(str(user.id), "program_plans") or []
+    program_plan = _selected_plan(plans, plan_id)
+    _require_manager_plan_access(reviewer, user, program_plan)
+    plan_text = read_plan_text(
+        str(program_plan.get("documentUrl", "")),
+        str(program_plan.get("documentName", "")),
+    )
+    if not plan_text.strip():
+        raise HTTPException(status_code=422, detail="Төлөвлөгөөний файлаас унших текст олдсонгүй.")
+    queue_curriculum_review(
+        background_tasks,
+        str(user.id),
+        plan_id,
+        int(program_plan.get("grade") or 0),
+        str(program_plan.get("subject") or ""),
+        plan_text,
+    )
+    return {"status": "pending"}
 
 
 def create_program_plan_approval_pdf(user_id: str, approver: Any, plan_id: str | None = None) -> bytes:

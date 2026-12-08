@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException
 from fastapi.responses import Response
 
 from routers.teachers_learning_objectives import router as learning_objectives_router
@@ -14,6 +14,7 @@ from services.teacher_records import (
     create_program_plan_approval_pdf,
     delete_program_plan,
     list_teacher_records,
+    queue_existing_program_plan_review,
     return_program_plan,
     review_activity,
     review_program_plan,
@@ -88,6 +89,17 @@ def set_teacher_program_plan_review(
 ):
     user = require_admin(authorization)
     return {"program_plan": review_program_plan(user_id, review, plan_id, reviewer=user)}
+
+
+@router.post("/review/{user_id}/program-plans/{plan_id}/gemini-review")
+def recheck_teacher_program_plan_with_gemini(
+    user_id: str,
+    plan_id: str,
+    background_tasks: BackgroundTasks,
+    authorization: str | None = Header(default=None),
+):
+    user = require_admin(authorization)
+    return queue_existing_program_plan_review(user_id, plan_id, background_tasks, reviewer=user)
 
 
 @router.delete("/review/{user_id}/program-plan")

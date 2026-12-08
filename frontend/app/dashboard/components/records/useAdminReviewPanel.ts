@@ -194,6 +194,36 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
     }
   };
 
+  const recheckPlanWithGemini = async (userId: string, planId: string) => {
+    setReviewingPlan(`${userId}:${planId}`);
+    try {
+      await adminReviewRequest(
+        `/api/teachers/review/${userId}/program-plans/${planId}/gemini-review`,
+        'POST',
+      );
+      setRecords((current) => current.map((record) => record.user_id === userId
+        ? {
+          ...record,
+          program_plans: (record.program_plans ?? []).map((plan) => plan.id === planId
+            ? {
+              ...plan,
+              gemini_review: {
+                status: 'pending',
+                summary: '',
+                evidence: [],
+              },
+            }
+            : plan),
+        }
+        : record));
+      setErrorMessage('');
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Gemini шалгалтыг эхлүүлж чадсангүй.');
+    } finally {
+      setReviewingPlan('');
+    }
+  };
+
   const submittedRecords: SubmittedPlanRecord[] = records.flatMap((record) =>
     (record.program_plans ?? [])
       .filter((plan) => !plan.returned && plan.review_status !== 'returned')
@@ -208,6 +238,6 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
   return {
     records, loading, errorMessage, approvalAssets, approvalAssetsDraft, setApprovalAssetsDraft,
     managerApprovalAssets, approvalAssetsOpen, setApprovalAssetsOpen, savingApprovalAssets,
-    reviewingPlan, saveApprovalAssets, reviewPlan, deletePlan, returnPlan, submittedRecords,
+    reviewingPlan, saveApprovalAssets, reviewPlan, deletePlan, returnPlan, recheckPlanWithGemini, submittedRecords,
   };
 }

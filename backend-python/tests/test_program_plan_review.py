@@ -2,13 +2,51 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 from schemas.teacher_records import ProgramPlanReturn, ProgramPlanReview
-from services.teacher_records import list_teacher_records, return_program_plan, review_program_plan
+from services.teacher_records import (
+    list_teacher_records,
+    queue_existing_program_plan_review,
+    return_program_plan,
+    review_program_plan,
+)
 from services.teacher_portal_profile import get_my_program_plans
 
 
 class ProgramPlanReviewTests(unittest.TestCase):
+    def test_existing_plan_can_be_queued_for_gemini_without_uploading_it_again(self):
+        teacher = SimpleNamespace(id="teacher-1")
+        plan = {
+            "id": "plan-1",
+            "documentUrl": "https://example.test/plan.pdf",
+            "documentName": "plan.pdf",
+            "grade": 7,
+            "subject": "Математик",
+        }
+        background_tasks = BackgroundTasks()
+        with (
+            patch("services.teacher_records.curriculum_ai_enabled", return_value=True),
+            patch("services.teacher_records._get_teacher", return_value=teacher),
+            patch("services.teacher_records.get_portal_collection", return_value=[plan]),
+            patch("services.teacher_records.read_plan_text", return_value="Төлөвлөгөөний текст"),
+            patch("services.teacher_records.queue_curriculum_review") as queue,
+        ):
+            result = queue_existing_program_plan_review(
+                "teacher-1",
+                "plan-1",
+                background_tasks,
+            )
+
+        self.assertEqual(result, {"status": "pending"})
+        queue.assert_called_once_with(
+            background_tasks,
+            "teacher-1",
+            "plan-1",
+            7,
+            "Математик",
+            "Төлөвлөгөөний текст",
+        )
+
     def test_return_requires_a_reason_and_saves_it_on_the_plan(self):
         with self.assertRaises(ValueError):
             ProgramPlanReturn(reason="   ")
