@@ -165,7 +165,6 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
                 7,
                 "Математик",
                 "Төлөвлөгөө",
-                "Бутархай тоог ойлгож хэрэглэнэ.",
             )
 
         self.assertEqual(result.status, "aligned")
@@ -181,11 +180,11 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
         prompt = kwargs["json"]["contents"][0]["parts"][0]["text"]
         self.assertIn("Анги: 7", prompt)
         self.assertIn("Хичээл: Математик", prompt)
-        self.assertIn("Монгол Улсын суралцахуйн зорилт", prompt)
-        self.assertIn("Бутархай тоог ойлгож хэрэглэнэ.", prompt)
+        self.assertIn("өөрийн мэдлэгээр", prompt)
+        self.assertIn("албан ёсны нарийн зорилтод эргэлзэж байвал", prompt.lower())
         self.assertIn("Төлөвлөгөө", prompt)
 
-    def test_submitted_plan_is_sent_to_gemini_without_uploaded_objectives(self):
+    def test_submitted_plan_is_reviewed_without_learning_objective_lookup(self):
         assessment = AlignmentAssessment(
             status="aligned",
             summary="Нийцсэн",
@@ -197,14 +196,6 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
             patch("services.curriculum_gemini_review.mock_data_enabled", return_value=False),
             patch("services.curriculum_gemini_review.resolve_teacher_gemini_manager_id", return_value="manager-1"),
             patch("services.curriculum_gemini_review.get_manager_gemini_api_key", return_value="gemini-key"),
-            patch(
-                "services.curriculum_gemini_review.list_learning_objectives",
-                return_value=[{
-                    "grade": 7,
-                    "subject": "Математик",
-                    "objective_text": "Бутархай тоог ойлгож хэрэглэнэ.",
-                }],
-            ),
             patch("services.curriculum_gemini_review._request_assessment", return_value=assessment) as request,
             patch("services.curriculum_gemini_review._save_review") as save,
         ):
@@ -215,7 +206,6 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
             7,
             "Математик",
             "Төлөвлөгөөний текст",
-            "Бутархай тоог ойлгож хэрэглэнэ.",
         )
         save.assert_called_once_with(
             "teacher-1",
@@ -237,14 +227,6 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
             patch("services.curriculum_gemini_review.mock_data_enabled", return_value=False),
             patch("services.curriculum_gemini_review.resolve_teacher_gemini_manager_id", return_value="manager-1"),
             patch("services.curriculum_gemini_review.get_manager_gemini_api_key", return_value="gemini-key"),
-            patch(
-                "services.curriculum_gemini_review.list_learning_objectives",
-                return_value=[{
-                    "grade": 7,
-                    "subject": "Математик",
-                    "objective_text": "Бутархай тоог ойлгож хэрэглэнэ.",
-                }],
-            ),
             patch("services.curriculum_gemini_review._request_assessment", side_effect=error),
             patch("services.curriculum_gemini_review._save_review") as save,
             self.assertLogs("services.curriculum_gemini_review", level="WARNING"),
@@ -259,21 +241,6 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
             {"error_detail": "Invalid value for responseJsonSchema."},
             error_code="http_400",
         )
-
-    def test_marks_review_for_human_when_grade_subject_objective_is_missing(self):
-        with (
-            patch("services.curriculum_gemini_review.curriculum_ai_enabled", return_value=True),
-            patch("services.curriculum_gemini_review.mock_data_enabled", return_value=False),
-            patch("services.curriculum_gemini_review.resolve_teacher_gemini_manager_id", return_value="manager-1"),
-            patch("services.curriculum_gemini_review.get_manager_gemini_api_key", return_value="gemini-key"),
-            patch("services.curriculum_gemini_review.list_learning_objectives", return_value=[]),
-            patch("services.curriculum_gemini_review._request_assessment") as request,
-            patch("services.curriculum_gemini_review._save_review") as save,
-        ):
-            review_submitted_plan("teacher-1", "plan-1", 7, "Математик", "Төлөвлөгөөний текст")
-
-        request.assert_not_called()
-        save.assert_called_once_with("teacher-1", "plan-1", "manager-1", "no_objectives")
 
     def test_auto_resolves_manager_only_when_there_is_one(self):
         teacher = [{"user_id": "teacher-1", "assigned_manager_id": None}]

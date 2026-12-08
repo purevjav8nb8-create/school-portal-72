@@ -189,7 +189,7 @@ function GeminiReviewStatus({
     needs_review: { label: 'Нотолгоо дутуу · менежер нягтална', color: '#d97706' },
     failed: { label: 'AI шалгаж чадсангүй; гараар хянана', color: '#64748b' },
     unconfigured: { label: 'AI тохиргоо хийгдээгүй', color: '#64748b' },
-    no_objectives: { label: 'Тухайн анги, хичээлийн суралцахуйн зорилт олдсонгүй', color: '#d97706' },
+    no_objectives: { label: 'Хуучин шалгалтын төлөв · дахин шалгах шаардлагатай', color: '#d97706' },
     disabled: { label: 'AI шалгалт идэвхгүй', color: '#64748b' },
   } as const;
   const status = review ? statuses[review.status] : null;

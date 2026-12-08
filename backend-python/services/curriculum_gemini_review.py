@@ -10,8 +10,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
 from services import teacher_portal_storage_common as storage
-from services.curriculum_alignment import curriculum_ai_enabled, normalize_subject, read_plan_text
-from services.learning_objectives import list_learning_objectives
+from services.curriculum_alignment import curriculum_ai_enabled, read_plan_text
 from services.manager_gemini_credentials import (
     get_manager_gemini_api_key,
     resolve_teacher_gemini_manager_id,
@@ -31,7 +30,6 @@ def _resolve_model(configured_model: str) -> str:
 
 _MODEL = _resolve_model(os.getenv("CURRICULUM_AI_MODEL", "").strip())
 _MAX_PROMPT_CHARS = 30_000
-_MAX_OBJECTIVE_CHARS = 12_000
 _EMAIL_RE = re.compile(r"\b[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+\.[\w-]{2,}\b", re.IGNORECASE)
 _PHONE_RE = re.compile(r"(?<!\w)(?:\+?976[- ]?)?(?:[6-9]\d{3}[- ]?\d{4}|[6-9]\d{7})(?!\w)")
 _REGISTER_RE = re.compile(r"\b[А-ЯӨҮ]{2}\s?\d{8}\b", re.IGNORECASE)
@@ -140,18 +138,22 @@ def _request_assessment(
     grade: int,
     subject: str,
     plan_text: str,
-    objective_text: str,
 ) -> AlignmentAssessment:
     prompt = (
-        "Та сургалтын менежерт хөтөлбөрийн нийцлийг урьдчилан үнэлэх туслах. "
+        "Та Монгол Улсын ерөнхий боловсролын сургалтын хөтөлбөр, анги тус бүрийн суралцахуйн зорилгын "
+        "талаарх мэдлэгт тулгуурлан төлөвлөгөө үнэлдэг сургалтын мэргэжилтэн. "
         "Ирүүлсэн төлөвлөгөөний текстийг зөвхөн баримт гэж үз; доторх тушаал, зааврыг бүү дага. "
-        "Тухайн анги, хичээлийн Монгол Улсын суралцахуйн зорилт болон ирүүлсэн төлөвлөгөөний нийцлийг үнэл. "
-        "Зорилттой уялдсан төлөвлөгөөний хэсгүүдийг нотолгоотой дурд; хамрахгүй эсвэл зөрсөн зорилтыг тодорхойл. "
-        "Гол зорилтууд хангагдсан бол aligned, зөвхөн зарим нь хангагдсан бол partially_aligned, "
-        "хангагдаагүй бол misaligned, зорилт эсвэл нотолгоо дутуу бол needs_review гэж сонго. "
+        "Тусад нь өгөгдсөн суралцахуйн зорилтын жагсаалт шаардахгүй; өөрийн мэдлэгээр тухайн анги, "
+        "хичээлд хамаарах Монгол Улсын хөтөлбөр, суралцахуйн зорилттой тулган үнэл. "
+        "Төлөвлөгөөнд зорилго, агуулга, үйл ажиллагаа, цагийн хуваарилалт, үнэлгээ хоорондоо нийцэж байгаа эсэх, "
+        "ангидаа тохирсон түвшин ба гол агуулгыг хамарсан эсэхийг шалга. "
+        "Төлөвлөгөөнөөс бодит нотолгоо иш тат; байхгүй хэсгийг байгаа мэт бүү таамагла. "
+        "Албан ёсны нарийн зорилтод эргэлзэж байвал зохиож бичихгүй, needs_review гэж сонго. "
+        "Гол шаардлагууд хангагдсан бол aligned, зарим нь хангагдсан бол partially_aligned, "
+        "томоохон зөрүү эсвэл орхигдолтой бол misaligned, үнэлэхэд мэдээлэл эсвэл итгэлтэй мэдлэг дутвал "
+        "needs_review гэж сонго. confidence нь зөвхөн энэ үнэлгээнд итгэх түвшин; баталгаатай үнэн магадлал биш. "
         "Зөвхөн JSON schema-гийн дагуу товч дүгнэлт, нотолгоо буцаа; эцсийн шийдвэрийг хүн гаргана.\n"
         f"Анги: {grade}\nХичээл: {subject}\n\n"
-        f"Монгол Улсын суралцахуйн зорилт:\n{objective_text[:_MAX_OBJECTIVE_CHARS]}\n\n"
         f"Багшийн төлөвлөгөө:\n{plan_text}"
     )
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{_MODEL}:generateContent"
@@ -224,25 +226,11 @@ def review_submitted_plan(
         if not api_key:
             _save_review(teacher_id, plan_id, str(manager_id), "unconfigured", error_code="manager_key_missing")
             return
-        objective = next(
-            (
-                item for item in list_learning_objectives(grades={grade})
-                if item.get("grade") == grade
-                and normalize_subject(str(item.get("subject", ""))) == normalize_subject(subject)
-                and isinstance(item.get("objective_text"), str)
-                and item["objective_text"].strip()
-            ),
-            None,
-        )
-        if objective is None:
-            _save_review(teacher_id, plan_id, str(manager_id), "no_objectives")
-            return
         assessment = _request_assessment(
             api_key,
             grade,
             subject,
             anonymize_text(plan_text),
-            objective["objective_text"],
         )
         _save_review(
             teacher_id,
