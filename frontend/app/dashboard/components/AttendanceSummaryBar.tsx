@@ -7,7 +7,7 @@ interface Props {
   setSelectedMonth: (month: string) => void;
   readOnly: boolean;
   attendanceRate: number;
-  counts: { present: number; late: number; leave: number; sick: number; absent: number; unrecorded: number };
+  counts: { present: number; late: number; leave: number; sick: number; absent: number };
   canManagePublicHolidays?: boolean;
 }
 
@@ -46,7 +46,6 @@ export default function AttendanceSummaryBar({
           <span className={styles.leave}>Чөлөөтэй <b>{counts.leave}</b></span>
           <span className={styles.sick}>Өвчтэй <b>{counts.sick}</b></span>
           <span className={styles.absent}>Тасалсан <b>{counts.absent}</b></span>
-          {!readOnly && <span className={styles.unrecorded}>Бүртгэгдээгүй <b>{counts.unrecorded}</b></span>}
         </div>
       </div>
     </header>

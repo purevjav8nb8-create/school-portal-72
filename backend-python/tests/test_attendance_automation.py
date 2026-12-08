@@ -106,6 +106,7 @@ class AttendanceAutomationTests(unittest.TestCase):
         today = date(2026, 12, 8)
 
         validate_attendance_edit_date(date(2026, 11, 8), today)
+        validate_attendance_edit_date(date(2026, 12, 1), today)
         validate_attendance_edit_date(today, today)
         with self.assertRaises(HTTPException):
             validate_attendance_edit_date(date(2026, 11, 7), today)

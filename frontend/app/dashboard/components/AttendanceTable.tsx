@@ -44,9 +44,7 @@ export default function AttendanceTable({
   const currentWeekStart = schoolWeekStart(today);
   const earliestEditableDate = addSchoolDays(today, -30);
   const previousWeekStart = addSchoolDays(selectedWeekStart, -7);
-  const nextWeekStart = addSchoolDays(selectedWeekStart, 7);
   const canGoPrevious = addSchoolDays(previousWeekStart, 4) >= earliestEditableDate;
-  const canGoNext = selectedWeekStart < currentWeekStart;
   const weekDays = Array.from({ length: 5 }, (_, index) => {
     const date = addSchoolDays(selectedWeekStart, index);
     return { date, label: `${['Дав', 'Мяг', 'Лха', 'Пүр', 'Баа'][index]} ${Number(date.slice(-2))}` };
@@ -92,7 +90,6 @@ export default function AttendanceTable({
   const leaveCount = statuses.filter(status => status === 'Чөлөөтэй').length;
   const sickCount = statuses.filter(status => status === 'Өвчтэй').length;
   const absentCount = statuses.filter(status => status === 'Тасалсан').length;
-  const unrecordedCount = readOnly ? 0 : statuses.filter(status => status === 'Бүртгэгдээгүй').length;
   const attendanceRate = readOnly
     ? (monthRecords.length > 0 ? Math.round((presentCount / monthRecords.length) * 100) : 0)
     : (teachers.length > 0 ? Math.round((presentCount / teachers.length) * 100) : 0);
@@ -112,11 +109,10 @@ export default function AttendanceTable({
           leave: leaveCount,
           sick: sickCount,
           absent: absentCount,
-          unrecorded: unrecordedCount,
         }}
       />
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '16px 0' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0' }}>
         <button
           type="button"
           className="xstyle-e242fc731f"
@@ -125,17 +121,16 @@ export default function AttendanceTable({
         >
           Өмнөх 7 хоног
         </button>
-        <strong>
+        <strong style={{ flex: 1, textAlign: 'center' }}>
           7 хоногийн ирц: {selectedWeekStart} – {addSchoolDays(selectedWeekStart, 4)}
         </strong>
-        <button
+        {selectedWeekStart !== currentWeekStart && <button
           type="button"
           className="xstyle-e242fc731f"
-          disabled={!canGoNext}
-          onClick={() => setSelectedWeekStart(nextWeekStart)}
+          onClick={() => setSelectedWeekStart(currentWeekStart)}
         >
-          Дараагийн 7 хоног
-        </button>
+          Энэ 7 хоног
+        </button>}
       </div>
 
       {/* Хүснэгт */}
@@ -216,7 +211,7 @@ export default function AttendanceTable({
                               onChange={(event) => onAttendanceChange(t.id, date, event.target.value as AttendanceStatus)}
                               className="xstyle-e242fc731f attendance-status-select"
                             >
-                              {!status && <option value="" disabled>Бүртгэгдээгүй</option>}
+                              {!status && <option value="" disabled hidden></option>}
                               <option value="Ирсэн">Ирсэн</option>
                               <option value="Хоцорсон">Хоцорсон</option>
                               <option value="Чөлөөтэй">Чөлөөтэй</option>
@@ -224,7 +219,7 @@ export default function AttendanceTable({
                               <option value="Тасалсан">Тасалсан</option>
                             </select>
                           ) : (
-                            <span>{status ?? 'Бүртгэгдээгүй'}</span>
+                            <span>{status ?? ''}</span>
                           )}
                         </div>
                       );

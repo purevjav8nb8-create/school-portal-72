@@ -5,7 +5,7 @@ from unittest.mock import patch
 from fastapi import HTTPException
 
 from schemas.teacher_records import AnnouncementCreate, SurveyCreate, SurveyQuestion
-from services.school_announcements import _can_view_announcement, create_announcement
+from services.school_announcements import _can_view_announcement, create_announcement, list_announcements
 from services.school_survey_listing import list_surveys
 from services.school_survey_mutations import create_survey
 
@@ -64,7 +64,7 @@ class SchoolContentScopeTests(unittest.TestCase):
         ]
         with (
             patch("services.school_survey_listing.list_school_surveys", return_value=[{"payload": item} for item in surveys]),
-            patch("services.school_survey_listing.list_survey_responses", return_value=responses),
+            patch("services.school_survey_listing.list_survey_responses", return_value=responses) as load_responses,
             patch("services.school_survey_listing.list_teacher_profiles", return_value=[
                 {"user_id": "teacher-buzan", "role": "teacher", "unit": "БУЗАН"},
                 {"user_id": "teacher-nuzan", "role": "teacher", "unit": "НУЗАН"},
@@ -77,6 +77,16 @@ class SchoolContentScopeTests(unittest.TestCase):
         self.assertEqual(global_survey["response_ids"], ["teacher-buzan"])
         self.assertEqual(global_survey["respondent_names"], ["БУЗАН багш"])
         self.assertTrue(global_survey["can_view_results"])
+        load_responses.assert_called_once_with(survey_ids={"global", "buzan"})
+
+    def test_announcement_list_skips_activity_scan_for_advertisements(self):
+        with (
+            patch("services.school_announcements.list_school_announcements", return_value=[]),
+            patch("services.school_announcements.list_portal_records") as list_activities,
+        ):
+            self.assertEqual(list_announcements(self.manager, kind="Зар"), [])
+
+        list_activities.assert_not_called()
 
     def test_manager_cannot_create_survey_outside_assigned_unit(self):
         survey = SurveyCreate(

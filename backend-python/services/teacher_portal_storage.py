@@ -121,6 +121,15 @@ def save_survey_responses(user, responses: list[dict[str, Any]]) -> None:
     return _school.save_survey_responses(user, responses)
 
 
-def list_survey_responses(survey_id: str | None = None) -> list[dict[str, Any]]:
+def list_survey_responses(
+    survey_id: str | None = None,
+    *,
+    survey_ids: set[str] | None = None,
+    teacher_id: str | None = None,
+) -> list[dict[str, Any]]:
     _sync_dependencies()
-    return _school.list_survey_responses(survey_id)
+    return _school.list_survey_responses(
+        survey_id,
+        survey_ids=survey_ids,
+        teacher_id=teacher_id,
+    )

@@ -84,10 +84,21 @@ def save_survey_responses(user, responses: list[dict[str, Any]]) -> None:
     replace_portal_collection(user, "survey_responses", responses)
 
 
-def list_survey_responses(survey_id: str | None = None) -> list[dict[str, Any]]:
+def list_survey_responses(
+    survey_id: str | None = None,
+    *,
+    survey_ids: set[str] | None = None,
+    teacher_id: str | None = None,
+) -> list[dict[str, Any]]:
+    if survey_ids is not None and not survey_ids:
+        return []
     query = common._client().table("teacher_survey_responses").select(
         "teacher_id,payload,respondent_name"
     )
     if survey_id is not None:
         query = query.eq("survey_id", survey_id)
+    if survey_ids is not None:
+        query = query.in_("survey_id", list(survey_ids))
+    if teacher_id is not None:
+        query = query.eq("teacher_id", teacher_id)
     return common._all_rows(query, "Судалгааны хариултыг уншиж чадсангүй.")

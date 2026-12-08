@@ -78,13 +78,35 @@ def _teacher_unit(teacher: Any) -> str:
     return str(profile.get("unit", "") or "") if profile else ""
 
 
-def list_teacher_records(request_user: Any = None, plans_only: bool = False) -> list[dict[str, Any]]:
+def list_teacher_records(
+    request_user: Any = None,
+    plans_only: bool = False,
+    view: str | None = None,
+) -> list[dict[str, Any]]:
+    selected_view = view or ("plans" if plans_only else "all")
+    if selected_view not in {"all", "plans", "activities", "evaluations"}:
+        raise ValueError(f"Unknown teacher records view: {selected_view}")
+    include_plans = selected_view in {"all", "plans"}
+    collections_by_view = {
+        "all": (
+            "program_plans",
+            "trainings",
+            "evaluations",
+            "activities",
+            "awards",
+            "professional_degrees",
+            "teaching_classes",
+        ),
+        "plans": ("program_plans",),
+        "activities": ("activities",),
+        "evaluations": ("evaluations",),
+    }
     is_manager = (getattr(request_user, "app_metadata", None) or {}).get("role") == "manager"
     allowed_units = manager_units(request_user) if is_manager else None
-    alignment_enabled = curriculum_alignment_enabled()
+    alignment_enabled = include_plans and curriculum_alignment_enabled()
     gemini_reviews = {}
     objectives = {}
-    if alignment_enabled:
+    if include_plans and alignment_enabled:
         grades = None
         if is_manager:
             grades = manager_grades(request_user)
@@ -132,7 +154,7 @@ def list_teacher_records(request_user: Any = None, plans_only: bool = False) -> 
                 teacher for teacher in teachers
                 if str(teacher.get("unit") or "") in allowed_units
             ]
-            for teacher in teachers:
+            for teacher in (teachers if include_plans else []):
                 plans = teacher.get("program_plans") or (
                     [teacher["program_plan"]] if isinstance(teacher.get("program_plan"), dict) else []
                 )
@@ -150,56 +172,49 @@ def list_teacher_records(request_user: Any = None, plans_only: bool = False) -> 
                     "subject": teacher.get("subject", ""),
                 },
                 "program_plans": enrich_plans(
-                    teacher.get("program_plans")
-                    or ([teacher["program_plan"]] if isinstance(teacher.get("program_plan"), dict) else []),
+                    (
+                        teacher.get("program_plans")
+                        or ([teacher["program_plan"]] if isinstance(teacher.get("program_plan"), dict) else [])
+                    ) if include_plans else [],
                     teacher["auth_id"],
                 ),
-                "trainings": [] if plans_only else teacher.get("trainings", []),
-                "activities": [] if plans_only else teacher.get("activities", []),
-                "evaluations": [] if plans_only else [
-                    evaluation for evaluation in teacher.get("evaluations", [])
-                    if not is_manager or (
-                        isinstance(evaluation, dict)
-                        and manager_can_view_evaluation_grade(request_user, evaluation.get("grade"))
-                    )
-                ],
-                "awards": [] if plans_only else teacher.get("awards", []),
-                "professional_degrees": [] if plans_only else teacher.get("professional_degrees", []),
+                "trainings": teacher.get("trainings", []) if selected_view == "all" else [],
+                "activities": teacher.get("activities", []) if selected_view in {"all", "activities"} else [],
+                "evaluations": (
+                    [
+                        evaluation for evaluation in teacher.get("evaluations", [])
+                        if not is_manager or (
+                            isinstance(evaluation, dict)
+                            and manager_can_view_evaluation_grade(request_user, evaluation.get("grade"))
+                        )
+                    ]
+                    if selected_view in {"all", "evaluations"}
+                    else []
+                ),
+                "awards": teacher.get("awards", []) if selected_view == "all" else [],
+                "professional_degrees": teacher.get("professional_degrees", []) if selected_view == "all" else [],
                 "teaching_classes_updated_at": teacher.get("teaching_classes_updated_at"),
             }
             for teacher in teachers
         ]
 
     profiles = list_teacher_profiles()
-    if is_manager or plans_only:
+    if is_manager or selected_view != "all":
         profiles = [
             profile for profile in profiles
             if profile.get("role") == "teacher"
             and (not is_manager or str(profile.get("unit") or "") in allowed_units)
         ]
         teacher_ids = {str(profile["user_id"]) for profile in profiles if profile.get("user_id")}
-    if plans_only:
-        portal_data_by_id = list_teacher_portal_data_by_id(
-            collections=("program_plans",),
-            teacher_ids=teacher_ids,
-        )
-    else:
-        portal_data_by_id = list_teacher_portal_data_by_id(
-            collections=(
-                "program_plans",
-                "trainings",
-                "evaluations",
-                "activities",
-                "awards",
-                "professional_degrees",
-                "teaching_classes",
-            ),
-            teacher_ids=teacher_ids if is_manager else None,
-        )
-    if is_manager or plans_only:
-        gemini_reviews = list_curriculum_reviews(teacher_ids)
-    else:
-        gemini_reviews = list_curriculum_reviews()
+    portal_data_by_id = list_teacher_portal_data_by_id(
+        collections=collections_by_view[selected_view],
+        teacher_ids=teacher_ids if is_manager or selected_view != "all" else None,
+    )
+    if include_plans:
+        if is_manager or selected_view == "plans":
+            gemini_reviews = list_curriculum_reviews(teacher_ids)
+        else:
+            gemini_reviews = list_curriculum_reviews()
     records = []
     admin_email = os.getenv("ADMIN_EMAIL", "admin@moes.edu.mn").lower()
     for profile in profiles:
@@ -210,7 +225,7 @@ def list_teacher_records(request_user: Any = None, plans_only: bool = False) -> 
         portal = portal_data_by_id.get(user_id, {})
         plans = portal.get("program_plans") or (
             [portal["program_plan"]] if isinstance(portal.get("program_plan"), dict) else []
-        )
+        ) if include_plans else []
         if is_manager:
             plans = [plan for plan in plans if manager_can_review_grade(request_user, plan.get("grade"))]
         records.append({
@@ -222,17 +237,21 @@ def list_teacher_records(request_user: Any = None, plans_only: bool = False) -> 
                 "subject": profile.get("subject", ""),
             },
             "program_plans": enrich_plans(plans, user_id),
-            "trainings": [] if plans_only else portal.get("trainings", []),
-            "activities": [] if plans_only else portal.get("activities", []),
-            "evaluations": [] if plans_only else [
-                evaluation for evaluation in portal.get("evaluations", [])
-                if not is_manager or (
-                    isinstance(evaluation, dict)
-                    and manager_can_view_evaluation_grade(request_user, evaluation.get("grade"))
-                )
-            ],
-            "awards": [] if plans_only else portal.get("awards", []),
-            "professional_degrees": [] if plans_only else portal.get("professional_degrees", []),
+            "trainings": portal.get("trainings", []) if selected_view == "all" else [],
+            "activities": portal.get("activities", []) if selected_view in {"all", "activities"} else [],
+            "evaluations": (
+                [
+                    evaluation for evaluation in portal.get("evaluations", [])
+                    if not is_manager or (
+                        isinstance(evaluation, dict)
+                        and manager_can_view_evaluation_grade(request_user, evaluation.get("grade"))
+                    )
+                ]
+                if selected_view in {"all", "evaluations"}
+                else []
+            ),
+            "awards": portal.get("awards", []) if selected_view == "all" else [],
+            "professional_degrees": portal.get("professional_degrees", []) if selected_view == "all" else [],
             "teaching_classes_updated_at": portal.get("teaching_classes_updated_at"),
         })
     return records

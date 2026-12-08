@@ -30,9 +30,9 @@ def get_teacher_records_for_review(
     authorization: str | None = Header(default=None),
 ):
     user = require_admin(authorization)
-    if view not in {"", "plans"}:
+    if view not in {"", "plans", "activities", "evaluations"}:
         raise HTTPException(status_code=422, detail="Материалын харагдац буруу байна.")
-    return list_teacher_records(user, plans_only=view == "plans")
+    return list_teacher_records(user, plans_only=view == "plans", view=view or "all")
 
 
 @router.get("/review/program-plan/approval-assets")

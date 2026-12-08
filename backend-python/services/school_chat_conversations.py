@@ -32,10 +32,9 @@ def list_chat_messages(user, conversation_id: str) -> list[dict[str, Any]]:
 def list_chat_conversations(user) -> list[dict[str, Any]]:
     user_id = _user_id(user)
     rows = _load_rows(_CHAT_TABLE)
-    directory_by_id = {_user_id(candidate): candidate for candidate in _chat_directory()}
     groups = {
         str(group.get("conversation_id")): group
-        for group in list_chat_groups()
+        for group in list_chat_groups(user_id)
         if _user_id(user) in {str(item) for item in group.get("participant_ids", [])}
         and (
             not _is_manager(user)
@@ -56,6 +55,16 @@ def list_chat_conversations(user) -> list[dict[str, Any]]:
             str(row.get("conversation_id")) in groups
         )
     ]
+    private_conversation_ids = {
+        str(row.get("conversation_id", ""))
+        for row in visible
+        if str(row.get("conversation_id", "")).startswith("private:")
+    }
+    directory_by_id = (
+        {_user_id(candidate): candidate for candidate in _chat_directory()}
+        if private_conversation_ids
+        else {}
+    )
 
     message_ids = [str(row["id"]) for row in visible if row.get("id")]
     read_ids = _read_ids(user_id, message_ids)

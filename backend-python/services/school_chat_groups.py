@@ -34,10 +34,18 @@ def get_chat_group(conversation_id: str) -> dict[str, Any] | None:
     return rows[0] if rows else None
 
 
-def list_chat_groups() -> list[dict[str, Any]]:
+def list_chat_groups(participant_id: str | None = None) -> list[dict[str, Any]]:
     _require_database()
     try:
-        result = supabase.table(_GROUP_TABLE).select("*").order("created_at", desc=True).limit(1000).execute()
+        query = (
+            supabase.table(_GROUP_TABLE)
+            .select("conversation_id,title,participant_ids,target_units,created_at")
+            .order("created_at", desc=True)
+            .limit(1000)
+        )
+        if participant_id:
+            query = query.contains("participant_ids", [participant_id])
+        result = query.execute()
     except Exception as error:
         raise HTTPException(status_code=503, detail="Групп чатын жагсаалт уншигдсангүй. Migration шалгана уу.") from error
     return result.data or []

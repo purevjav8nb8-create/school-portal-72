@@ -28,7 +28,7 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
     if (showLoading) setLoading(true);
     try {
       const result = await adminReviewRequest<TeacherRecords[]>(
-        `/api/teachers/review${summaryOnly ? '' : '?view=plans'}`,
+        `/api/teachers/review${summaryOnly ? '?view=evaluations' : '?view=plans'}`,
       );
       setRecords(Array.isArray(result) ? result.map((record) => ({
         ...record,

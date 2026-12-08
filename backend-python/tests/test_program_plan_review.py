@@ -211,6 +211,36 @@ class ProgramPlanReviewTests(unittest.TestCase):
             ["middle-evaluation", "high-evaluation"],
         )
 
+    def test_activity_view_loads_only_activities_for_the_managers_unit(self):
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"})
+        profiles = [
+            {"user_id": "primary-teacher", "role": "teacher", "unit": "БАЗАН"},
+            {"user_id": "secondary-teacher", "role": "teacher", "unit": "БУЗАН"},
+        ]
+        portal_data = {
+            "secondary-teacher": {
+                "activities": [{"id": "activity-1"}],
+                "evaluations": [{"id": "evaluation-1", "grade": 6}],
+            },
+        }
+
+        with (
+            patch("services.teacher_records.mock_data_enabled", return_value=False),
+            patch("services.teacher_records.list_teacher_profiles", return_value=profiles),
+            patch("services.teacher_records.list_teacher_portal_data_by_id", return_value=portal_data) as load_portal,
+            patch("services.teacher_records.list_curriculum_reviews") as load_reviews,
+        ):
+            result = list_teacher_records(manager, view="activities")
+
+        load_portal.assert_called_once_with(
+            collections=("activities",),
+            teacher_ids={"secondary-teacher"},
+        )
+        load_reviews.assert_not_called()
+        self.assertEqual([record["user_id"] for record in result], ["secondary-teacher"])
+        self.assertEqual(result[0]["activities"], [{"id": "activity-1"}])
+        self.assertEqual(result[0]["evaluations"], [])
+
     def test_manager_cannot_review_plan_outside_assigned_grade_band(self):
         manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"})
         teacher = SimpleNamespace(id="teacher-1", email="teacher@moes.edu.mn", unit="БУЗАН")

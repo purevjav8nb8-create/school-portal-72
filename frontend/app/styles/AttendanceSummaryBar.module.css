@@ -18,7 +18,7 @@
 .counts span { padding: 6px 8px; border-radius: 99px; background: #fff; }
 .counts b { margin-left: 3px; }
 .present { color: #15803d; }.late { color: #a16207; }.leave { color: var(--school-primary-strong); }
-.sick { color: #7e22ce; }.absent { color: #b91c1c; }.unrecorded { color: #64748b; }
+.sick { color: #7e22ce; }.absent { color: #b91c1c; }
 @media (max-width: 700px) {
   .titleRow, .summary { align-items: stretch; flex-direction: column; }
   .monthPicker { justify-content: space-between; }

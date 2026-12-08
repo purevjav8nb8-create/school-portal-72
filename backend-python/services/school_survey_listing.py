@@ -49,12 +49,19 @@ def list_surveys(current_user) -> list[dict[str, Any]]:
             or is_manager
         )
     }
-    all_responses = list_survey_responses()
+    visible_survey_ids = {str(item.get("id") or "") for item in surveys}
+    manageable = visible_survey_ids.intersection(manageable_survey_ids)
+    own_id = str(current_user.id)
+    all_responses = list_survey_responses(survey_ids=manageable) if manageable else []
+    own_only_survey_ids = visible_survey_ids - manageable
+    if own_only_survey_ids:
+        all_responses.extend(list_survey_responses(
+            survey_ids=own_only_survey_ids,
+            teacher_id=own_id,
+        ))
     own_responses = {}
     response_users: dict[str, dict[str, str]] = {}
     response_summary: dict[str, dict[str, dict[str, int]]] = {}
-    own_id = str(current_user.id)
-    manageable = {str(item.get("id")) for item in surveys if str(item.get("id")) in manageable_survey_ids}
     for row in all_responses:
         response = row.get("payload") or {}
         survey_id = str(response.get("survey_id", ""))

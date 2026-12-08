@@ -55,25 +55,26 @@ def list_announcements(current_user=None, kind: str | None = None) -> list[dict[
             continue
         feed.append({**item, "type": "achievement" if item.get("kind") == "Мэдээлэл" else "announcement"})
 
-    for row in list_portal_records("activities"):
-        activity = row.get("payload") or {}
-        if activity.get("category") not in _PUBLIC_INFO_TYPES or (kind and kind != "Мэдээлэл"):
-            continue
-        feed.append({
-            "id": activity.get("id"),
-            "type": "achievement",
-            "kind": "Мэдээлэл",
-            "info_type": activity.get("category"),
-            "title": activity.get("title", "Амжилт"),
-            "body": activity.get("note", ""),
-            "createdAt": activity.get("submittedAt", ""),
-            "author": row.get("teacher_name") or activity.get("author", ""),
-            "attachments": activity.get("attachments", []) + [
-                {"name": f"Зураг {index + 1}", "url": image, "file_type": "image"}
-                for index, image in enumerate(activity.get("images", []))
-            ],
-            "review_status": activity.get("review_status", "pending"),
-        })
+    if kind in {None, "Мэдээлэл"}:
+        for row in list_portal_records("activities"):
+            activity = row.get("payload") or {}
+            if activity.get("category") not in _PUBLIC_INFO_TYPES:
+                continue
+            feed.append({
+                "id": activity.get("id"),
+                "type": "achievement",
+                "kind": "Мэдээлэл",
+                "info_type": activity.get("category"),
+                "title": activity.get("title", "Амжилт"),
+                "body": activity.get("note", ""),
+                "createdAt": activity.get("submittedAt", ""),
+                "author": row.get("teacher_name") or activity.get("author", ""),
+                "attachments": activity.get("attachments", []) + [
+                    {"name": f"Зураг {index + 1}", "url": image, "file_type": "image"}
+                    for index, image in enumerate(activity.get("images", []))
+                ],
+                "review_status": activity.get("review_status", "pending"),
+            })
     return sorted(feed, key=lambda item: item.get("createdAt", ""), reverse=True)
 
 

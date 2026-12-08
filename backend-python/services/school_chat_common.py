@@ -79,7 +79,13 @@ def _list_auth_users() -> list[Any]:
 def _load_rows(table: str, limit: int = 2000) -> list[dict[str, Any]]:
     _require_database()
     try:
-        result = supabase.table(table).select("*").order("created_at", desc=True).limit(limit).execute()
+        result = (
+            supabase.table(table)
+            .select("id,conversation_id,sender_id,recipient_id,created_at,body,target_units")
+            .order("created_at", desc=True)
+            .limit(limit)
+            .execute()
+        )
     except Exception as error:
         raise HTTPException(
             status_code=503,
@@ -117,24 +123,21 @@ def _delete_conversation_rows(conversation_id: str) -> None:
 def _read_ids(user_id: str, message_ids: list[str]) -> set[str]:
     if not message_ids:
         return set()
-    message_id_set = set(message_ids)
     read_message_ids: set[str] = set()
     try:
-        for offset in range(0, 10000, 1000):
+        for offset in range(0, len(message_ids), 500):
             result = (
                 supabase.table(_READ_TABLE)
                 .select("message_id")
                 .eq("user_id", user_id)
-                .range(offset, offset + 999)
+                .in_("message_id", message_ids[offset:offset + 500])
                 .execute()
             )
             read_message_ids.update(
                 str(item["message_id"])
                 for item in (result.data or [])
-                if str(item.get("message_id")) in message_id_set
+                if item.get("message_id")
             )
-            if len(result.data or []) < 1000:
-                break
     except Exception as error:
         raise HTTPException(status_code=503, detail="Чатын уншсан төлөв уншигдсангүй.") from error
     return read_message_ids

@@ -28,6 +28,10 @@ class _Query:
         self.client.calls.append(("eq", self.table_name, field, value))
         return self
 
+    def in_(self, field, values):
+        self.client.calls.append(("in", self.table_name, field, values))
+        return self
+
     def order(self, field):
         return self
 
@@ -266,6 +270,10 @@ class MigratedPortalStorageTests(unittest.TestCase):
         self.assertEqual(result[0]["response_summary"], {"0": {"Yes": 1}})
         queried_tables = [call[1] for call in client.calls if call[0] == "table"]
         self.assertEqual(queried_tables, ["school_surveys", "teacher_survey_responses"])
+        self.assertIn(
+            ("in", "teacher_survey_responses", "survey_id", ["survey-1"]),
+            client.calls,
+        )
 
 
 if __name__ == "__main__":

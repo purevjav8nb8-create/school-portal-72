@@ -35,7 +35,7 @@ export default function AdminActivityPanel({
   const loadRecords = async () => {
     setLoading(true);
     try {
-      const result = await adminReviewRequest<TeacherRecord[]>('/api/teachers/review');
+      const result = await adminReviewRequest<TeacherRecord[]>('/api/teachers/review?view=activities');
       setRecords(Array.isArray(result) ? result : []);
       setErrorMessage('');
     } catch (error) {
