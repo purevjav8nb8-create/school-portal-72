@@ -107,12 +107,12 @@ export async function loadTeacherWorkspace(): Promise<LoadResult> {
 }
 
 /** /api/teachers/me/<path> endpoint-оос нэг төрлийн өгөгдөл татна. */
-export async function loadTeacherResource<T>(path: string): Promise<T> {
-  const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/me/${path}`);
+export async function loadTeacherResource<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/me/${path}`, init);
   return readJson<T>(response);
 }
 
-export async function loadTeacherProgramPlans(): Promise<ProgramPlan[]> {
-  const result = await loadTeacherResource<{ program_plans?: ProgramPlan[] }>('program-plans');
+export async function loadTeacherProgramPlans(init?: RequestInit): Promise<ProgramPlan[]> {
+  const result = await loadTeacherResource<{ program_plans?: ProgramPlan[] }>('program-plans', init);
   return result.program_plans ?? [];
 }

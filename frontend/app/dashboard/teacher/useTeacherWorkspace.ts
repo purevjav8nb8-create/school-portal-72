@@ -5,6 +5,11 @@ import { TeacherTraining } from '../components/TeacherDashboardView';
 import { TeacherActivity } from '../components/records/ActivityPanel';
 import { EvaluationRecord } from '../components/records/EvaluationPanel';
 import { ProgramPlan } from '../components/records/ProgramPlanPanel';
+import {
+  DASHBOARD_DATA_CHANGED_EVENT,
+  readDashboardData,
+  writeDashboardData,
+} from '../../../lib/dashboardDataCache';
 import { DashboardCategory, UserProfile } from '../types';
 import type { TeachingScheduleAssignment } from '../types';
 import { AttendanceRecord } from '../utils/attendance';
@@ -26,6 +31,8 @@ type Resource =
   | 'professional-degrees'
   | 'program-plans';
 
+const refreshOptions: RequestInit = { cache: 'no-store' };
+
 // Tab бүр нээгдэхэд л татах өгөгдлүүд.
 const RESOURCES_BY_CATEGORY: Partial<Record<DashboardCategory, Resource[]>> = {
   'Ирц': ['attendance'],
@@ -37,6 +44,10 @@ const RESOURCES_BY_CATEGORY: Partial<Record<DashboardCategory, Resource[]>> = {
   'Зэрэг': ['professional-degrees'],
   'Хөтөлбөр': ['program-plans'],
 };
+
+function updateIfChanged<T>(setValue: (value: T | ((current: T) => T)) => void, value: T) {
+  setValue((current) => JSON.stringify(current) === JSON.stringify(value) ? current : value);
+}
 
 export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -52,8 +63,9 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
-  const requested = useRef(new Set<string>());
+  const hydrated = useRef(new Set<Resource>());
   const ready = !loading && !!user;
+  const cacheScope = user ? `teacher:${user.user_id ?? user.email.toLowerCase()}` : '';
 
   useEffect(() => {
     let active = true;
@@ -81,84 +93,177 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
     return () => { active = false; };
   }, []);
 
-  // Нэг түлхүүрийг нэг л удаа татна. Алдаа гарвал дахин оролдох боломжтой.
-  const ensure = useCallback((key: string, load: () => Promise<void>) => {
-    if (requested.current.has(key)) return;
-    requested.current.add(key);
-    setPending((count) => count + 1);
-    load()
-      .catch((error: unknown) => {
-        requested.current.delete(key);
-        setErrorMessage(error instanceof Error ? error.message : 'Мэдээлэл уншигдсангүй.');
-      })
-      .finally(() => setPending((count) => count - 1));
-  }, []);
-
-  const loadResource = useCallback(async (key: Resource) => {
+  const loadResource = useCallback(async (key: Resource, forceRefresh = false) => {
+    const requestOptions = forceRefresh ? refreshOptions : undefined;
     switch (key) {
-      case 'attendance':
-        setAttendance((await loadTeacherResource<{ attendance: AttendanceRecord[] }>('attendance')).attendance);
+      case 'attendance': {
+        const data = (await loadTeacherResource<{ attendance: AttendanceRecord[] }>('attendance', requestOptions)).attendance;
+        updateIfChanged(setAttendance, data);
+        writeDashboardData(cacheScope, key, data);
         break;
-      case 'schedule':
-        setTeachingSchedule((await loadTeacherResource<{ teaching_schedule: TeachingScheduleAssignment[] }>('schedule')).teaching_schedule);
+      }
+      case 'schedule': {
+        const data = (await loadTeacherResource<{ teaching_schedule: TeachingScheduleAssignment[] }>('schedule', requestOptions)).teaching_schedule;
+        updateIfChanged(setTeachingSchedule, data);
+        writeDashboardData(cacheScope, key, data);
         break;
-      case 'trainings':
-        setTrainings((await loadTeacherResource<{ trainings: TeacherTraining[] }>('trainings')).trainings);
+      }
+      case 'trainings': {
+        const data = (await loadTeacherResource<{ trainings: TeacherTraining[] }>('trainings', requestOptions)).trainings;
+        updateIfChanged(setTrainings, data);
+        writeDashboardData(cacheScope, key, data);
         break;
-      case 'evaluations':
-        setEvaluations((await loadTeacherResource<{ evaluations: EvaluationRecord[] }>('evaluations')).evaluations);
+      }
+      case 'evaluations': {
+        const data = (await loadTeacherResource<{ evaluations: EvaluationRecord[] }>('evaluations', requestOptions)).evaluations;
+        updateIfChanged(setEvaluations, data);
+        writeDashboardData(cacheScope, key, data);
         break;
-      case 'homeroom-evaluations':
-        setHomeroomEvaluations((await loadTeacherResource<{ homeroom_evaluations: NonNullable<TeacherWorkspace['homeroom_evaluations']> }>('homeroom-evaluations')).homeroom_evaluations);
+      }
+      case 'homeroom-evaluations': {
+        const data = (await loadTeacherResource<{ homeroom_evaluations: NonNullable<TeacherWorkspace['homeroom_evaluations']> }>('homeroom-evaluations', requestOptions)).homeroom_evaluations;
+        updateIfChanged(setHomeroomEvaluations, data);
+        writeDashboardData(cacheScope, key, data);
         break;
-      case 'activities':
-        setActivities((await loadTeacherResource<{ activities: TeacherActivity[] }>('activities')).activities);
+      }
+      case 'activities': {
+        const data = (await loadTeacherResource<{ activities: TeacherActivity[] }>('activities', requestOptions)).activities;
+        updateIfChanged(setActivities, data);
+        writeDashboardData(cacheScope, key, data);
         break;
-      case 'awards':
-        setAwards((await loadTeacherResource<{ awards: TeacherWorkspace['awards'] }>('awards')).awards);
+      }
+      case 'awards': {
+        const data = (await loadTeacherResource<{ awards: TeacherWorkspace['awards'] }>('awards', requestOptions)).awards;
+        updateIfChanged(setAwards, data);
+        writeDashboardData(cacheScope, key, data);
         break;
-      case 'professional-degrees':
-        setDegrees((await loadTeacherResource<{ professional_degrees: TeacherWorkspace['professional_degrees'] }>('professional-degrees')).professional_degrees);
+      }
+      case 'professional-degrees': {
+        const data = (await loadTeacherResource<{ professional_degrees: TeacherWorkspace['professional_degrees'] }>('professional-degrees', requestOptions)).professional_degrees;
+        updateIfChanged(setDegrees, data);
+        writeDashboardData(cacheScope, key, data);
         break;
-      case 'program-plans':
-        setProgramPlans(await loadTeacherProgramPlans());
+      }
+      case 'program-plans': {
+        const data = await loadTeacherProgramPlans(requestOptions);
+        updateIfChanged(setProgramPlans, data);
+        writeDashboardData(cacheScope, key, data);
         break;
+      }
     }
+  }, [cacheScope]);
+
+  const hydrateResource = useCallback((key: Resource) => {
+    switch (key) {
+      case 'attendance': {
+        const cached = readDashboardData<AttendanceRecord[]>(cacheScope, key);
+        if (cached === null) return false;
+        updateIfChanged(setAttendance, cached);
+        return true;
+      }
+      case 'schedule': {
+        const cached = readDashboardData<TeachingScheduleAssignment[]>(cacheScope, key);
+        if (cached === null) return false;
+        updateIfChanged(setTeachingSchedule, cached);
+        return true;
+      }
+      case 'trainings': {
+        const cached = readDashboardData<TeacherTraining[]>(cacheScope, key);
+        if (cached === null) return false;
+        updateIfChanged(setTrainings, cached);
+        return true;
+      }
+      case 'evaluations': {
+        const cached = readDashboardData<EvaluationRecord[]>(cacheScope, key);
+        if (cached === null) return false;
+        updateIfChanged(setEvaluations, cached);
+        return true;
+      }
+      case 'homeroom-evaluations': {
+        const cached = readDashboardData<NonNullable<TeacherWorkspace['homeroom_evaluations']>>(cacheScope, key);
+        if (cached === null) return false;
+        updateIfChanged(setHomeroomEvaluations, cached);
+        return true;
+      }
+      case 'activities': {
+        const cached = readDashboardData<TeacherActivity[]>(cacheScope, key);
+        if (cached === null) return false;
+        updateIfChanged(setActivities, cached);
+        return true;
+      }
+      case 'awards': {
+        const cached = readDashboardData<TeacherWorkspace['awards']>(cacheScope, key);
+        if (cached === null) return false;
+        updateIfChanged(setAwards, cached);
+        return true;
+      }
+      case 'professional-degrees': {
+        const cached = readDashboardData<TeacherWorkspace['professional_degrees']>(cacheScope, key);
+        if (cached === null) return false;
+        updateIfChanged(setDegrees, cached);
+        return true;
+      }
+      case 'program-plans': {
+        const cached = readDashboardData<ProgramPlan[]>(cacheScope, key);
+        if (cached === null) return false;
+        updateIfChanged(setProgramPlans, cached);
+        return true;
+      }
+    }
+  }, [cacheScope]);
+
+  useEffect(() => {
+    const invalidateHydratedResources = () => hydrated.current.clear();
+    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, invalidateHydratedResources);
+    return () => window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, invalidateHydratedResources);
   }, []);
 
-  // Идэвхтэй tab-ын өгөгдлийг л татна.
+  // Only the active tab refreshes; its cached data is rendered first.
   useEffect(() => {
     if (!ready) return;
-    (RESOURCES_BY_CATEGORY[activeCategory] ?? []).forEach((key) => {
-      ensure(key, () => loadResource(key));
+    const resources = RESOURCES_BY_CATEGORY[activeCategory] ?? [];
+    const firstLoadResources: Resource[] = [];
+    resources.forEach((key) => {
+      if (!hydrated.current.has(key)) {
+        if (hydrateResource(key)) hydrated.current.add(key);
+        firstLoadResources.push(key);
+      }
     });
-  }, [activeCategory, ready, ensure, loadResource]);
 
-  // Хөтөлбөрийн төлөвийг зөвхөн тухайн tab идэвхтэй үед шинэчилнэ.
-  useEffect(() => {
-    if (!ready || activeCategory !== 'Хөтөлбөр') return;
     let active = true;
     let refreshing = false;
-    const refreshProgramPlan = async () => {
-      if (refreshing || document.visibilityState !== 'visible') return;
+    const refreshResources = async (target: Resource[], forceRefresh: boolean) => {
+      if (!active || refreshing || document.visibilityState !== 'visible' || target.length === 0) return;
       refreshing = true;
+      setPending((count) => count + target.length);
       try {
-        const latestPlans = await loadTeacherProgramPlans();
-        if (active) setProgramPlans((current) =>
-          JSON.stringify(current) === JSON.stringify(latestPlans) ? current : latestPlans,
-        );
-      } catch (error) {
-        if (active) setErrorMessage(error instanceof Error ? error.message : 'Хөтөлбөрийн төлөв шинэчлэгдсэнгүй.');
+        const results = await Promise.allSettled(target.map((key) => loadResource(key, forceRefresh)));
+        results.forEach((result, index) => {
+          if (result.status === 'fulfilled') hydrated.current.add(target[index]);
+        });
+        const failed = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+        if (active) {
+          setErrorMessage(failed
+            ? failed.reason instanceof Error ? failed.reason.message : 'Мэдээлэл шинэчлэгдсэнгүй.'
+            : '');
+        }
       } finally {
         refreshing = false;
+        setPending((count) => Math.max(0, count - target.length));
       }
     };
-    window.addEventListener('focus', refreshProgramPlan);
+    const refreshActiveResources = () => {
+      void refreshResources(resources, true);
+    };
+    void refreshResources(firstLoadResources, false);
+    window.addEventListener('focus', refreshActiveResources);
+    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshActiveResources);
     return () => {
       active = false;
-      window.removeEventListener('focus', refreshProgramPlan);
+      window.removeEventListener('focus', refreshActiveResources);
+      window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshActiveResources);
     };
-  }, [ready, activeCategory]);
+  }, [activeCategory, ready, hydrateResource, loadResource]);
 
   return {
     user, attendance, trainings, setTrainings, evaluations, setEvaluations, programPlans, setProgramPlans,

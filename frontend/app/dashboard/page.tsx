@@ -26,6 +26,9 @@ export default function DashboardPage() {
     activeUnit,
     !loading && !!user && (activeCategory === 'Ирц' || activeCategory === 'Сургалт'),
     activeCategory === 'Сургалт',
+    user
+      ? `${user.role}:${user.email.toLowerCase()}:${user.manager_unit ?? ''}:${[...(user.manager_bands ?? [])].sort().join(',')}`
+      : '',
   );
   const { counts: notificationCounts, unreadItems, errorMessage: notificationError, markItemRead } = useNotifications(
     user?.role ?? 'admin',

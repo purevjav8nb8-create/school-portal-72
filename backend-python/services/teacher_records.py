@@ -111,6 +111,7 @@ def list_teacher_records(request_user: Any = None, plans_only: bool = False) -> 
                     "summary": (review.get("result") or {}).get("summary", ""),
                     "evidence": (review.get("result") or {}).get("evidence", []),
                     "confidence": (review.get("result") or {}).get("confidence"),
+                    "error_detail": (review.get("result") or {}).get("error_detail", ""),
                     "model": review.get("model", ""),
                     "error_code": review.get("error_code", ""),
                     "updated_at": review.get("updated_at"),

@@ -184,12 +184,12 @@ function GeminiReviewStatus({
   const statuses = {
     pending: { label: 'AI шалгаж байна', color: '#64748b' },
     aligned: { label: 'Нийцнэ', color: '#15803d' },
-    partially_aligned: { label: 'Нийцэхгүй · хэсэгчлэн нийцсэн', color: '#d97706' },
+    partially_aligned: { label: 'Нийцэхгүй · зарим хэсэг нийцсэн', color: '#d97706' },
     misaligned: { label: 'Нийцэхгүй', color: '#dc2626' },
-    needs_review: { label: 'Менежер нягтлах шаардлагатай', color: '#d97706' },
+    needs_review: { label: 'Нотолгоо дутуу · менежер нягтална', color: '#d97706' },
     failed: { label: 'AI шалгаж чадсангүй; гараар хянана', color: '#64748b' },
     unconfigured: { label: 'AI тохиргоо хийгдээгүй', color: '#64748b' },
-    no_objectives: { label: 'Суралцахуйн зорилт ороогүй', color: '#d97706' },
+    no_objectives: { label: 'Тухайн анги, хичээлийн суралцахуйн зорилт олдсонгүй', color: '#d97706' },
     disabled: { label: 'AI шалгалт идэвхгүй', color: '#64748b' },
   } as const;
   const status = review ? statuses[review.status] : null;
@@ -199,7 +199,7 @@ function GeminiReviewStatus({
     document_unreadable: 'Файлаас унших текст олдсонгүй. Тексттэй PDF эсвэл XLSX эсэхийг шалгана уу.',
     provider_error: 'Gemini үйлчилгээтэй холбогдож чадсангүй. Дахин оролдоно уу.',
     invalid_response: 'Gemini хариу боловсруулах боломжгүй форматтай ирлээ.',
-    http_400: 'Gemini хүсэлтийн параметр загварт нийцэхгүй байна. Шинэ загварын тохиргоогоор дахин шалгана уу.',
+    http_400: 'Gemini хүсэлтийг хүлээн авсангүй. Доорх техникийн тайлбарыг шалгана уу.',
     http_401: 'Gemini API түлхүүр хүчингүй байна.',
     http_403: 'Gemini API түлхүүрт хүсэлт хийх эрх эсвэл quota алга.',
     http_404: 'Тохируулсан Gemini загвар олдсонгүй. Шинэчилсэн загвараар дахин шалгана уу.',
@@ -217,6 +217,7 @@ function GeminiReviewStatus({
           {status?.label ?? 'AI шалгалт хийгдээгүй'}
         </p>
         {failureMessage && <small role="status" style={{ display: 'block', color: '#b91c1c', marginBottom: 6 }}>{failureMessage}</small>}
+        {review?.error_detail && <small role="status" style={{ display: 'block', color: '#64748b', marginBottom: 6 }}>Gemini-н хариу: {review.error_detail}</small>}
         {review?.summary && <p style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: '0 0 6px' }}>{review.summary}</p>}
         {hasDetails && <button type="button" onClick={() => setDetailsOpen(true)} style={{ color: '#1d4ed8', textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>Дэлгэрэнгүй...</button>}
         {typeof review?.confidence === 'number' && <small style={{ display: 'block', marginTop: 6 }}>AI үнэлгээ: {Math.round(review.confidence * 100)}% · Зөвлөмжийг менежер нягтална.</small>}

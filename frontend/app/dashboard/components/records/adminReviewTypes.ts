@@ -46,6 +46,7 @@ export type AdminProgramPlan = {
     confidence?: number | null;
     model?: string;
     error_code?: string;
+    error_detail?: string;
     updated_at?: string;
   };
 };

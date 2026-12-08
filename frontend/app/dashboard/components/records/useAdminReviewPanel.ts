@@ -5,6 +5,7 @@ import { uploadCloudinaryFile } from '../../../../components/LosslessCloudinaryU
 import { isValidEvaluationRecord } from '../../hooks/notificationData';
 import { adminReviewFetch, adminReviewRequest, adminReviewResponseError, invalidateAdminReviewCache } from './adminReviewApi';
 import { AdminProgramPlan, ApprovalAssets, GradeBand, ManagerApprovalAsset, SubmittedPlanRecord, TeacherRecords } from './adminReviewTypes';
+import { DASHBOARD_DATA_CHANGED_EVENT } from '../../../../lib/dashboardDataCache';
 
 interface Options {
   summaryOnly: boolean;
@@ -72,6 +73,12 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
       void loadApprovalAssets();
       void loadManagerApprovalAssets();
     }
+    const refreshAfterChange = () => {
+      invalidateAdminReviewCache();
+      void loadRecords(false);
+    };
+    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshAfterChange);
+    return () => window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshAfterChange);
   }, []);
 
   const hasPendingAiReview = records.some((record) =>

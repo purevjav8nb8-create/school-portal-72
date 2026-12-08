@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { clearDashboardDataCache, DASHBOARD_DATA_CHANGED_EVENT } from './dashboardDataCache';
 
 const configuredBackendUrl = process.env.NEXT_PUBLIC_BACKEND_URL?.trim().replace(/\/+$/, '');
 const isLoopbackBackend = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(configuredBackendUrl ?? '');
@@ -10,7 +11,103 @@ export const backendBaseUrl = configuredBackendUrl && !(process.env.NODE_ENV ===
   ? configuredBackendUrl
   : defaultBackendUrl;
 
+const API_CACHE_PREFIX = 'school-portal-api-cache:v1:';
+const API_CACHE_MAX_LENGTH = 500_000;
+const cacheGenerations = new Map<string, number>();
+
+type CachedResponse = {
+  body: string;
+  status: number;
+  statusText: string;
+};
+
 let refreshInProgress: Promise<string | null> | null = null;
+
+function cacheKey(scope: string, url: string) {
+  return `${API_CACHE_PREFIX}${encodeURIComponent(scope)}:${encodeURIComponent(url)}`;
+}
+
+function readCachedResponse(scope: string, url: string): CachedResponse | null {
+  const key = cacheKey(scope, url);
+  try {
+    const stored = window.sessionStorage.getItem(key);
+    if (!stored) return null;
+    const cached = JSON.parse(stored) as CachedResponse;
+    if (typeof cached.body !== 'string' || typeof cached.status !== 'number') return null;
+    return cached;
+  } catch (error) {
+    try {
+      window.sessionStorage.removeItem(key);
+    } catch (storageError) {
+      console.warn('Dashboard API cache entry could not be removed.', storageError);
+    }
+    console.warn('Dashboard API cache could not be read.', error);
+    return null;
+  }
+}
+
+function writeCachedResponse(scope: string, url: string, cached: CachedResponse) {
+  const key = cacheKey(scope, url);
+  try {
+    if (cached.body.length > API_CACHE_MAX_LENGTH) {
+      window.sessionStorage.removeItem(key);
+      return;
+    }
+    window.sessionStorage.setItem(key, JSON.stringify(cached));
+  } catch (error) {
+    console.warn('Dashboard API cache could not be saved.', error);
+  }
+}
+
+function clearCachedResponses(scope: string) {
+  if (typeof window === 'undefined') return;
+  cacheGenerations.set(scope, (cacheGenerations.get(scope) ?? 0) + 1);
+  const prefix = `${API_CACHE_PREFIX}${encodeURIComponent(scope)}:`;
+  try {
+    for (let index = window.sessionStorage.length - 1; index >= 0; index -= 1) {
+      const key = window.sessionStorage.key(index);
+      if (key?.startsWith(prefix)) window.sessionStorage.removeItem(key);
+    }
+  } catch (error) {
+    console.warn('Dashboard API cache could not be cleared.', error);
+  }
+}
+
+function getCacheScope(
+  session: Awaited<ReturnType<typeof supabase.auth.getSession>>['data']['session'],
+  mockToken: string | null,
+) {
+  if (!session) return mockToken?.replace(/^mock:/, '') ?? '';
+  const metadata = session.user.app_metadata ?? {};
+  const bands = Array.isArray(metadata.manager_bands)
+    ? metadata.manager_bands.filter((band): band is string => typeof band === 'string').sort().join(',')
+    : '';
+  return [
+    session.user.id,
+    String(metadata.role ?? ''),
+    String(metadata.manager_unit ?? ''),
+    bands,
+  ].join(':');
+}
+
+function toCachedResponse(cached: CachedResponse) {
+  return new Response(cached.body, {
+    status: cached.status,
+    statusText: cached.statusText,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function shouldCacheRequest(method: string, url: string) {
+  if (method !== 'GET' || typeof window === 'undefined') return false;
+  const parsedUrl = new URL(url, window.location.origin);
+  if (parsedUrl.origin !== new URL(backendBaseUrl).origin) return false;
+  const pathname = parsedUrl.pathname;
+  return !pathname.includes('/notifications/')
+    && !pathname.includes('/chat/')
+    && !pathname.includes('/review')
+    && !pathname.endsWith('/me/profile');
+}
 
 async function refreshAccessToken(): Promise<string | null> {
   if (!refreshInProgress) {
@@ -35,13 +132,13 @@ async function handleUnauthorizedResponse(response: Response): Promise<Response>
   return response;
 }
 
-export async function fetchWithAuth(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
-  const { data: { session }, error } = await supabase.auth.getSession();
-  if (error) throw new Error('Нэвтрэх эрхийг шалгаж чадсангүй. Дахин нэвтэрнэ үү.');
-  const mockToken = typeof window === 'undefined' ? null : window.localStorage.getItem('school-portal-mock-token');
-  const accessToken = session?.access_token ?? mockToken;
-  if (!accessToken) throw new Error('Нэвтрэх эрх дууссан байна. Дахин нэвтэрнэ үү.');
-
+async function sendWithAuth(
+  input: RequestInfo | URL,
+  init: RequestInit,
+  session: Awaited<ReturnType<typeof supabase.auth.getSession>>['data']['session'],
+  mockToken: string | null,
+  accessToken: string,
+): Promise<Response> {
   const send = (token: string) => {
     const headers = new Headers(init.headers);
     headers.set('Authorization', `Bearer ${token}`);
@@ -74,4 +171,47 @@ export async function fetchWithAuth(input: RequestInfo | URL, init: RequestInit 
     if (changedSessionResponse && changedSessionResponse.status !== 401) return changedSessionResponse;
     throw refreshError;
   }
+}
+
+export async function fetchWithAuth(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error) throw new Error('Нэвтрэх эрхийг шалгаж чадсангүй. Дахин нэвтэрнэ үү.');
+  const mockToken = typeof window === 'undefined' ? null : window.localStorage.getItem('school-portal-mock-token');
+  const accessToken = session?.access_token ?? mockToken;
+  if (!accessToken) throw new Error('Нэвтрэх эрх дууссан байна. Дахин нэвтэрнэ үү.');
+
+  const request = input instanceof Request ? input : null;
+  const method = (init.method ?? request?.method ?? 'GET').toUpperCase();
+  const requestCache = init.cache ?? request?.cache;
+  const url = input instanceof Request ? input.url : input.toString();
+  const scope = getCacheScope(session, mockToken);
+  const bypassCache = requestCache === 'no-store' || requestCache === 'reload' || requestCache === 'no-cache';
+  const cacheable = !bypassCache && !!scope && shouldCacheRequest(method, url);
+  const cached = cacheable ? readCachedResponse(scope, url) : null;
+
+  if (cached) {
+    return toCachedResponse(cached);
+  }
+
+  const generation = cacheGenerations.get(scope) ?? 0;
+  const response = await sendWithAuth(input, init, session, mockToken, accessToken);
+  if (method !== 'GET' && response.ok && scope) {
+    clearCachedResponses(scope);
+    clearDashboardDataCache();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(DASHBOARD_DATA_CHANGED_EVENT));
+    }
+  }
+  if (cacheable
+    && response.ok
+    && response.headers.get('content-type')?.includes('application/json')
+    && generation === (cacheGenerations.get(scope) ?? 0)) {
+    const body = await response.clone().text();
+    writeCachedResponse(scope, url, {
+      body,
+      status: response.status,
+      statusText: response.statusText,
+    });
+  }
+  return response;
 }
