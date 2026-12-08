@@ -18,7 +18,17 @@ from services.manager_gemini_credentials import (
 from services.mock_school_data import mock_data_enabled
 
 logger = logging.getLogger(__name__)
-_MODEL = os.getenv("CURRICULUM_AI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+_DEFAULT_MODEL = "gemini-3.5-flash-lite"
+
+
+def _resolve_model(configured_model: str) -> str:
+    if configured_model == "gemini-2.5-flash":
+        logger.warning("CURRICULUM_AI_MODEL gemini-2.5-flash is retired; using %s.", _DEFAULT_MODEL)
+        return _DEFAULT_MODEL
+    return configured_model or _DEFAULT_MODEL
+
+
+_MODEL = _resolve_model(os.getenv("CURRICULUM_AI_MODEL", "").strip())
 _MAX_PROMPT_CHARS = 30_000
 _EMAIL_RE = re.compile(r"\b[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+\.[\w-]{2,}\b", re.IGNORECASE)
 _PHONE_RE = re.compile(r"(?<!\w)(?:\+?976[- ]?)?(?:[6-9]\d{3}[- ]?\d{4}|[6-9]\d{7})(?!\w)")

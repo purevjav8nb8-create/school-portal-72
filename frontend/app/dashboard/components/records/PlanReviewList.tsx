@@ -195,6 +195,20 @@ function GeminiReviewStatus({
   const status = review ? statuses[review.status] : null;
   const hasDetails = !!review?.summary || !!review?.evidence?.length;
   const canRecheck = !review || ['failed', 'unconfigured', 'no_objectives', 'disabled'].includes(review.status);
+  const failureMessages: Record<string, string> = {
+    document_unreadable: 'Файлаас унших текст олдсонгүй. Тексттэй PDF эсвэл XLSX эсэхийг шалгана уу.',
+    provider_error: 'Gemini үйлчилгээтэй холбогдож чадсангүй. Дахин оролдоно уу.',
+    invalid_response: 'Gemini хариу боловсруулах боломжгүй форматтай ирлээ.',
+    http_400: 'Gemini хүсэлтийг хүлээн авсангүй. API түлхүүр, моделийн тохиргоог шалгана уу.',
+    http_401: 'Gemini API түлхүүр хүчингүй байна.',
+    http_403: 'Gemini API түлхүүрт хүсэлт хийх эрх эсвэл quota алга.',
+    http_404: 'Тохируулсан Gemini загвар олдсонгүй. Шинэчилсэн загвараар дахин шалгана уу.',
+    http_429: 'Gemini API quota хүрсэн байна. Хэсэг хүлээгээд дахин оролдоно уу.',
+    service_503: 'Серверийн Gemini тохиргоог шалгах шаардлагатай.',
+  };
+  const failureMessage = review?.status === 'failed'
+    ? failureMessages[review.error_code ?? ''] ?? (review.error_code ? `Алдааны код: ${review.error_code}` : 'Алдааны дэлгэрэнгүй мэдээлэл хадгалагдаагүй.')
+    : '';
   return (
     <>
       <section aria-label="AI нийцлийн шалгалт">
@@ -202,6 +216,7 @@ function GeminiReviewStatus({
         <p style={{ color: status?.color ?? '#64748b', fontWeight: 700, margin: '0 0 8px' }}>
           {status?.label ?? 'AI шалгалт хийгдээгүй'}
         </p>
+        {failureMessage && <small role="status" style={{ display: 'block', color: '#b91c1c', marginBottom: 6 }}>{failureMessage}</small>}
         {review?.summary && <p style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: '0 0 6px' }}>{review.summary}</p>}
         {hasDetails && <button type="button" onClick={() => setDetailsOpen(true)} style={{ color: '#1d4ed8', textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>Дэлгэрэнгүй...</button>}
         {typeof review?.confidence === 'number' && <small style={{ display: 'block', marginTop: 6 }}>AI үнэлгээ: {Math.round(review.confidence * 100)}% · Зөвлөмжийг менежер нягтална.</small>}

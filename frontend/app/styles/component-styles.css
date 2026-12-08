@@ -1376,7 +1376,7 @@
 
 .plan-review-card-content {
   display: grid !important;
-  grid-template-columns: minmax(0, 360px) minmax(0, 1fr) !important;
+  grid-template-columns: fit-content(320px) minmax(0, 1fr) !important;
   gap: 20px !important;
 }
 

@@ -9,6 +9,7 @@ from cryptography.fernet import Fernet
 from services.curriculum_gemini_review import (
     AlignmentAssessment,
     _request_assessment,
+    _resolve_model,
     anonymize_text,
     queue_curriculum_document_review,
     queue_curriculum_review,
@@ -48,6 +49,10 @@ class _ProfileClient:
 
 
 class CurriculumGeminiReviewTests(unittest.TestCase):
+    def test_retired_model_configuration_uses_current_flash_lite_model(self):
+        self.assertEqual(_resolve_model("gemini-2.5-flash"), "gemini-3.5-flash-lite")
+        self.assertEqual(_resolve_model("custom-model"), "custom-model")
+
     def test_anonymizes_common_direct_identifiers(self):
         source = "bagsh@test.mn +976 99112233 регистр АБ12345678 https://example.com/doc"
         result = anonymize_text(source)
