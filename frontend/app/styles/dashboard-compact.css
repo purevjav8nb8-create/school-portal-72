@@ -66,6 +66,61 @@
   color: #dc2626;
 }
 
+.attendance-table-scroll {
+  height: calc(100vh - 260px);
+  min-height: 220px;
+  overflow: auto;
+  border-radius: 8px;
+}
+
+.attendance-table-scroll table {
+  width: 100%;
+  min-width: 1250px;
+  table-layout: fixed;
+}
+
+.attendance-table-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f1f5f9;
+}
+
+.attendance-name-column { width: 19%; }
+.attendance-unit-column { width: 7%; }
+.attendance-subject-column { width: 14%; }
+.attendance-hours-column { width: 6%; }
+.attendance-substitute-column { width: 7%; }
+.attendance-overtime-column { width: 6%; }
+.attendance-month-column { width: 7%; }
+.attendance-week-column { width: 34%; }
+
+.attendance-week-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 400px;
+}
+
+.attendance-day-cell {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.attendance-day-label {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-compact .dashboard-content .attendance-status-select {
+  width: 100%;
+  min-width: 0;
+  padding: 3px 2px !important;
+}
+
 .dashboard-compact [role='dialog'] {
   padding: 18px !important;
   border-radius: 14px !important;
@@ -75,6 +130,11 @@
 .dashboard-compact [role='dialog'] > div { padding-top: 10px !important; }
 
 @media (max-width: 600px) {
+  .attendance-table-scroll {
+    height: calc(100vh - 320px);
+    min-height: 240px;
+  }
+
   .dashboard-compact {
     height: auto !important;
     min-height: 100vh;

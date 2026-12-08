@@ -139,8 +139,18 @@ export default function AttendanceTable({
       </div>
 
       {/* Хүснэгт */}
-      <div className="xstyle-43bdcc22b6">
+      <div className="attendance-table-scroll">
         <table className="xstyle-32dbdbdb50">
+          <colgroup>
+            <col className="attendance-name-column" />
+            <col className="attendance-unit-column" />
+            <col className="attendance-subject-column" />
+            <col className="attendance-hours-column" />
+            <col className="attendance-substitute-column" />
+            <col className="attendance-overtime-column" />
+            <col className="attendance-month-column" />
+            <col className="attendance-week-column" />
+          </colgroup>
           <thead>
             <tr className="xstyle-26071c6997">
               <th className="xstyle-baf2f168d1">Овог Нэр (Дарж өдөр бүрээр харах)</th>
@@ -192,19 +202,19 @@ export default function AttendanceTable({
                   </span>
                 </td>
                 <td className="xstyle-baf2f168d1">
-                  <div style={{ display: 'grid', gap: 6, minWidth: 150 }}>
+                  <div className="attendance-week-grid">
                     {weekDays.map(({ date, label }) => {
                       const status = attendanceByDate.get(date);
                       const editable = !readOnly && date >= earliestEditableDate && date <= today;
                       return (
-                        <div key={date} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                          <span style={{ whiteSpace: 'nowrap' }}>{date === today ? 'Өнөөдөр' : label}</span>
+                        <div key={date} className="attendance-day-cell">
+                          <span className="attendance-day-label">{date === today ? 'Өнөөдөр' : label}</span>
                           {editable ? (
                             <select
                               aria-label={`${t.last_name} ${t.first_name} ${date} ирц`}
                               value={status ?? ''}
                               onChange={(event) => onAttendanceChange(t.id, date, event.target.value as AttendanceStatus)}
-                              className="xstyle-e242fc731f"
+                              className="xstyle-e242fc731f attendance-status-select"
                             >
                               {!status && <option value="" disabled>Бүртгэгдээгүй</option>}
                               <option value="Ирсэн">Ирсэн</option>
