@@ -18,6 +18,7 @@ import DataUsagePanel from './DataUsagePanel';
 import AcademicSchedulePanel from './AcademicSchedulePanel';
 import { managerDashboardScope } from './adminDashboardScope';
 import type { AdminDashboardViewProps } from './AdminDashboardView.types';
+import type { DashboardCategory } from '../types';
 
 export default function AdminDashboardView({
   user,
@@ -54,8 +55,34 @@ export default function AdminDashboardView({
   const {
     allowedUnits: managerAllowedUnits,
     objectiveGrades: managerObjectiveGrades,
+    evaluationBands: managerEvaluationBands,
     canManageObjectives: managerCanManageObjectives,
   } = managerDashboardScope(user);
+  const managerCategories: DashboardCategory[] = [
+    'Ирц',
+    'Хуваарь',
+    'Хянах',
+    ...(managerCanManageObjectives ? ['Суралцахуйн зорилт' as const] : []),
+    ...(managerAllowedUnits.length > 0 ? ['Үнэлгээ' as const] : []),
+    'Мэдээлэл',
+    ...(managerAllowedUnits.length > 0 ? ['Оролцоо' as const, 'Сургалт' as const] : []),
+    'Судалгаа',
+    'Зар',
+    'Чат',
+  ];
+  const adminCategories: DashboardCategory[] = [
+    'Ирц',
+    'Хуваарь',
+    'Хянах',
+    'Суралцахуйн зорилт',
+    'Үнэлгээ',
+    'Мэдээлэл',
+    'Оролцоо',
+    'Сургалт',
+    'Судалгаа',
+    'Зар',
+    'Чат',
+  ];
   const activeTeachers = teachers.filter((teacher) => teacher.attendance !== 'Тасалсан').length;
   const attendanceUnit = user.role === 'manager'
     ? managerAllowedUnits.length === 1 ? managerAllowedUnits[0] : 'Хариуцсан нэгжүүд'
@@ -80,9 +107,7 @@ export default function AdminDashboardView({
               setActiveCategory={onCategoryChange ?? setActiveCategory}
               notificationCounts={notificationCounts}
               notificationError={notificationError}
-              categories={user.role === 'manager'
-                ? ['Ирц', 'Хуваарь', 'Хянах', ...(managerCanManageObjectives ? ['Суралцахуйн зорилт' as const] : []), 'Үнэлгээ', 'Мэдээлэл', 'Оролцоо', 'Сургалт', 'Судалгаа', 'Зар', 'Чат']
-                : ['Ирц', 'Хуваарь', 'Хянах', 'Суралцахуйн зорилт', 'Үнэлгээ', 'Мэдээлэл', 'Оролцоо', 'Сургалт', 'Судалгаа', 'Зар', 'Чат']}
+              categories={user.role === 'manager' ? managerCategories : adminCategories}
             />
             <AdminTeacherTools
               teachers={teachers}
@@ -139,6 +164,7 @@ export default function AdminDashboardView({
             {activeCategory === 'Үнэлгээ' && <AdminReviewPanel
               summaryOnly
               selectedBand={reportGradeBand}
+              allowedEvaluationBands={user.role === 'manager' ? managerEvaluationBands : undefined}
               setSelectedBand={setReportGradeBand}
               selectedSubject={reportSubject}
               setSelectedSubject={setReportSubject}

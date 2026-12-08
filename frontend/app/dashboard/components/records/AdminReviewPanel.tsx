@@ -14,6 +14,7 @@ interface Props {
   isManager?: boolean;
   allowDelete?: boolean;
   selectedBand: GradeBand;
+  allowedEvaluationBands?: GradeBand[];
   setSelectedBand: (band: GradeBand) => void;
   selectedSubject: string;
   setSelectedSubject: (subject: string) => void;
@@ -28,6 +29,7 @@ export default function AdminReviewPanel({
   isManager = false,
   allowDelete = false,
   selectedBand,
+  allowedEvaluationBands,
   setSelectedBand,
   selectedSubject,
   setSelectedSubject,
@@ -82,6 +84,7 @@ export default function AdminReviewPanel({
       {summaryOnly && <EvaluationSummary
         records={records}
         selectedBand={selectedBand}
+        allowedBands={allowedEvaluationBands}
         setSelectedBand={setSelectedBand}
         selectedSubject={selectedSubject}
         setSelectedSubject={setSelectedSubject}

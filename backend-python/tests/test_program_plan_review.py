@@ -175,7 +175,11 @@ class ProgramPlanReviewTests(unittest.TestCase):
             "secondary-teacher": {
                 "program_plans": [{"id": "plan-6", "grade": 6, "subject": "Математик"}],
                 "activities": [{"id": "activity-1"}],
-                "evaluations": [{"id": "evaluation-1"}],
+                "evaluations": [
+                    {"id": "primary-evaluation", "grade": 5},
+                    {"id": "middle-evaluation", "grade": 6},
+                    {"id": "high-evaluation", "grade": 12},
+                ],
             },
         }
 
@@ -202,7 +206,10 @@ class ProgramPlanReviewTests(unittest.TestCase):
         )
         self.assertEqual([record["user_id"] for record in result], ["secondary-teacher"])
         self.assertEqual(result[0]["activities"], [{"id": "activity-1"}])
-        self.assertEqual(result[0]["evaluations"], [{"id": "evaluation-1"}])
+        self.assertEqual(
+            [evaluation["id"] for evaluation in result[0]["evaluations"]],
+            ["middle-evaluation", "high-evaluation"],
+        )
 
     def test_manager_cannot_review_plan_outside_assigned_grade_band(self):
         manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"})

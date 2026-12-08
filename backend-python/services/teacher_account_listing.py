@@ -7,7 +7,7 @@ from database import supabase
 from services import teacher_portal_storage_common as storage
 from services.attendance_automation import has_teacher_identity, school_today
 from services.mock_school_data import load_mock_school_data, mock_data_enabled
-from services.manager_access import manager_units
+from services.manager_access import manager_can_view_evaluation_grade, manager_units
 from services.teacher_portal_storage import list_teacher_portal_data_by_id, list_teacher_profiles
 
 def list_teacher_accounts(
@@ -175,7 +175,15 @@ def list_teacher_accounts(
             "monthly_attendance_rate": monthly_rate,
             "training_status": "Хамрагдсан" if portal.get("trainings") else "Хамрагдаагүй",
             "training_records": portal.get("trainings", []),
-            "evaluation_records": portal.get("evaluations", []),
+            "evaluation_records": [
+                evaluation for evaluation in portal.get("evaluations", [])
+                if manager is None
+                or (manager.app_metadata or {}).get("role") != "manager"
+                or (
+                    isinstance(evaluation, dict)
+                    and manager_can_view_evaluation_grade(manager, evaluation.get("grade"))
+                )
+            ],
             "rating": 0,
             "monthly_login_count": 0,
             "daily_records": attendance_records,

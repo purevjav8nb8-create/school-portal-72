@@ -41,6 +41,14 @@ def manager_grades(user: Any) -> set[int]:
     }
 
 
+def manager_evaluation_grades(user: Any) -> set[int]:
+    bands = manager_bands(user)
+    grades = set(_BAND_GRADES["primary"]) if "primary" in bands else set()
+    if bands.intersection({"middle", "high"}):
+        grades.update(range(6, 13))
+    return grades
+
+
 def manager_can_review_grade(user: Any, grade: Any) -> bool:
     try:
         numeric_grade = float(grade)
@@ -50,6 +58,14 @@ def manager_can_review_grade(user: Any, grade: Any) -> bool:
         return False
     grade_number = int(numeric_grade)
     return any(grade_number in _BAND_GRADES[band] for band in manager_bands(user))
+
+
+def manager_can_view_evaluation_grade(user: Any, grade: Any) -> bool:
+    try:
+        numeric_grade = float(grade)
+    except (TypeError, ValueError):
+        return False
+    return numeric_grade.is_integer() and int(numeric_grade) in manager_evaluation_grades(user)
 
 
 def require_manager_unit(user: Any, unit: str) -> None:

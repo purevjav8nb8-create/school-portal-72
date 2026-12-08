@@ -8,7 +8,7 @@ from services.report_data import build_report_data
 
 
 class ReportDataTests(unittest.TestCase):
-    def test_manager_report_only_includes_assigned_unit_and_grade_band(self):
+    def test_manager_evaluation_report_includes_assigned_unit_grades_six_through_twelve(self):
         manager = SimpleNamespace(
             app_metadata={
                 "role": "manager",
@@ -37,7 +37,10 @@ class ReportDataTests(unittest.TestCase):
 
         list_teachers.assert_called_once_with(include_records=True, manager=manager)
         self.assertEqual(report["unit"], "НИЙТ")
-        self.assertEqual(report["rows"], [{"Багш": "Хариуцсан", "Нэгтгэл": 7}])
+        self.assertEqual(report["rows"], [
+            {"Багш": "Хариуцсан", "Нэгтгэл": 7},
+            {"Багш": "Хариуцсан", "Нэгтгэл": 11},
+        ])
 
     def test_manager_cannot_export_an_unassigned_unit(self):
         manager = SimpleNamespace(

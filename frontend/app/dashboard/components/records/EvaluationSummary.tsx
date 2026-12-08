@@ -17,6 +17,7 @@ const gradeBands = [
 interface Props {
   records: TeacherRecords[];
   selectedBand: GradeBand;
+  allowedBands?: GradeBand[];
   setSelectedBand: (band: GradeBand) => void;
   selectedSubject: string;
   setSelectedSubject: (subject: string) => void;
@@ -27,6 +28,7 @@ interface Props {
 export default function EvaluationSummary({
   records,
   selectedBand,
+  allowedBands,
   setSelectedBand,
   selectedSubject,
   setSelectedSubject,
@@ -103,7 +105,12 @@ export default function EvaluationSummary({
     );
   }, [records]);
 
-  const band = gradeBands.find((item) => item.id === selectedBand) ?? defaultGradeBand;
+  const availableBands = allowedBands
+    ? gradeBands.filter((item) => allowedBands.includes(item.id))
+    : gradeBands;
+  const band = availableBands.find((item) => item.id === selectedBand)
+    ?? availableBands[0]
+    ?? defaultGradeBand;
   const bandSummary = summaries.filter((item) => item.grade >= band.min && item.grade <= band.max);
   const subjects = [...new Set(bandSummary.map((item) => item.subject))].sort((a, b) => a.localeCompare(b));
   const activeSubject = subjects.includes(selectedSubject) ? selectedSubject : '';
@@ -123,8 +130,8 @@ export default function EvaluationSummary({
     <section className="xstyle-d0160949b5">
       <h3 className="xstyle-7dfb540af2">Хичээлийн нэгтгэл</h3>
       <div className="xstyle-fbe0b4a689">
-        {gradeBands.map((item) => (
-          <button key={item.id} type="button" onClick={() => { setSelectedBand(item.id); setSelectedSubject(''); }} className="xstyle-7c6260b991" style={{ "border": (`1px solid ${selectedBand === item.id ? 'var(--school-primary)' : '#cbd5e1'}`), "background": (selectedBand === item.id ? 'var(--school-primary)' : '#fff'), "color": (selectedBand === item.id ? '#fff' : '#334155') }}>
+        {availableBands.map((item) => (
+          <button key={item.id} type="button" onClick={() => { setSelectedBand(item.id); setSelectedSubject(''); }} className="xstyle-7c6260b991" style={{ "border": (`1px solid ${band.id === item.id ? 'var(--school-primary)' : '#cbd5e1'}`), "background": (band.id === item.id ? 'var(--school-primary)' : '#fff'), "color": (band.id === item.id ? '#fff' : '#334155') }}>
             {item.label}
           </button>
         ))}

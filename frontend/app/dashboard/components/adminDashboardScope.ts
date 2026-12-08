@@ -16,10 +16,17 @@ export function managerDashboardScope(user: UserProfile) {
       ...(bands.includes('high') ? [10, 11, 12] : []),
     ]
     : undefined;
+  const evaluationBands: Array<'primary' | 'middle' | 'high'> = bands === undefined
+    ? user.manager_unit ? ['middle', 'high'] : ['primary']
+    : [
+      ...(bands.includes('primary') ? ['primary' as const] : []),
+      ...(bands.some((band) => band === 'middle' || band === 'high') ? ['middle' as const, 'high' as const] : []),
+    ];
 
   return {
     allowedUnits,
     objectiveGrades,
+    evaluationBands,
     canManageObjectives: bands === undefined || bands.some((band) => band === 'middle' || band === 'high'),
   };
 }

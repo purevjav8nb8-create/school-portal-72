@@ -7,21 +7,10 @@ from services.report_rows import rows_for_teacher
 from services.teacher_accounts import list_teacher_accounts
 from services.teacher_auth import get_authenticated_user, require_teacher
 from services.teacher_portal import get_my_teacher_data
-from services.manager_access import manager_grades, manager_units
+from services.manager_access import manager_evaluation_grades, manager_units
 
 REPORT_CATEGORIES = {"Ирц", "Сургалт", "Үнэлгээ"}
 REPORT_GRADE_BANDS = {"all", "primary", "middle", "high"}
-
-
-def _teacher_is_in_manager_scope(teacher: dict[str, Any], allowed_grades: set[int]) -> bool:
-	for teaching_class in teacher.get("teaching_classes", []):
-		try:
-			if int(teaching_class.get("grade")) in allowed_grades:
-				return True
-		except (TypeError, ValueError):
-			continue
-	return False
-
 
 def build_report_data(
 	authorization: str | None,
@@ -40,10 +29,10 @@ def build_report_data(
 	role = (user.app_metadata or {}).get("role")
 	is_manager = role == "manager"
 	is_admin = role == "admin" or (user.email or "").lower() == admin_email
+	evaluation_grades = manager_evaluation_grades(user) if is_manager and category == "Үнэлгээ" else None
 
 	if is_manager:
 		allowed_units = manager_units(user)
-		allowed_grades = manager_grades(user)
 		if not allowed_units:
 			raise HTTPException(status_code=403, detail="Хариуцах нэгж тохируулаагүй байна.")
 		selected_unit = str(unit or "НИЙТ").strip().upper()
@@ -53,7 +42,6 @@ def build_report_data(
 			teacher for teacher in list_teacher_accounts(include_records=True, manager=user)
 			if str(teacher.get("unit", "")).strip().upper() in allowed_units
 			and (selected_unit == "НИЙТ" or str(teacher.get("unit", "")).strip().upper() == selected_unit)
-			and _teacher_is_in_manager_scope(teacher, allowed_grades)
 		]
 	elif is_admin:
 		teachers = list_teacher_accounts(include_records=True)
@@ -76,7 +64,6 @@ def build_report_data(
 		}]
 
 	rows = []
-	evaluation_grades = manager_grades(user) if is_manager and category == "Үнэлгээ" else None
 	for teacher in teachers:
 		teacher_rows = rows_for_teacher(teacher, category, month, grade_band, subject)
 		if evaluation_grades is not None:

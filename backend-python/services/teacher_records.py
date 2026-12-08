@@ -22,6 +22,7 @@ from services.curriculum_gemini_review import (
 )
 from services.manager_access import (
     manager_can_review_grade,
+    manager_can_view_evaluation_grade,
     manager_grades,
     manager_units,
     require_manager_plan,
@@ -155,7 +156,13 @@ def list_teacher_records(request_user: Any = None, plans_only: bool = False) -> 
                 ),
                 "trainings": [] if plans_only else teacher.get("trainings", []),
                 "activities": [] if plans_only else teacher.get("activities", []),
-                "evaluations": [] if plans_only else teacher.get("evaluations", []),
+                "evaluations": [] if plans_only else [
+                    evaluation for evaluation in teacher.get("evaluations", [])
+                    if not is_manager or (
+                        isinstance(evaluation, dict)
+                        and manager_can_view_evaluation_grade(request_user, evaluation.get("grade"))
+                    )
+                ],
                 "awards": [] if plans_only else teacher.get("awards", []),
                 "professional_degrees": [] if plans_only else teacher.get("professional_degrees", []),
                 "teaching_classes_updated_at": teacher.get("teaching_classes_updated_at"),
@@ -217,7 +224,13 @@ def list_teacher_records(request_user: Any = None, plans_only: bool = False) -> 
             "program_plans": enrich_plans(plans, user_id),
             "trainings": [] if plans_only else portal.get("trainings", []),
             "activities": [] if plans_only else portal.get("activities", []),
-            "evaluations": [] if plans_only else portal.get("evaluations", []),
+            "evaluations": [] if plans_only else [
+                evaluation for evaluation in portal.get("evaluations", [])
+                if not is_manager or (
+                    isinstance(evaluation, dict)
+                    and manager_can_view_evaluation_grade(request_user, evaluation.get("grade"))
+                )
+            ],
             "awards": [] if plans_only else portal.get("awards", []),
             "professional_degrees": [] if plans_only else portal.get("professional_degrees", []),
             "teaching_classes_updated_at": portal.get("teaching_classes_updated_at"),

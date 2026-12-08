@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from schemas.teachers import ManagerCreate, ManagerUnitUpdate
 from services.manager_access import (
     manager_can_review_grade,
+    manager_can_view_evaluation_grade,
     manager_units,
     require_manager_plan,
     require_manager_unit,
@@ -42,6 +43,20 @@ class ManagerAccessTests(unittest.TestCase):
         })
 
         self.assertEqual(manager_units(manager), {"БУЗАН"})
+
+    def test_evaluation_visibility_groups_middle_and_high_grades(self):
+        primary_manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["primary"]})
+        middle_manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"]})
+        high_manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["high"]})
+
+        self.assertTrue(manager_can_view_evaluation_grade(primary_manager, 5))
+        self.assertFalse(manager_can_view_evaluation_grade(primary_manager, 6))
+        self.assertFalse(manager_can_view_evaluation_grade(middle_manager, 5))
+        self.assertTrue(manager_can_view_evaluation_grade(middle_manager, 6))
+        self.assertTrue(manager_can_view_evaluation_grade(middle_manager, 12))
+        self.assertTrue(manager_can_view_evaluation_grade(high_manager, 6))
+        self.assertTrue(manager_can_view_evaluation_grade(high_manager, 12))
+        self.assertFalse(manager_can_view_evaluation_grade(high_manager, 13))
 
     def test_legacy_manager_with_assigned_unit_does_not_inherit_primary_unit(self):
         manager = SimpleNamespace(app_metadata={
