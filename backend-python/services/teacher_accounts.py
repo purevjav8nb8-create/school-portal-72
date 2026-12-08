@@ -1,6 +1,7 @@
 from services.teacher_account_admin import (
     create_manager_account,
     list_manageable_accounts,
+    require_manageable_teacher,
     update_account_password,
     update_manager_unit,
 )
@@ -13,6 +14,7 @@ __all__ = [
     "delete_teacher_account",
     "list_manageable_accounts",
     "list_teacher_accounts",
+    "require_manageable_teacher",
     "update_account_password",
     "update_manager_unit",
     "update_teacher_account",

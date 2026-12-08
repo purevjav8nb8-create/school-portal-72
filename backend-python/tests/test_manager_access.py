@@ -14,9 +14,9 @@ from services.manager_access import (
 from services.teacher_account_admin import (
     create_manager_account,
     list_manageable_accounts,
-    require_manageable_teacher,
     update_manager_unit,
 )
+from services.teacher_accounts import require_manageable_teacher
 
 
 class ManagerAccessTests(unittest.TestCase):
