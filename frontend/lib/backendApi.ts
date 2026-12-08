@@ -30,16 +30,29 @@ function cacheKey(scope: string, url: string) {
 function readCachedResponse(scope: string, url: string): CachedResponse | null {
   const key = cacheKey(scope, url);
   try {
-    const stored = window.sessionStorage.getItem(key);
+    let stored = window.localStorage.getItem(key);
+    if (stored === null) {
+      stored = window.sessionStorage.getItem(key);
+      if (stored !== null) {
+        try {
+          window.localStorage.setItem(key, stored);
+          window.sessionStorage.removeItem(key);
+        } catch (error) {
+          console.warn('Dashboard API cache could not be migrated.', error);
+        }
+      }
+    }
     if (!stored) return null;
     const cached = JSON.parse(stored) as CachedResponse;
     if (typeof cached.body !== 'string' || typeof cached.status !== 'number') return null;
     return cached;
   } catch (error) {
-    try {
-      window.sessionStorage.removeItem(key);
-    } catch (storageError) {
-      console.warn('Dashboard API cache entry could not be removed.', storageError);
+    for (const storage of [window.localStorage, window.sessionStorage]) {
+      try {
+        storage.removeItem(key);
+      } catch (storageError) {
+        console.warn('Dashboard API cache entry could not be removed.', storageError);
+      }
     }
     console.warn('Dashboard API cache could not be read.', error);
     return null;
@@ -48,14 +61,39 @@ function readCachedResponse(scope: string, url: string): CachedResponse | null {
 
 function writeCachedResponse(scope: string, url: string, cached: CachedResponse) {
   const key = cacheKey(scope, url);
+  if (cached.body.length > API_CACHE_MAX_LENGTH) {
+    window.localStorage.removeItem(key);
+    window.sessionStorage.removeItem(key);
+    return;
+  }
+  const serialized = JSON.stringify(cached);
   try {
-    if (cached.body.length > API_CACHE_MAX_LENGTH) {
-      window.sessionStorage.removeItem(key);
-      return;
-    }
-    window.sessionStorage.setItem(key, JSON.stringify(cached));
+    window.localStorage.setItem(key, serialized);
+    window.sessionStorage.removeItem(key);
   } catch (error) {
-    console.warn('Dashboard API cache could not be saved.', error);
+    try {
+      window.sessionStorage.setItem(key, serialized);
+      console.warn('Dashboard API cache was saved to the current session only.', error);
+    } catch (fallbackError) {
+      console.warn('Dashboard API cache could not be saved.', fallbackError);
+    }
+  }
+}
+
+function clearAllCachedResponses() {
+  if (typeof window === 'undefined') return;
+  cacheGenerations.forEach((generation, scope) => {
+    cacheGenerations.set(scope, generation + 1);
+  });
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    try {
+      for (let index = storage.length - 1; index >= 0; index -= 1) {
+        const key = storage.key(index);
+        if (key?.startsWith(API_CACHE_PREFIX)) storage.removeItem(key);
+      }
+    } catch (error) {
+      console.warn('Dashboard API cache could not be cleared.', error);
+    }
   }
 }
 
@@ -63,13 +101,15 @@ function clearCachedResponses(scope: string) {
   if (typeof window === 'undefined') return;
   cacheGenerations.set(scope, (cacheGenerations.get(scope) ?? 0) + 1);
   const prefix = `${API_CACHE_PREFIX}${encodeURIComponent(scope)}:`;
-  try {
-    for (let index = window.sessionStorage.length - 1; index >= 0; index -= 1) {
-      const key = window.sessionStorage.key(index);
-      if (key?.startsWith(prefix)) window.sessionStorage.removeItem(key);
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    try {
+      for (let index = storage.length - 1; index >= 0; index -= 1) {
+        const key = storage.key(index);
+        if (key?.startsWith(prefix)) storage.removeItem(key);
+      }
+    } catch (error) {
+      console.warn('Dashboard API cache could not be cleared.', error);
     }
-  } catch (error) {
-    console.warn('Dashboard API cache could not be cleared.', error);
   }
 }
 
@@ -104,6 +144,12 @@ function getCacheScope(
     bands,
   ].join(':');
 }
+
+supabase.auth.onAuthStateChange((event) => {
+  if (event !== 'SIGNED_OUT') return;
+  clearAllCachedResponses();
+  clearDashboardDataCache();
+});
 
 function toCachedResponse(cached: CachedResponse) {
   return new Response(cached.body, {
@@ -206,6 +252,7 @@ export async function fetchWithAuth(input: RequestInfo | URL, init: RequestInit 
   }
 
   const generation = cacheGenerations.get(scope) ?? 0;
+  if (cacheable) cacheGenerations.set(scope, generation);
   const response = await sendWithAuth(input, init, session, mockToken, accessToken);
   if (method !== 'GET' && response.ok && scope) {
     const requestPath = new URL(url, backendBaseUrl).pathname;

@@ -7,8 +7,20 @@ function cacheKey(scope: string, resource: string) {
 
 export function readDashboardData<T>(scope: string, resource: string): T | null {
   if (!scope || typeof window === 'undefined') return null;
+  const key = cacheKey(scope, resource);
   try {
-    const stored = window.sessionStorage.getItem(cacheKey(scope, resource));
+    let stored = window.localStorage.getItem(key);
+    if (stored === null) {
+      stored = window.sessionStorage.getItem(key);
+      if (stored !== null) {
+        try {
+          window.localStorage.setItem(key, stored);
+          window.sessionStorage.removeItem(key);
+        } catch (error) {
+          console.warn('Dashboard cache could not be migrated.', error);
+        }
+      }
+    }
     return stored === null ? null : JSON.parse(stored) as T;
   } catch (error) {
     console.warn('Dashboard cache could not be read.', error);
@@ -18,21 +30,31 @@ export function readDashboardData<T>(scope: string, resource: string): T | null 
 
 export function writeDashboardData<T>(scope: string, resource: string, data: T) {
   if (!scope || typeof window === 'undefined') return;
+  const key = cacheKey(scope, resource);
+  const serialized = JSON.stringify(data);
   try {
-    window.sessionStorage.setItem(cacheKey(scope, resource), JSON.stringify(data));
+    window.localStorage.setItem(key, serialized);
+    window.sessionStorage.removeItem(key);
   } catch (error) {
-    console.warn('Dashboard cache could not be saved.', error);
+    try {
+      window.sessionStorage.setItem(key, serialized);
+      console.warn('Dashboard cache was saved to the current session only.', error);
+    } catch (fallbackError) {
+      console.warn('Dashboard cache could not be saved.', fallbackError);
+    }
   }
 }
 
 export function clearDashboardDataCache() {
   if (typeof window === 'undefined') return;
-  try {
-    for (let index = window.sessionStorage.length - 1; index >= 0; index -= 1) {
-      const key = window.sessionStorage.key(index);
-      if (key?.startsWith(CACHE_PREFIX)) window.sessionStorage.removeItem(key);
+  for (const storage of [window.localStorage, window.sessionStorage]) {
+    try {
+      for (let index = storage.length - 1; index >= 0; index -= 1) {
+        const key = storage.key(index);
+        if (key?.startsWith(CACHE_PREFIX)) storage.removeItem(key);
+      }
+    } catch (error) {
+      console.warn('Dashboard cache could not be cleared.', error);
     }
-  } catch (error) {
-    console.warn('Dashboard cache could not be cleared.', error);
   }
 }
