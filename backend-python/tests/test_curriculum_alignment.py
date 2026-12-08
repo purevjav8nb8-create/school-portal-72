@@ -27,6 +27,13 @@ class CurriculumAlignmentTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             self.assertFalse(curriculum_ai_enabled())
             self.assertFalse(curriculum_alignment_enabled())
+        with patch.dict(os.environ, {"ENVIRONMENT": "production"}, clear=True):
+            self.assertTrue(curriculum_ai_enabled())
+        with patch.dict(os.environ, {
+            "ENVIRONMENT": "production",
+            "CURRICULUM_AI_ENABLED": "false",
+        }, clear=True):
+            self.assertFalse(curriculum_ai_enabled())
         with patch.dict(os.environ, {
             "CURRICULUM_AI_ENABLED": "true",
             "CURRICULUM_ALIGNMENT_ENABLED": "false",
