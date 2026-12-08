@@ -4,14 +4,11 @@ type ManagerUnit = 'БАЗАН' | 'БУЗАН' | 'НУЗАН';
 
 export function managerDashboardScope(user: UserProfile) {
   const bands = user.manager_bands;
-  const allowedUnits: ManagerUnit[] = bands === undefined
-    ? ['БАЗАН', ...(user.manager_unit ? [user.manager_unit] : [])]
-    : [
-      ...(bands.includes('primary') ? ['БАЗАН' as const] : []),
-      ...(bands.some((band) => band === 'middle' || band === 'high')
-        ? user.manager_unit ? [user.manager_unit] : []
-        : []),
-    ];
+  const allowedUnits: ManagerUnit[] = user.manager_unit
+    ? [user.manager_unit]
+    : bands === undefined || bands.includes('primary')
+      ? ['БАЗАН']
+      : [];
   const objectiveGrades = bands
     ? [
       ...(bands.includes('primary') ? [1, 2, 3, 4, 5] : []),

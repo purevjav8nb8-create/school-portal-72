@@ -34,6 +34,23 @@ class ManagerAccessTests(unittest.TestCase):
         self.assertFalse(manager_can_review_grade(manager, 5))
         self.assertFalse("НУЗАН" in manager_units(manager))
 
+    def test_assigned_manager_unit_takes_precedence_over_primary_band(self):
+        manager = SimpleNamespace(app_metadata={
+            "role": "manager",
+            "manager_bands": ["primary", "middle"],
+            "manager_unit": "БУЗАН",
+        })
+
+        self.assertEqual(manager_units(manager), {"БУЗАН"})
+
+    def test_legacy_manager_with_assigned_unit_does_not_inherit_primary_unit(self):
+        manager = SimpleNamespace(app_metadata={
+            "role": "manager",
+            "manager_unit": "БУЗАН",
+        })
+
+        self.assertEqual(manager_units(manager), {"БУЗАН"})
+
     def test_manager_cannot_manage_unassigned_unit_or_plan(self):
         manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["primary"]})
 
@@ -73,10 +90,15 @@ class ManagerAccessTests(unittest.TestCase):
         self.assertEqual(unassigned_teacher_error.exception.status_code, 403)
 
     def test_manageable_account_listing_is_scoped_to_manager_units(self):
-        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"})
+        manager = SimpleNamespace(app_metadata={
+            "role": "manager",
+            "manager_bands": ["primary", "middle"],
+            "manager_unit": "БУЗАН",
+        })
         teachers = [
             {"auth_id": "teacher-1", "email": "one@moes.edu.mn", "unit": "БУЗАН"},
-            {"auth_id": "teacher-2", "email": "two@moes.edu.mn", "unit": "НУЗАН"},
+            {"auth_id": "teacher-2", "email": "two@moes.edu.mn", "unit": "БАЗАН"},
+            {"auth_id": "teacher-3", "email": "three@moes.edu.mn", "unit": "НУЗАН"},
         ]
 
         with (

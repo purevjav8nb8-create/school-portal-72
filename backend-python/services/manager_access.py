@@ -22,15 +22,15 @@ def manager_bands(user: Any) -> set[str]:
 
 
 def manager_units(user: Any) -> set[str]:
+    metadata = getattr(user, "app_metadata", None) or {}
+    assigned_unit = metadata.get("manager_unit")
+    if assigned_unit in {"БУЗАН", "НУЗАН"}:
+        return {assigned_unit}
+
     bands = manager_bands(user)
-    units = set()
     if "primary" in bands:
-        units.add("БАЗАН")
-    if bands.intersection({"middle", "high"}):
-        assigned_unit = (getattr(user, "app_metadata", None) or {}).get("manager_unit")
-        if assigned_unit in {"БУЗАН", "НУЗАН"}:
-            units.add(assigned_unit)
-    return units
+        return {"БАЗАН"}
+    return set()
 
 
 def manager_grades(user: Any) -> set[int]:
