@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import HTTPException
 
 from database import supabase
-from schemas.teacher_records import ActivityReview, ProgramPlanReview
+from schemas.teacher_records import ActivityReview, ProgramPlanReturn, ProgramPlanReview
 from services.program_plan_approval import create_approved_pdf, get_approval_assets
 from services.curriculum_alignment import (
     assess_plan_alignment,
@@ -243,6 +243,8 @@ def review_program_plan(
         "review_status": "approved" if review.approved else "pending",
         "reviewedAt": datetime.now(timezone.utc).isoformat(),
     })
+    if review.approved:
+        program_plan.pop("return_reason", None)
     replace_portal_collection(user, "program_plans", plans)
     return program_plan
 
@@ -258,7 +260,15 @@ def delete_program_plan(user_id: str, plan_id: str | None = None, reviewer: Any 
     replace_portal_collection(user, "program_plans", updated)
 
 
-def return_program_plan(user_id: str, plan_id: str | None = None, reviewer: Any = None) -> dict[str, Any]:
+def return_program_plan(
+    user_id: str,
+    plan_id: str | None = None,
+    reason: str = "",
+    reviewer: Any = None,
+) -> dict[str, Any]:
+    reason = reason.strip()
+    if not reason:
+        raise HTTPException(status_code=422, detail="Буцаах шалтгаанаа бичнэ үү.")
     user = _get_teacher(user_id)
     plans = get_portal_collection(str(user.id), "program_plans") or []
     program_plan = _selected_plan(plans, plan_id)
@@ -267,6 +277,7 @@ def return_program_plan(user_id: str, plan_id: str | None = None, reviewer: Any 
         raise HTTPException(status_code=409, detail="Батлагдсан төлөвлөгөөг багшид буцаах боломжгүй.")
     program_plan["returned"] = True
     program_plan["review_status"] = "returned"
+    program_plan["return_reason"] = reason
     program_plan["reviewedAt"] = datetime.now(timezone.utc).isoformat()
     replace_portal_collection(user, "program_plans", plans)
     saved_plan = next((item for item in get_portal_collection(str(user.id), "program_plans") or [] if str(item.get("id")) == str(program_plan.get("id"))), None)

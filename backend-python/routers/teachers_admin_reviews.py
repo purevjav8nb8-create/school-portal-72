@@ -2,7 +2,7 @@ from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import Response
 
 from routers.teachers_learning_objectives import router as learning_objectives_router
-from schemas.teacher_records import ActivityReview, ProgramPlanApprovalAssets, ProgramPlanReview
+from schemas.teacher_records import ActivityReview, ProgramPlanApprovalAssets, ProgramPlanReturn, ProgramPlanReview
 from services.program_plan_approval import (
     create_approval_composite,
     get_approval_assets,
@@ -114,20 +114,22 @@ def remove_teacher_program_plan(
 @router.post("/review/{user_id}/program-plan/return")
 def return_teacher_program_plan(
     user_id: str,
+    request: ProgramPlanReturn,
     authorization: str | None = Header(default=None),
 ):
     user = require_admin(authorization)
-    return {"program_plan": return_program_plan(user_id, reviewer=user)}
+    return {"program_plan": return_program_plan(user_id, reason=request.reason, reviewer=user)}
 
 
 @router.post("/review/{user_id}/program-plans/{plan_id}/return")
 def return_teacher_program_plan_by_id(
     user_id: str,
     plan_id: str,
+    request: ProgramPlanReturn,
     authorization: str | None = Header(default=None),
 ):
     user = require_admin(authorization)
-    return {"program_plan": return_program_plan(user_id, plan_id, reviewer=user)}
+    return {"program_plan": return_program_plan(user_id, plan_id, reason=request.reason, reviewer=user)}
 
 
 @router.post("/review/{user_id}/program-plan/approved-pdf")

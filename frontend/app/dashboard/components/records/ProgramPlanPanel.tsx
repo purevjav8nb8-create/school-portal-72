@@ -16,6 +16,7 @@ export type ProgramPlan = {
   subject: string;
   approved: boolean;
   returned?: boolean;
+  return_reason?: string;
   review_status?: 'pending' | 'returned' | 'approved';
   submittedAt: string;
   reviewedAt?: string;
@@ -77,9 +78,14 @@ export default function ProgramPlanPanel({ programPlans, unit, subjects, busy: o
               key={plan.id}
               label="Хөтөлбөр, төлөвлөгөө"
               title={`${plan.grade}-р анги${plan.section ? ` ${plan.section} бүлэг` : ''} · ${plan.subject}`}
-              description={[plan.note, plan.returned || plan.review_status === 'returned' ? 'Материалаа засварлаад дахин илгээнэ үү.' : ''].filter(Boolean).join('\n')}
+              description={[
+                plan.note,
+                plan.returned || plan.review_status === 'returned'
+                  ? `Буцаагдсан.${plan.return_reason ? ` Шалтгаан: ${plan.return_reason}` : ''} Материалаа засварлаад дахин илгээнэ үү.`
+                  : '',
+              ].filter(Boolean).join('\n')}
               date={plan.submittedAt}
-              status={plan.approved ? 'Батлагдсан' : (plan.returned || plan.review_status === 'returned') ? 'Засуулахаар буцаасан' : 'Менежерээр хянагдаж байна'}
+              status={plan.approved ? 'Батлагдсан' : (plan.returned || plan.review_status === 'returned') ? 'Буцаагдсан' : 'Менежерээр хянагдаж байна'}
               attachments={plan.documentUrl ? [{ name: plan.documentName || 'Хөтөлбөр, төлөвлөгөө', url: plan.documentUrl, file_type: 'document' }] : []}
               unread={notificationUnread && (plan.returned || plan.review_status === 'returned')}
               action={<button

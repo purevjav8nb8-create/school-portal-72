@@ -16,6 +16,7 @@ __all__ = [
     "LearningObjectiveSubmit",
     "ProfessionalDegreeCreate",
     "ProgramPlanReview",
+    "ProgramPlanReturn",
     "ProgramPlanApprovalAssets",
     "ProgramPlanSubmit",
     "SurveyCreate",
@@ -160,6 +161,18 @@ class ProgramPlanReview(BaseModel):
     @classmethod
     def trim_signed_document_url(cls, value: str | None) -> str | None:
         return value.strip() if value is not None else None
+
+
+class ProgramPlanReturn(BaseModel):
+    reason: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("reason")
+    @classmethod
+    def require_nonblank_reason(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Буцаах шалтгаанаа бичнэ үү.")
+        return value
 
 
 class ProgramPlanApprovalAssets(BaseModel):

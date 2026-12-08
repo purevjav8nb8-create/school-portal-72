@@ -3,12 +3,34 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi import HTTPException
-from schemas.teacher_records import ProgramPlanReview
-from services.teacher_records import list_teacher_records, review_program_plan
+from schemas.teacher_records import ProgramPlanReturn, ProgramPlanReview
+from services.teacher_records import list_teacher_records, return_program_plan, review_program_plan
 from services.teacher_portal_profile import get_my_program_plans
 
 
 class ProgramPlanReviewTests(unittest.TestCase):
+    def test_return_requires_a_reason_and_saves_it_on_the_plan(self):
+        with self.assertRaises(ValueError):
+            ProgramPlanReturn(reason="   ")
+
+        teacher = SimpleNamespace(id="teacher-1")
+        plans = [{"id": "plan-1", "approved": False}]
+        with (
+            patch("services.teacher_records._get_teacher", return_value=teacher),
+            patch("services.teacher_records.get_portal_collection", return_value=plans),
+            patch("services.teacher_records.replace_portal_collection") as save,
+        ):
+            result = return_program_plan(
+                "teacher-1",
+                "plan-1",
+                reason="  Хуудас дутуу байна.  ",
+            )
+
+        self.assertEqual(result["return_reason"], "Хуудас дутуу байна.")
+        self.assertEqual(result["review_status"], "returned")
+        self.assertTrue(result["returned"])
+        save.assert_called_once_with(teacher, "program_plans", plans)
+
     def test_manager_review_marks_alignment_disabled_without_loading_objectives(self):
         teacher = {
             "auth_id": "teacher-1",

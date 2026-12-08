@@ -32,6 +32,7 @@ export type AdminProgramPlan = {
   subject?: string;
   approved: boolean;
   returned?: boolean;
+  return_reason?: string;
   review_status?: 'pending' | 'returned' | 'approved';
   submittedAt: string;
   reviewedAt?: string;

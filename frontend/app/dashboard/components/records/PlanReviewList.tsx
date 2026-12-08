@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { FormEvent, useState } from 'react';
 import FileAttachmentActions from './FileAttachmentActions';
 import { formatTeacherName } from '../../utils/teacherName';
 import { AdminProgramPlan, SubmittedPlanRecord } from './adminReviewTypes';
@@ -10,7 +10,7 @@ interface Props {
   records: SubmittedPlanRecord[];
   reviewingPlan: string;
   onReview: (userId: string, planId: string, approved: boolean) => void;
-  onReturn: (userId: string, planId: string) => void;
+  onReturn: (userId: string, planId: string, reason: string) => Promise<boolean>;
   onDelete: (userId: string, planId: string) => void;
   allowDelete?: boolean;
   unreadNotificationKeys?: ReadonlySet<string>;
@@ -27,11 +27,35 @@ export default function PlanReviewList({
   unreadNotificationKeys = new Set(),
   onPlanViewed,
 }: Props) {
-  if (!records.length) return <p>Илгээсэн материал алга.</p>;
+  const [returnTarget, setReturnTarget] = useState<{ userId: string; planId: string; title: string } | null>(null);
+  const [returnReason, setReturnReason] = useState('');
+  const [returnError, setReturnError] = useState('');
+  const [submittingReturn, setSubmittingReturn] = useState(false);
+
+  const submitReturn = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!returnTarget || !returnReason.trim()) {
+      setReturnError('Буцаах шалтгаанаа бичнэ үү.');
+      return;
+    }
+    setSubmittingReturn(true);
+    setReturnError('');
+    try {
+      const returned = await onReturn(returnTarget.userId, returnTarget.planId, returnReason.trim());
+      if (returned) {
+        setReturnTarget(null);
+        setReturnReason('');
+      }
+    } finally {
+      setSubmittingReturn(false);
+    }
+  };
 
   return (
-    <div className="xstyle-527b1a1e27">
-      {records.map((record) => {
+    <>
+      {!records.length
+        ? <p>Илгээсэн материал алга.</p>
+        : <div className="xstyle-527b1a1e27">{records.map((record) => {
         const plan = record.program_plan;
         const busy = reviewingPlan === `${record.user_id}:${plan.id}`;
         const isUnread = unreadNotificationKeys.has(`Хянах:${reviewPlanNotificationId(record.user_id, plan.submittedAt, plan.id)}`);
@@ -56,7 +80,16 @@ export default function PlanReviewList({
                   busy={busy}
                   allowDelete={allowDelete}
                   onReview={() => { markViewed(); onReview(record.user_id, plan.id, !plan.approved); }}
-                  onReturn={() => { markViewed(); onReturn(record.user_id, plan.id); }}
+                  onReturn={() => {
+                    markViewed();
+                    setReturnReason('');
+                    setReturnError('');
+                    setReturnTarget({
+                      userId: record.user_id,
+                      planId: plan.id,
+                      title: `${plan.grade}-р анги · ${plan.subject}`,
+                    });
+                  }}
                   onDelete={() => { markViewed(); onDelete(record.user_id, plan.id); }}
                 />
                 <SubmittedCredentials record={record} onViewed={markViewed} />
@@ -68,8 +101,43 @@ export default function PlanReviewList({
             </div>
           </article>
         );
-      })}
-    </div>
+      })}</div>}
+      {returnTarget && <div
+        role="presentation"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !submittingReturn) setReturnTarget(null);
+        }}
+        style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(15, 23, 42, .55)', display: 'grid', placeItems: 'center', padding: 16 }}
+      >
+        <form
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="return-plan-title"
+          onSubmit={(event) => void submitReturn(event)}
+          style={{ background: '#fff', borderRadius: 12, padding: 24, width: 'min(520px, 100%)', boxShadow: '0 20px 50px rgba(0,0,0,.25)' }}
+        >
+          <h3 id="return-plan-title" style={{ marginTop: 0 }}>Төлөвлөгөөг буцаах</h3>
+          <p>{returnTarget.title} · Багшид харагдах шалтгааныг бичнэ үү.</p>
+          <textarea
+            autoFocus
+            required
+            maxLength={2000}
+            rows={5}
+            value={returnReason}
+            onChange={(event) => setReturnReason(event.target.value)}
+            placeholder="Буцаах шалтгаан"
+            style={{ boxSizing: 'border-box', width: '100%', padding: 12, border: '1px solid #cbd5e1', borderRadius: 8, resize: 'vertical' }}
+          />
+          {returnError && <p role="alert" style={{ color: '#b91c1c' }}>{returnError}</p>}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
+            <button type="button" disabled={submittingReturn} onClick={() => setReturnTarget(null)}>Болих</button>
+            <button type="submit" disabled={submittingReturn || !returnReason.trim()}>
+              {submittingReturn ? 'Буцааж байна...' : 'Буцаах'}
+            </button>
+          </div>
+        </form>
+      </div>}
+    </>
   );
 }
 

@@ -173,17 +173,22 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
     }
   };
 
-  const returnPlan = async (userId: string, planId: string) => {
-    if (!window.confirm('Энэ хөтөлбөр, төлөвлөгөөг засуулахаар багшид буцаах уу?')) return;
+  const returnPlan = async (userId: string, planId: string, reason: string): Promise<boolean> => {
     setReviewingPlan(`${userId}:${planId}`);
     try {
-      const result = await adminReviewRequest<{ program_plan: AdminProgramPlan }>(`/api/teachers/review/${userId}/program-plans/${planId}/return`, 'POST');
+      const result = await adminReviewRequest<{ program_plan: AdminProgramPlan }>(
+        `/api/teachers/review/${userId}/program-plans/${planId}/return`,
+        'POST',
+        { reason },
+      );
       setErrorMessage('');
       setRecords((current) => current.map((record) => record.user_id === userId
         ? { ...record, program_plans: (record.program_plans ?? []).map((plan) => plan.id === planId ? result.program_plan : plan) }
         : record));
+      return true;
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Хөтөлбөр, төлөвлөгөөг буцааж чадсангүй.');
+      return false;
     } finally {
       setReviewingPlan('');
     }

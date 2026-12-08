@@ -88,7 +88,7 @@ export default function AdminReviewPanel({
         unreadNotificationKeys={unreadNotificationKeys}
         onPlanViewed={onPlanViewed}
         onReview={(userId, planId, approved) => void reviewPlan(userId, planId, approved)}
-        onReturn={(userId, planId) => void returnPlan(userId, planId)}
+        onReturn={(userId, planId, reason) => returnPlan(userId, planId, reason)}
         onDelete={(userId, planId) => void deletePlan(userId, planId)}
         allowDelete={isPrimaryAdmin}
       />}
