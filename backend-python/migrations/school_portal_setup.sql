@@ -1,3 +1,6 @@
+-- Complete one-time bootstrap for a new Supabase school project.
+-- Existing deployments should apply versioned migrations instead of rerunning this file.
+
 -- Source: 20261109_school_chat.sql
 create table if not exists public.school_chat_messages (
     id uuid primary key default gen_random_uuid(),
@@ -279,6 +282,8 @@ set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) - 'teacher_atte
 where raw_app_meta_data ? 'teacher_attendance';
 
 -- Source: 20261121_teacher_portal_records.sql
+-- This consolidated section also includes schema changes from:
+-- 20261203_curriculum_alignment.sql and 20261203_manager_gemini_review.sql.
 create table if not exists public.teacher_profiles (
     user_id uuid primary key references auth.users (id) on delete cascade,
     email text not null default '',
@@ -520,7 +525,7 @@ where users.raw_app_meta_data ->> 'role' in ('admin', 'manager')
 on conflict (user_id) do nothing;
 
 -- Source: 20261203_gemini_single_manager_backfill.sql
-do $gemini_manager_backfill$
+do $migration$
 declare
     manager_ids uuid[];
 begin
@@ -541,7 +546,7 @@ begin
         where manager_id is null;
     end if;
 end
-$gemini_manager_backfill$;
+$migration$;
 
 insert into public.teacher_program_plans (teacher_id, plan_id, record_order, payload)
 select users.id,
@@ -877,3 +882,173 @@ CREATE INDEX IF NOT EXISTS school_chat_groups_participants
     ON public.school_chat_groups USING gin (participant_ids);
 
 ALTER TABLE public.school_chat_groups ENABLE ROW LEVEL SECURITY;
+
+-- Source: 20261208_dashboard_cache_version.sql
+CREATE TABLE IF NOT EXISTS public.dashboard_cache_version (
+    id smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    version bigint NOT NULL DEFAULT 1,
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO public.dashboard_cache_version (id)
+VALUES (1)
+ON CONFLICT (id) DO NOTHING;
+
+ALTER TABLE public.dashboard_cache_version ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.dashboard_cache_version FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.dashboard_cache_version TO authenticated;
+
+DROP POLICY IF EXISTS dashboard_cache_version_authenticated_read
+    ON public.dashboard_cache_version;
+CREATE POLICY dashboard_cache_version_authenticated_read
+    ON public.dashboard_cache_version
+    FOR SELECT
+    TO authenticated
+    USING (true);
+
+CREATE OR REPLACE FUNCTION public.bump_dashboard_cache_version()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+    UPDATE public.dashboard_cache_version
+    SET version = version + 1,
+        updated_at = clock_timestamp()
+    WHERE id = 1;
+    RETURN NULL;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.bump_dashboard_cache_version() FROM PUBLIC, anon, authenticated;
+
+DO $$
+DECLARE
+    target_table record;
+BEGIN
+    FOR target_table IN
+        SELECT tablename
+        FROM pg_tables
+        WHERE schemaname = 'public'
+          AND tablename NOT IN (
+              'dashboard_cache_version',
+              'school_chat_reads',
+              'school_chat_retention_state'
+          )
+    LOOP
+        IF NOT EXISTS (
+            SELECT 1
+            FROM pg_trigger
+            WHERE tgrelid = format('public.%I', target_table.tablename)::regclass
+              AND tgname = 'bump_dashboard_cache_version_after_write'
+              AND NOT tgisinternal
+        ) THEN
+            EXECUTE format(
+                'CREATE TRIGGER bump_dashboard_cache_version_after_write
+                 AFTER INSERT OR UPDATE OR DELETE ON public.%I
+                 FOR EACH STATEMENT
+                 EXECUTE FUNCTION public.bump_dashboard_cache_version()',
+                target_table.tablename
+            );
+        END IF;
+    END LOOP;
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_publication_tables
+        WHERE pubname = 'supabase_realtime'
+          AND schemaname = 'public'
+          AND tablename = 'dashboard_cache_version'
+    ) THEN
+        ALTER PUBLICATION supabase_realtime
+        ADD TABLE public.dashboard_cache_version;
+    END IF;
+END;
+$$;
+
+-- Source: 20261209_atomic_schedule_import.sql
+CREATE OR REPLACE FUNCTION public.merge_school_teacher_schedule(
+    p_academic_year text,
+    p_term_id text,
+    p_lessons jsonb,
+    p_uploaded_by uuid
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+    IF p_lessons IS NULL OR jsonb_typeof(p_lessons) <> 'array' THEN
+        RAISE EXCEPTION 'Schedule lessons must be a JSON array.';
+    END IF;
+
+    INSERT INTO public.school_teacher_schedules (
+        academic_year,
+        lessons,
+        uploaded_by,
+        updated_at
+    )
+    VALUES (
+        p_academic_year,
+        p_lessons,
+        p_uploaded_by,
+        clock_timestamp()
+    )
+    ON CONFLICT (academic_year) DO UPDATE
+    SET
+        lessons = CASE
+            WHEN p_term_id IS NULL THEN EXCLUDED.lessons
+            ELSE COALESCE(
+                (
+                    SELECT jsonb_agg(entry.lesson ORDER BY entry.ordinality)
+                    FROM jsonb_array_elements(school_teacher_schedules.lessons)
+                        WITH ORDINALITY AS entry(lesson, ordinality)
+                    WHERE entry.lesson ->> 'term_id' IS NOT NULL
+                      AND entry.lesson ->> 'term_id' IS DISTINCT FROM p_term_id
+                ),
+                '[]'::jsonb
+            ) || EXCLUDED.lessons
+        END,
+        uploaded_by = EXCLUDED.uploaded_by,
+        updated_at = EXCLUDED.updated_at;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.merge_school_teacher_schedule(text, text, jsonb, uuid)
+    FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.merge_school_teacher_schedule(text, text, jsonb, uuid)
+    TO service_role;
+
+CREATE OR REPLACE FUNCTION public.remove_school_schedule_terms(
+    p_academic_year text,
+    p_term_ids text[],
+    p_uploaded_by uuid
+)
+RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+    UPDATE public.school_teacher_schedules AS schedule
+    SET
+        lessons = COALESCE(
+            (
+                SELECT jsonb_agg(entry.lesson ORDER BY entry.ordinality)
+                FROM jsonb_array_elements(schedule.lessons)
+                    WITH ORDINALITY AS entry(lesson, ordinality)
+                WHERE entry.lesson ->> 'term_id' IS NULL
+                   OR NOT (entry.lesson ->> 'term_id' = ANY(p_term_ids))
+            ),
+            '[]'::jsonb
+        ),
+        uploaded_by = p_uploaded_by,
+        updated_at = clock_timestamp()
+    WHERE schedule.academic_year = p_academic_year;
+$$;
+
+REVOKE ALL ON FUNCTION public.remove_school_schedule_terms(text, text[], uuid)
+    FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.remove_school_schedule_terms(text, text[], uuid)
+    TO service_role;
