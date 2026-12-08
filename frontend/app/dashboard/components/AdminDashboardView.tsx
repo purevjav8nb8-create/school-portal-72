@@ -55,6 +55,9 @@ export default function AdminDashboardView({
     canManageObjectives: managerCanManageObjectives,
   } = managerDashboardScope(user);
   const activeTeachers = teachers.filter((teacher) => teacher.attendance !== 'Тасалсан').length;
+  const attendanceUnit = user.role === 'manager'
+    ? managerAllowedUnits.length === 1 ? managerAllowedUnits[0] : 'Хариуцсан нэгжүүд'
+    : activeUnit;
   const unitStats = {
     bazanTotal: teachers.filter((teacher) => teacher.unit === 'БАЗАН').length,
     bazanActive: teachers.filter((teacher) => teacher.unit === 'БАЗАН' && teacher.attendance !== 'Тасалсан').length,
@@ -103,12 +106,10 @@ export default function AdminDashboardView({
             && !user.manager_unit
             && <p role="alert" className="xstyle-e1799de988">Хариуцах ЗАН тохируулаагүй байна. Админаас БУЗАН эсвэл НУЗАН-ы аль нэгийг сонгуулна уу.</p>}
           {teacherLoadError && <p role="alert" className="xstyle-2bd9f001e3">{teacherLoadError}</p>}
-          {activeCategory === 'Ирц' && <UnitTabs
+          {activeCategory === 'Ирц' && user.role === 'admin' && <UnitTabs
               activeUnit={activeUnit}
               setActiveUnit={setActiveUnit}
-              allowedUnits={user.role === 'manager'
-                ? ['НИЙТ', ...managerAllowedUnits]
-                : ['НИЙТ', 'БАЗАН', 'БУЗАН', 'НУЗАН']}
+              allowedUnits={['НИЙТ', 'БАЗАН', 'БУЗАН', 'НУЗАН']}
               totalTeachers={teachers.length}
               activeTeachers={activeTeachers}
               {...unitStats}
@@ -116,8 +117,8 @@ export default function AdminDashboardView({
           <div className={["dashboard-content", "xstyle-59bcec0bb7"].filter(Boolean).join(' ')} >
             {activeCategory === 'Ирц' && (
               <AttendanceTable
-                teachers={displayTeachers}
-                activeUnit={activeUnit}
+                teachers={user.role === 'manager' ? teachers : displayTeachers}
+                activeUnit={attendanceUnit}
                 selectedMonth={selectedMonth}
                 setSelectedMonth={setSelectedMonth}
                 onSelectTeacher={onTeacherSelect}
