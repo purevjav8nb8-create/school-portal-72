@@ -182,7 +182,8 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
         self.assertIn("Хичээл: Математик", prompt)
         self.assertIn("өөрийн мэдлэгээр", prompt)
         self.assertIn("албан ёсны нарийн зорилтод эргэлзэж байвал", prompt.lower())
-        self.assertIn("Төлөвлөгөө", prompt)
+        self.assertIn("хөтөлбөр, төлөвлөгөө эсвэл хоёул байж болно", prompt)
+        self.assertIn("байхгүй төрлийн мэдээллийг заавал шаардахгүй", prompt)
 
     def test_submitted_plan_is_reviewed_without_learning_objective_lookup(self):
         assessment = AlignmentAssessment(
