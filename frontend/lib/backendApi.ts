@@ -27,6 +27,40 @@ function cacheKey(scope: string, url: string) {
   return `${API_CACHE_PREFIX}${encodeURIComponent(scope)}:${encodeURIComponent(url)}`;
 }
 
+function markCachedConversationRead(scope: string, body: BodyInit | null | undefined) {
+  if (typeof body !== 'string') return;
+  let conversationId = '';
+  try {
+    const payload: unknown = JSON.parse(body);
+    if (typeof payload === 'object' && payload !== null && 'conversation_id' in payload) {
+      conversationId = String(payload.conversation_id);
+    }
+  } catch {
+    return;
+  }
+  if (!conversationId) return;
+
+  const url = `${backendBaseUrl}/api/teachers/chat/conversations`;
+  const cached = readCachedResponse(scope, url);
+  if (!cached) return;
+  try {
+    const conversations: unknown = JSON.parse(cached.body);
+    if (!Array.isArray(conversations)) return;
+    const updated = conversations.map((conversation) => {
+      if (typeof conversation !== 'object'
+        || conversation === null
+        || !('conversation_id' in conversation)
+        || conversation.conversation_id !== conversationId) {
+        return conversation;
+      }
+      return { ...conversation, unread_count: 0, unread_message_ids: [] };
+    });
+    writeCachedResponse(scope, url, { ...cached, body: JSON.stringify(updated) });
+  } catch (error) {
+    console.warn('Cached chat conversation state could not be updated.', error);
+  }
+}
+
 function readCachedResponse(scope: string, url: string): CachedResponse | null {
   const key = cacheKey(scope, url);
   try {
@@ -162,9 +196,7 @@ function toCachedResponse(cached: CachedResponse) {
 function shouldCacheRequest(method: string, url: string) {
   if (method !== 'GET' || typeof window === 'undefined') return false;
   const parsedUrl = new URL(url, window.location.origin);
-  if (parsedUrl.origin !== new URL(backendBaseUrl).origin) return false;
-  const pathname = parsedUrl.pathname;
-  return !pathname.endsWith('/chat/conversations');
+  return parsedUrl.origin === new URL(backendBaseUrl).origin;
 }
 
 async function refreshAccessToken(): Promise<string | null> {
@@ -256,7 +288,9 @@ export async function fetchWithAuth(input: RequestInfo | URL, init: RequestInit 
   const response = await sendWithAuth(input, init, session, mockToken, accessToken);
   if (method !== 'GET' && response.ok && scope) {
     const requestPath = new URL(url, backendBaseUrl).pathname;
-    if (!requestPath.endsWith('/chat/read')) {
+    if (requestPath.endsWith('/chat/read')) {
+      markCachedConversationRead(scope, init.body ?? request?.body);
+    } else {
       invalidateDashboardCacheForScope(scope);
     }
   }
