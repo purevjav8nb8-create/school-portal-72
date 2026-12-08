@@ -153,16 +153,16 @@ def _request_assessment(api_key: str, grade: int, subject: str, plan_text: str) 
             "generationConfig": {
                 "responseMimeType": "application/json",
                 "maxOutputTokens": 1500,
-                "responseSchema": {
-                    "type": "OBJECT",
+                "responseJsonSchema": {
+                    "type": "object",
                     "properties": {
                         "status": {
-                            "type": "STRING",
+                            "type": "string",
                             "enum": ["aligned", "partially_aligned", "misaligned", "needs_review"],
                         },
-                        "summary": {"type": "STRING"},
-                        "evidence": {"type": "ARRAY", "items": {"type": "STRING"}},
-                        "confidence": {"type": "NUMBER"},
+                        "summary": {"type": "string"},
+                        "evidence": {"type": "array", "items": {"type": "string"}},
+                        "confidence": {"type": "number"},
                     },
                     "required": ["status", "summary", "evidence", "confidence"],
                 },

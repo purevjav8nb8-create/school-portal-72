@@ -165,8 +165,12 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
         args, kwargs = post.call_args
         self.assertNotIn("secret-key", args[0])
         self.assertEqual(kwargs["headers"]["x-goog-api-key"], "secret-key")
-        self.assertIn("responseSchema", kwargs["json"]["generationConfig"])
+        self.assertIn("responseJsonSchema", kwargs["json"]["generationConfig"])
         self.assertNotIn("temperature", kwargs["json"]["generationConfig"])
+        self.assertEqual(
+            kwargs["json"]["generationConfig"]["responseJsonSchema"]["type"],
+            "object",
+        )
         prompt = kwargs["json"]["contents"][0]["parts"][0]["text"]
         self.assertIn("Анги: 7", prompt)
         self.assertIn("Хичээл: Математик", prompt)
