@@ -41,16 +41,16 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
       trigger={<button type="button" className="xstyle-07d1641724 dashboard-teacher-button" disabled={tools.busy}>Багш</button>}
     >
       {(close) => <>
-        {panel === 'menu' ? <div className="xstyle-527b1a1e27">
-          <button type="button" disabled={tools.busy} onClick={() => setPanel('add')} className="xstyle-15d0092c01"><UserPlus size={16} aria-hidden="true" /> Багш нэмэх</button>
+        {panel === 'menu' ? <div className="xstyle-527b1a1e27 admin-teacher-actions">
+          <button type="button" disabled={tools.busy} onClick={() => setPanel('add')} className="xstyle-15d0092c01 admin-teacher-action"><UserPlus size={16} aria-hidden="true" /> Багш нэмэх</button>
           {canManageTeacherAccounts && <>
-            <button type="button" disabled={tools.busy} onClick={() => { close(); fileInput.current?.click(); }} className="xstyle-15d0092c01"><FileUp size={16} aria-hidden="true" /> Файлаар оруулах</button>
-            <button type="button" disabled={tools.busy} onClick={() => setPanel('delete')} className="xstyle-15d0092c01"><Trash2 size={16} aria-hidden="true" /> Багш устгах</button>
-            <button type="button" disabled={tools.busy} onClick={() => { tools.downloadTemplate(allowedTeacherUnits[0] ?? 'БАЗАН'); close(); }} className="xstyle-15d0092c01"><FileSpreadsheet size={16} aria-hidden="true" /> Загвар татах</button>
-            <button type="button" disabled={tools.busy} onClick={() => { close(); void tools.downloadTeacherDirectory(); }} className="xstyle-15d0092c01"><Download size={16} aria-hidden="true" /> Багшийн жагсаалт татах</button>
+            <button type="button" disabled={tools.busy} onClick={() => { close(); fileInput.current?.click(); }} className="xstyle-15d0092c01 admin-teacher-action"><FileUp size={16} aria-hidden="true" /> Файлаар оруулах</button>
+            <button type="button" disabled={tools.busy} onClick={() => setPanel('delete')} className="xstyle-15d0092c01 admin-teacher-action"><Trash2 size={16} aria-hidden="true" /> Багш устгах</button>
+            <button type="button" disabled={tools.busy} onClick={() => { tools.downloadTemplate(allowedTeacherUnits[0] ?? 'БАЗАН'); close(); }} className="xstyle-15d0092c01 admin-teacher-action"><FileSpreadsheet size={16} aria-hidden="true" /> Загвар татах</button>
+            <button type="button" disabled={tools.busy} onClick={() => { close(); void tools.downloadTeacherDirectory(); }} className="xstyle-15d0092c01 admin-teacher-action"><Download size={16} aria-hidden="true" /> Багшийн жагсаалт татах</button>
           </>}
-          {canManagePasswords && <button type="button" disabled={tools.busy} onClick={() => { tools.loadUsers(); setPanel('reset'); }} className="xstyle-15d0092c01"><KeyRound size={16} aria-hidden="true" /> Нууц үг солих</button>}
-          {canCreateManagers && <button type="button" disabled={tools.busy} onClick={() => { tools.loadUsers(); setPanel('manager-unit'); }} className="xstyle-15d0092c01"><Building2 size={16} aria-hidden="true" /> Менежерийн ЗАН тохируулах</button>}
+          {canManagePasswords && <button type="button" disabled={tools.busy} onClick={() => { tools.loadUsers(); setPanel('reset'); }} className="xstyle-15d0092c01 admin-teacher-action"><KeyRound size={16} aria-hidden="true" /> Нууц үг солих</button>}
+          {canCreateManagers && <button type="button" disabled={tools.busy} onClick={() => { tools.loadUsers(); setPanel('manager-unit'); }} className="xstyle-15d0092c01 admin-teacher-action"><Building2 size={16} aria-hidden="true" /> Менежерийн ЗАН тохируулах</button>}
           {canCreateManagers && <small className="xstyle-9115531ad0">Загвар файлд Gmail/Mozaik, Их Нүүдэл, Medle Office, MOES-ийн нэвтрэх мэдээллийн баганууд орсон.</small>}
         </div> : panel === 'delete' ? <>
           {backButton}

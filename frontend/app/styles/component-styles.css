@@ -615,6 +615,24 @@
   cursor: not-allowed !important;
 }
 
+.admin-teacher-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.admin-teacher-actions .admin-teacher-action {
+  justify-self: stretch !important;
+  width: 100% !important;
+  min-height: 48px !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+@media (max-width: 520px) {
+  .admin-teacher-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .xstyle-dc6e60726a {
   max-height: 180px !important;
   overflow: auto !important;

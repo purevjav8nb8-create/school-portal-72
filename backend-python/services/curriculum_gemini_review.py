@@ -243,14 +243,16 @@ def review_submitted_plan(
             assessment.model_dump(),
         )
     except (httpx.HTTPError, KeyError, TypeError, ValueError, HTTPException) as error:
+        provider_detail = _provider_error_detail(error)
         code = (
-            f"http_{error.response.status_code}"
+            "location_unsupported"
+            if "user location is not supported for the api use" in provider_detail.casefold()
+            else f"http_{error.response.status_code}"
             if isinstance(error, httpx.HTTPStatusError)
             else "provider_error" if isinstance(error, httpx.HTTPError)
             else "invalid_response" if isinstance(error, (KeyError, TypeError, ValueError))
             else f"service_{error.status_code}"
         )
-        provider_detail = _provider_error_detail(error)
         logger.warning(
             "Gemini curriculum review failed for plan %s (%s): %s",
             plan_id,

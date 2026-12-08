@@ -155,7 +155,16 @@ export default function AttendanceTable({
               <th className="xstyle-baf2f168d1">Орлон заасан цаг</th>
               <th className="xstyle-baf2f168d1">Илүү цаг</th>
               <th className="xstyle-baf2f168d1">Сарын ирц (%)</th>
-              <th className="xstyle-baf2f168d1">7 хоногийн ирц</th>
+              <th className="xstyle-baf2f168d1">
+                <div>7 хоногийн ирц</div>
+                <div className="attendance-week-grid">
+                  {weekDays.map(({ date, label }) => (
+                    <span key={date} className="attendance-day-label">
+                      {date === today ? 'Өнөөдөр' : label}
+                    </span>
+                  ))}
+                </div>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -198,12 +207,11 @@ export default function AttendanceTable({
                 </td>
                 <td className="xstyle-baf2f168d1">
                   <div className="attendance-week-grid">
-                    {weekDays.map(({ date, label }) => {
+                    {weekDays.map(({ date }) => {
                       const status = attendanceByDate.get(date);
                       const editable = !readOnly && date >= earliestEditableDate && date <= today;
                       return (
                         <div key={date} className="attendance-day-cell">
-                          <span className="attendance-day-label">{date === today ? 'Өнөөдөр' : label}</span>
                           {editable ? (
                             <select
                               aria-label={`${t.last_name} ${t.first_name} ${date} ирц`}

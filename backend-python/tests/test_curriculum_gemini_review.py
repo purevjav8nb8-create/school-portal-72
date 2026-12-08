@@ -243,6 +243,33 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
             error_code="http_400",
         )
 
+    def test_classifies_unsupported_location_provider_error(self):
+        response = httpx.Response(
+            400,
+            json={"error": {"message": "User location is not supported for the API use."}},
+            request=httpx.Request("POST", "https://generativelanguage.googleapis.com"),
+        )
+        error = httpx.HTTPStatusError("Bad request", request=response.request, response=response)
+        with (
+            patch("services.curriculum_gemini_review.curriculum_ai_enabled", return_value=True),
+            patch("services.curriculum_gemini_review.mock_data_enabled", return_value=False),
+            patch("services.curriculum_gemini_review.resolve_teacher_gemini_manager_id", return_value="manager-1"),
+            patch("services.curriculum_gemini_review.get_manager_gemini_api_key", return_value="gemini-key"),
+            patch("services.curriculum_gemini_review._request_assessment", side_effect=error),
+            patch("services.curriculum_gemini_review._save_review") as save,
+            self.assertLogs("services.curriculum_gemini_review", level="WARNING"),
+        ):
+            review_submitted_plan("teacher-1", "plan-1", 7, "Математик", "Төлөвлөгөөний текст")
+
+        save.assert_called_once_with(
+            "teacher-1",
+            "plan-1",
+            "manager-1",
+            "failed",
+            {"error_detail": "User location is not supported for the API use."},
+            error_code="location_unsupported",
+        )
+
     def test_auto_resolves_manager_only_when_there_is_one(self):
         teacher = [{"user_id": "teacher-1", "assigned_manager_id": None}]
         one_manager = [{"user_id": "manager-1", "email": "manager@moes.edu.mn"}]

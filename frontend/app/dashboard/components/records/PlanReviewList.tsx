@@ -200,6 +200,7 @@ function GeminiReviewStatus({
     provider_error: 'Gemini үйлчилгээтэй холбогдож чадсангүй. Дахин оролдоно уу.',
     invalid_response: 'Gemini хариу боловсруулах боломжгүй форматтай ирлээ.',
     http_400: 'Gemini хүсэлтийг хүлээн авсангүй. Доорх техникийн тайлбарыг шалгана уу.',
+    location_unsupported: 'Gemini хүсэлтийн байршил эсвэл Google акаунтын бүсийг зөвшөөрөхгүй байна. Монгол болон Singapore дэмжигддэг ч API key-ийн Google AI Studio project/account тохиргоо, API restriction-ийг шалгана уу. Дахин оролдохоос өмнө тохиргоогоо засах эсвэл Google Cloud Gemini Enterprise Agent Platform ашиглана уу.',
     http_401: 'Gemini API түлхүүр хүчингүй байна.',
     http_403: 'Gemini API түлхүүрт хүсэлт хийх эрх эсвэл quota алга.',
     http_404: 'Тохируулсан Gemini загвар олдсонгүй. Шинэчилсэн загвараар дахин шалгана уу.',
