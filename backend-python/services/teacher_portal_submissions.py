@@ -8,7 +8,12 @@ from schemas.teachers import HomeroomClassesUpdate, TrainingCreate
 from services.mock_school_data import get_mock_teacher_by_id, mock_data_enabled, update_mock_teacher_classes, update_mock_teacher_portal
 from services.attendance_automation import school_today
 from services.teacher_portal_common import validate_teacher_class
-from services.teacher_portal_storage import delete_program_plan, get_portal_collection, replace_portal_collection
+from services.teacher_portal_storage import (
+    delete_program_plan,
+    get_portal_collection,
+    replace_portal_collection,
+    upsert_portal_record,
+)
 from services.curriculum_alignment import (
     assess_plan_alignment,
     curriculum_alignment_enabled,
@@ -21,17 +26,11 @@ from services.curriculum_gemini_review import queue_curriculum_review
 
 def add_my_award(user, submission: AwardCreate) -> dict[str, Any]:
     item = {**submission.model_dump(mode="json"), "id": str(uuid4()), "createdAt": datetime.now(timezone.utc).isoformat()}
-    replace_portal_collection(user, "awards", [*get_portal_collection(str(user.id), "awards"), item])
-    return item
+    return upsert_portal_record(user, "awards", item)
 
 def add_my_professional_degree(user, submission: ProfessionalDegreeCreate) -> dict[str, Any]:
     item = {**submission.model_dump(mode="json"), "id": str(uuid4()), "createdAt": datetime.now(timezone.utc).isoformat()}
-    replace_portal_collection(
-        user,
-        "professional_degrees",
-        [*get_portal_collection(str(user.id), "professional_degrees"), item],
-    )
-    return item
+    return upsert_portal_record(user, "professional_degrees", item)
 
 def update_my_teaching_classes(user, submission: HomeroomClassesUpdate) -> list[dict[str, Any]]:
     classes = [
@@ -82,12 +81,7 @@ def add_my_training(user, training: TrainingCreate) -> dict[str, Any]:
         except RuntimeError as error:
             raise HTTPException(status_code=503, detail=str(error)) from error
         return new_training
-    replace_portal_collection(
-        user,
-        "trainings",
-        [*get_portal_collection(str(user.id), "trainings"), new_training],
-    )
-    return new_training
+    return upsert_portal_record(user, "trainings", new_training)
 
 def submit_program_plan(
     user,
@@ -137,7 +131,7 @@ def submit_program_plan(
         **({"plan_text": plan_text} if alignment_enabled else {}),
         **alignment,
     }
-    replace_portal_collection(user, "program_plans", [*plans, program_plan])
+    upsert_portal_record(user, "program_plans", program_plan)
     if background_tasks is not None:
         queue_curriculum_review(
             background_tasks,
@@ -190,9 +184,4 @@ def add_my_activity(user, submission: ActivityCreate) -> dict[str, Any]:
         "admin_note": "",
         "submittedAt": datetime.now(timezone.utc).isoformat(),
     }
-    replace_portal_collection(
-        user,
-        "activities",
-        [*get_portal_collection(str(user.id), "activities"), activity],
-    )
-    return activity
+    return upsert_portal_record(user, "activities", activity)

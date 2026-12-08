@@ -36,7 +36,7 @@ class ProgramPlanSubmissionTests(unittest.TestCase):
             patch("services.teacher_portal_submissions.curriculum_alignment_enabled", return_value=True),
             patch("services.teacher_portal_submissions.list_learning_objectives", return_value=[]),
             patch("services.teacher_portal_submissions.read_plan_text", return_value="тэгшитгэл бодох"),
-            patch("services.teacher_portal_submissions.replace_portal_collection"),
+            patch("services.teacher_portal_submissions.upsert_portal_record"),
         ):
             result = submit_program_plan(user, submission)
 
@@ -58,7 +58,7 @@ class ProgramPlanSubmissionTests(unittest.TestCase):
             patch("services.teacher_portal_submissions.curriculum_alignment_enabled", return_value=False),
             patch("services.teacher_portal_submissions.list_learning_objectives") as list_objectives,
             patch("services.teacher_portal_submissions.read_plan_text", return_value="тэгшитгэл бодох"),
-            patch("services.teacher_portal_submissions.replace_portal_collection"),
+            patch("services.teacher_portal_submissions.upsert_portal_record"),
         ):
             result = submit_program_plan(user, submission)
 

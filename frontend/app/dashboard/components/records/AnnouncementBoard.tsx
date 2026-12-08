@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { backendBaseUrl, fetchWithAuth } from '../../../../lib/backendApi';
 import { supabase } from '../../../../lib/supabaseClient';
+import { DASHBOARD_DATA_CHANGED_EVENT } from '../../../../lib/dashboardDataCache';
 import AnnouncementAttachments, { AnnouncementAttachment } from './AnnouncementAttachments';
 import FloatingComposer from './FloatingComposer';
 import UnitTargetSelector from './UnitTargetSelector';
@@ -58,7 +59,14 @@ export default function AnnouncementBoard({ boardType, allowedUnits, unreadNotif
 
   };
 
-  useEffect(() => { void loadAnnouncements(); }, []);
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void loadAnnouncements();
+    };
+    void refresh();
+    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
+  }, []);
 
   const publish = async (event: FormEvent<HTMLFormElement>, close: () => void) => {
     event.preventDefault();

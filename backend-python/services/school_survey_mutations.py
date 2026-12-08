@@ -10,7 +10,6 @@ from services.school_survey_listing import list_surveys
 from services.teacher_portal_storage import (
     delete_school_survey,
     get_school_survey,
-    get_portal_collection,
     save_school_survey,
     save_survey_responses,
 )
@@ -94,11 +93,7 @@ def submit_survey(user, survey_id: str, submission: SurveySubmissionCreate) -> l
         }
         for response in submission.answers
     ]
-    responses = [
-        item for item in get_portal_collection(str(user.id), "survey_responses")
-        if item.get("survey_id") != survey_id
-    ]
-    save_survey_responses(user, [*responses, *answers])
+    save_survey_responses(user, answers)
     return answers
 
 def respond_survey(user, survey_id: str, response: SurveyResponseCreate) -> dict[str, Any]:
@@ -113,9 +108,5 @@ def respond_survey(user, survey_id: str, response: SurveyResponseCreate) -> dict
         "option": _validated_answer(survey, response),
         "submittedAt": datetime.now(timezone.utc).isoformat(),
     }
-    responses = [
-        existing for existing in get_portal_collection(str(user.id), "survey_responses")
-        if not (existing.get("survey_id") == survey_id and int(existing.get("question_index", 0)) == response.question_index)
-    ]
-    save_survey_responses(user, [*responses, item])
+    save_survey_responses(user, [item])
     return item

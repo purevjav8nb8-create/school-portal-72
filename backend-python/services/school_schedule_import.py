@@ -69,28 +69,15 @@ def import_teacher_schedule(academic_year: str, file: UploadFile, user: Any, ter
         for lesson in lessons:
             lesson["term_id"] = term_id
 
-    if term_id:
-        existing_result = _execute(
-            _client().table(_SCHEDULE_TABLE).select("lessons")
-            .eq("academic_year", academic_year),
-            "Хадгалсан хуваарийг уншиж чадсангүй.",
-        )
-        existing_rows = existing_result.data or []
-        existing_lessons = (existing_rows[0].get("lessons") or []) if existing_rows else []
-        remaining_lessons = [
-            item for item in existing_lessons
-            if isinstance(item, dict) and item.get("term_id") not in (term_id, None)
-        ]
-        lessons = remaining_lessons + lessons
     _execute(
-        _client().table(_SCHEDULE_TABLE).upsert(
+        _client().rpc(
+            "merge_school_teacher_schedule",
             {
-                "academic_year": academic_year,
-                "lessons": lessons,
-                "uploaded_by": str(user.id),
-                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "p_academic_year": academic_year,
+                "p_term_id": term_id,
+                "p_lessons": lessons,
+                "p_uploaded_by": str(user.id),
             },
-            on_conflict="academic_year",
         ),
         "Хуваарийг хадгалж чадсангүй.",
     )

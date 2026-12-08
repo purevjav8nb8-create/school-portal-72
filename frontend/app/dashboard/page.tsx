@@ -4,18 +4,21 @@ import { useEffect, useState } from 'react';
 import { backendBaseUrl, fetchWithAuth } from '../../lib/backendApi';
 import { supabase } from '../../lib/supabaseClient';
 import AdminDashboardView from './components/AdminDashboardView';
-import { DashboardCategory, ReportGradeBand, Teacher, UserProfile } from './types';
+import { AttendanceStatus, DashboardCategory, ReportGradeBand, Teacher, UserProfile } from './types';
 import { useTeachers } from './hooks/useTeachers';
 import { useNotifications } from './hooks/useNotifications';
 import { reviewPlanNotificationId } from './hooks/notificationData';
-import { schoolMonth, schoolToday } from '../../lib/schoolDate';
+import { schoolMonth, schoolToday, schoolWeekStart } from '../../lib/schoolDate';
+import useDashboardDataSync from '../../lib/useDashboardDataSync';
 
 const apiUrl = backendBaseUrl;
 
 export default function DashboardPage() {
+  useDashboardDataSync();
   const [activeCategory, setActiveCategory] = useState<DashboardCategory>('Ирц');
   const [activeUnit, setActiveUnit] = useState<'НИЙТ' | 'БАЗАН' | 'БУЗАН' | 'НУЗАН'>('НИЙТ');
   const [selectedMonth, setSelectedMonth] = useState(schoolMonth);
+  const [selectedWeekStart, setSelectedWeekStart] = useState(() => schoolWeekStart());
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState('');
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -29,6 +32,8 @@ export default function DashboardPage() {
     user
       ? `${user.role}:${user.email.toLowerCase()}:${user.manager_unit ?? ''}:${[...(user.manager_bands ?? [])].sort().join(',')}`
       : '',
+    activeCategory === 'Ирц' ? selectedMonth : '',
+    activeCategory === 'Ирц' ? selectedWeekStart.slice(0, 7) : '',
   );
   const { counts: notificationCounts, unreadItems, errorMessage: notificationError, markItemRead } = useNotifications(
     user?.role ?? 'admin',
@@ -79,7 +84,7 @@ export default function DashboardPage() {
     window.location.href = '/';
   };
 
-  const handleAttendanceChange = async (id: number, status: Teacher['attendance']) => {
+  const handleAttendanceChange = async (id: number, date: string, status: AttendanceStatus) => {
     const teacher = teachers.find((item) => item.id === id);
     if (!teacher?.auth_id) return;
     const { data: { session } } = await supabase.auth.getSession();
@@ -88,11 +93,21 @@ export default function DashboardPage() {
       const response = await fetchWithAuth(`${apiUrl}/api/teachers/${teacher.auth_id}/attendance`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ date: schoolToday(), status }),
+        body: JSON.stringify({ date, status }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail ?? 'Ирц хадгалагдсангүй.');
-      setTeachers((current) => current.map((item) => item.id === id ? { ...item, attendance: status } : item));
+      setTeachers((current) => current.map((item) => {
+        if (item.id !== id) return item;
+        const dailyRecords = (item.daily_records ?? []).filter((record) => record.date !== date);
+        dailyRecords.push({ date, status });
+        dailyRecords.sort((left, right) => left.date.localeCompare(right.date));
+        return {
+          ...item,
+          attendance: date === schoolToday() ? status : item.attendance,
+          daily_records: dailyRecords,
+        };
+      }));
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Ирц хадгалагдсангүй.');
     }
@@ -111,6 +126,8 @@ export default function DashboardPage() {
       setActiveUnit={setActiveUnit}
       selectedMonth={selectedMonth}
       setSelectedMonth={setSelectedMonth}
+      selectedWeekStart={selectedWeekStart}
+      setSelectedWeekStart={setSelectedWeekStart}
       teachers={teachers}
       displayTeachers={displayTeachers}
       onLogout={handleLogout}

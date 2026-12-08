@@ -12,7 +12,14 @@ const retryDelays = [500, 1500] as const;
 
 type Level = 'none' | 'light' | 'records';
 
-export function useTeachers(activeUnit: string, enabled = true, withRecords = false, cacheScope = '') {
+export function useTeachers(
+  activeUnit: string,
+  enabled = true,
+  withRecords = false,
+  cacheScope = '',
+  attendanceMonth = '',
+  attendanceWeekMonth = '',
+) {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [errorMessage, setErrorMessage] = useState('');
   const loadedLevel = useRef<Level>('none');
@@ -23,14 +30,19 @@ export function useTeachers(activeUnit: string, enabled = true, withRecords = fa
     let active = true;
     let refreshing = false;
     const level: Level = withRecords || loadedLevel.current === 'records' ? 'records' : 'light';
-    const resource = `teachers:${level}`;
+    const resource = `teachers:${level}:${attendanceMonth || 'all'}:${attendanceWeekMonth || 'all'}`;
     const cachedTeachers = readDashboardData<Teacher[]>(cacheScope, resource);
     if (cachedTeachers) {
       setTeachers(cachedTeachers);
       loadedLevel.current = level;
     }
 
-    const url = `${apiUrl}/api/teachers${level === 'records' ? '?include=records' : ''}`;
+    const query = new URLSearchParams();
+    if (level === 'records') query.set('include', 'records');
+    if (attendanceMonth) query.set('month', `${attendanceMonth}-01`);
+    if (attendanceWeekMonth) query.set('week', `${attendanceWeekMonth}-01`);
+    const queryString = query.toString();
+    const url = `${apiUrl}/api/teachers${queryString ? `?${queryString}` : ''}`;
     const loadTeachers = async (forceRefresh = false) => {
       if (refreshing || document.visibilityState !== 'visible') return;
       refreshing = true;
@@ -78,12 +90,16 @@ export function useTeachers(activeUnit: string, enabled = true, withRecords = fa
       window.removeEventListener('focus', refreshWhenVisible);
       window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshWhenVisible);
     };
-  }, [enabled, withRecords, cacheScope]);
+  }, [enabled, withRecords, cacheScope, attendanceMonth, attendanceWeekMonth]);
 
   useEffect(() => {
     if (!cacheScope || loadedLevel.current === 'none') return;
-    writeDashboardData(cacheScope, `teachers:${loadedLevel.current}`, teachers);
-  }, [cacheScope, teachers]);
+    writeDashboardData(
+      cacheScope,
+      `teachers:${loadedLevel.current}:${attendanceMonth || 'all'}:${attendanceWeekMonth || 'all'}`,
+      teachers,
+    );
+  }, [cacheScope, teachers, attendanceMonth, attendanceWeekMonth]);
 
   const displayTeachers =
     activeUnit === 'НИЙТ'

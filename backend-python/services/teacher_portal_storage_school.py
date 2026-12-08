@@ -1,6 +1,8 @@
 import os
 from typing import Any
 
+from fastapi import HTTPException
+
 from services import teacher_portal_storage_common as common
 from services.teacher_portal_storage_writes import replace_portal_collection
 
@@ -63,6 +65,22 @@ def delete_school_survey(survey_id: str) -> None:
 
 
 def save_survey_responses(user, responses: list[dict[str, Any]]) -> None:
+    if common.mock_data_enabled():
+        teacher = common.get_mock_teacher_by_id(str(user.id))
+        if teacher is None:
+            raise HTTPException(status_code=404, detail="Загвар багш олдсонгүй.")
+        existing = list(teacher.get("survey_responses", []))
+        merged = {
+            (str(item.get("survey_id", "")), int(item.get("question_index", 0))): item
+            for item in existing
+        }
+        for item in responses:
+            merged[(str(item.get("survey_id", "")), int(item.get("question_index", 0)))] = item
+        try:
+            common.update_mock_teacher_portal(str(user.id), {"survey_responses": list(merged.values())})
+        except RuntimeError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+        return
     replace_portal_collection(user, "survey_responses", responses)
 
 

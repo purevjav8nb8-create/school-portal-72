@@ -1,7 +1,6 @@
 import { backendBaseUrl, fetchWithAuth } from '../../../lib/backendApi';
 import { supabase } from '../../../lib/supabaseClient';
 import { Teacher } from '../types';
-import { schoolToday } from '../../../lib/schoolDate';
 
 export interface CreatedTeacher {
   auth_id: string;
@@ -40,7 +39,6 @@ export async function requestAdminJson(path: string, init: RequestInit = {}) {
 }
 
 export function toTeacher(record: CreatedTeacher, id: number): Teacher {
-  const today = schoolToday();
   return {
     id,
     auth_id: record.auth_id,
@@ -49,9 +47,9 @@ export function toTeacher(record: CreatedTeacher, id: number): Teacher {
     email: record.email,
     unit: record.unit,
     subject: record.subject,
-    attendance: 'Ирсэн',
-    daily_records: [{ date: today, status: 'Ирсэн' }],
-    monthly_attendance_rate: 100,
+    attendance: 'Бүртгэгдээгүй',
+    daily_records: [],
+    monthly_attendance_rate: 0,
     training_status: 'Хамрагдаагүй',
     rating: 0,
     monthly_login_count: 0,

@@ -73,6 +73,21 @@ function clearCachedResponses(scope: string) {
   }
 }
 
+function invalidateDashboardCacheForScope(scope: string) {
+  if (scope) clearCachedResponses(scope);
+  clearDashboardDataCache();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(DASHBOARD_DATA_CHANGED_EVENT));
+  }
+}
+
+export async function invalidateDashboardCache() {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error) throw new Error('Нэвтрэх эрхийг шалгаж чадсангүй.');
+  const mockToken = typeof window === 'undefined' ? null : window.localStorage.getItem('school-portal-mock-token');
+  invalidateDashboardCacheForScope(getCacheScope(session, mockToken));
+}
+
 function getCacheScope(
   session: Awaited<ReturnType<typeof supabase.auth.getSession>>['data']['session'],
   mockToken: string | null,
@@ -196,10 +211,9 @@ export async function fetchWithAuth(input: RequestInfo | URL, init: RequestInit 
   const generation = cacheGenerations.get(scope) ?? 0;
   const response = await sendWithAuth(input, init, session, mockToken, accessToken);
   if (method !== 'GET' && response.ok && scope) {
-    clearCachedResponses(scope);
-    clearDashboardDataCache();
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event(DASHBOARD_DATA_CHANGED_EVENT));
+    const requestPath = new URL(url, backendBaseUrl).pathname;
+    if (!requestPath.endsWith('/chat/read')) {
+      invalidateDashboardCacheForScope(scope);
     }
   }
   if (cacheable

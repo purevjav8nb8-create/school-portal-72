@@ -57,7 +57,7 @@ class ProgramPlanReviewTests(unittest.TestCase):
         with (
             patch("services.teacher_records._get_teacher", return_value=teacher),
             patch("services.teacher_records.get_portal_collection", return_value=plans),
-            patch("services.teacher_records.replace_portal_collection") as save,
+            patch("services.teacher_records.upsert_portal_record", side_effect=lambda user, key, value: value) as save,
         ):
             result = return_program_plan(
                 "teacher-1",
@@ -68,7 +68,7 @@ class ProgramPlanReviewTests(unittest.TestCase):
         self.assertEqual(result["return_reason"], "Хуудас дутуу байна.")
         self.assertEqual(result["review_status"], "returned")
         self.assertTrue(result["returned"])
-        save.assert_called_once_with(teacher, "program_plans", plans)
+        save.assert_called_once_with(teacher, "program_plans", plans[0])
 
     def test_manager_review_marks_alignment_disabled_without_loading_objectives(self):
         teacher = {
@@ -125,13 +125,13 @@ class ProgramPlanReviewTests(unittest.TestCase):
         with (
             patch("services.teacher_records._get_teacher", return_value=user),
             patch("services.teacher_records.get_portal_collection", return_value=plans),
-            patch("services.teacher_records.replace_portal_collection") as replace,
+            patch("services.teacher_records.upsert_portal_record") as replace,
         ):
             result = review_program_plan("teacher-1", ProgramPlanReview(approved=True), "plan-1")
 
         self.assertEqual(result["documentUrl"], plan["documentUrl"])
         self.assertTrue(result["approved"])
-        replace.assert_called_once_with(user, "program_plans", plans)
+        replace.assert_called_once_with(user, "program_plans", plan)
 
     def test_manager_plan_list_loads_only_scoped_teacher_plans_and_grades(self):
         manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"})
@@ -213,7 +213,7 @@ class ProgramPlanReviewTests(unittest.TestCase):
             patch("services.teacher_records._get_teacher", return_value=teacher),
             patch("services.teacher_records.mock_data_enabled", return_value=True),
             patch("services.teacher_records.get_portal_collection", return_value=plans),
-            patch("services.teacher_records.replace_portal_collection") as save,
+            patch("services.teacher_records.upsert_portal_record") as save,
         ):
             with self.assertRaises(HTTPException) as raised:
                 review_program_plan(
@@ -239,7 +239,7 @@ class ProgramPlanReviewTests(unittest.TestCase):
                 return_value=[{"user_id": "teacher-1", "unit": "БАЗАН"}],
             ),
             patch("services.teacher_records.get_portal_collection", return_value=plans),
-            patch("services.teacher_records.replace_portal_collection") as save,
+            patch("services.teacher_records.upsert_portal_record") as save,
         ):
             with self.assertRaises(HTTPException) as raised:
                 review_program_plan(
@@ -264,7 +264,7 @@ class ProgramPlanReviewTests(unittest.TestCase):
                 return_value=[{"user_id": "teacher-1", "unit": "НУЗАН"}],
             ),
             patch("services.teacher_records.get_portal_collection") as get_activities,
-            patch("services.teacher_records.replace_portal_collection") as save,
+            patch("services.teacher_records.upsert_portal_record") as save,
         ):
             with self.assertRaises(HTTPException) as raised:
                 review_activity(

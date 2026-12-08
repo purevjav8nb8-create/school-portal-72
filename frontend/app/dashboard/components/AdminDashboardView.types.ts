@@ -1,4 +1,4 @@
-import type { DashboardCategory, ReportGradeBand, Teacher, UserProfile } from '../types';
+import type { AttendanceStatus, DashboardCategory, ReportGradeBand, Teacher, UserProfile } from '../types';
 import type { NotificationCounts } from '../hooks/useNotifications';
 
 export interface AdminDashboardViewProps {
@@ -9,11 +9,13 @@ export interface AdminDashboardViewProps {
   setActiveUnit: (unit: 'НИЙТ' | 'БАЗАН' | 'БУЗАН' | 'НУЗАН') => void;
   selectedMonth: string;
   setSelectedMonth: (month: string) => void;
+  selectedWeekStart: string;
+  setSelectedWeekStart: (date: string) => void;
   teachers: Teacher[];
   displayTeachers: Teacher[];
   onLogout: () => void;
   onTeacherSelect: (teacher: Teacher) => void;
-  onAttendanceChange: (id: number, status: Teacher['attendance']) => void;
+  onAttendanceChange: (id: number, date: string, status: AttendanceStatus) => void;
   onTeachersAdded: (teachers: Teacher[]) => void;
   onTeacherRemoved: (authId: string) => void;
   selectedTeacher: Teacher | null;

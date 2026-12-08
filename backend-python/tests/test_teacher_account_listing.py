@@ -29,16 +29,6 @@ class TeacherAccountListingTests(unittest.TestCase):
         query.in_.return_value = query
         query.order.return_value = query
         query.upsert.return_value = query
-        query.execute.side_effect = [
-            SimpleNamespace(data=[{"start_date": "2026-11-15", "end_date": "2027-06-30"}]),
-            SimpleNamespace(data=[]),
-            SimpleNamespace(data=[]),
-            SimpleNamespace(data=[{
-                "teacher_id": profile["user_id"],
-                "attendance_date": "2026-11-15",
-                "status": "Ирсэн",
-            }]),
-        ]
         client = SimpleNamespace(
             auth=SimpleNamespace(admin=admin),
             table=Mock(return_value=query),
@@ -49,10 +39,17 @@ class TeacherAccountListingTests(unittest.TestCase):
             patch("services.teacher_account_listing.mock_data_enabled", return_value=False),
             patch("services.teacher_account_listing.list_teacher_profiles", return_value=[profile]),
             patch("services.teacher_account_listing.list_teacher_portal_data_by_id", return_value={}),
-            patch("services.attendance_automation.supabase", client),
-            patch("services.attendance_automation.school_today", return_value=date(2026, 11, 15)),
+            patch(
+                "services.teacher_account_listing.storage._all_rows",
+                return_value=[{
+                    "teacher_id": profile["user_id"],
+                    "attendance_date": "2026-11-15",
+                    "status": "Ирсэн",
+                }],
+            ),
+            patch("services.teacher_account_listing.school_today", return_value=date(2026, 11, 15)),
         ):
-            teachers = list_teacher_accounts()
+            teachers = list_teacher_accounts(attendance_month=date(2026, 11, 1))
 
         admin.list_users.assert_not_called()
         self.assertNotIn("lms_username", teachers[0])
@@ -60,7 +57,85 @@ class TeacherAccountListingTests(unittest.TestCase):
         self.assertNotIn("esis_id", teachers[0])
         self.assertNotIn("medle_id", teachers[0])
         self.assertNotIn("moes_id", teachers[0])
+        query.gte.assert_called_once_with("attendance_date", "2026-11-01")
+        query.lte.assert_called_once_with("attendance_date", "2026-11-30")
+        query.upsert.assert_not_called()
         client.table.assert_called_with("teacher_attendance")
+
+    def test_selected_historical_month_includes_current_month_for_today_status(self):
+        profile = {
+            "user_id": "teacher-1",
+            "email": "teacher@moes.edu.mn",
+            "first_name": "Test",
+            "last_name": "Teacher",
+            "unit": "БАЗАН",
+            "subject": "Математик",
+            "role": "teacher",
+        }
+        query = Mock()
+        query.select.return_value = query
+        query.in_.return_value = query
+        query.gte.return_value = query
+        query.lte.return_value = query
+        query.order.return_value = query
+        client = SimpleNamespace(table=Mock(return_value=query))
+
+        with (
+            patch("services.teacher_account_listing.supabase", client),
+            patch("services.teacher_account_listing.mock_data_enabled", return_value=False),
+            patch("services.teacher_account_listing.list_teacher_profiles", return_value=[profile]),
+            patch("services.teacher_account_listing.list_teacher_portal_data_by_id", return_value={}),
+            patch(
+                "services.teacher_account_listing.storage._all_rows",
+                side_effect=[
+                    [{
+                        "teacher_id": profile["user_id"],
+                        "attendance_date": "2026-10-14",
+                        "status": "Өвчтэй",
+                    }],
+                    [{
+                        "teacher_id": profile["user_id"],
+                        "attendance_date": "2026-11-15",
+                        "status": "Ирсэн",
+                    }],
+                ],
+            ) as load_attendance,
+            patch("services.teacher_account_listing.school_today", return_value=date(2026, 11, 15)),
+        ):
+            teachers = list_teacher_accounts(
+                attendance_month=date(2026, 10, 1),
+                attendance_week_month=date(2026, 11, 1),
+            )
+
+        self.assertEqual(teachers[0]["attendance"], "Ирсэн")
+        self.assertEqual(
+            teachers[0]["daily_records"],
+            [
+                {"date": "2026-10-14", "status": "Өвчтэй"},
+                {"date": "2026-11-15", "status": "Ирсэн"},
+            ],
+        )
+        self.assertEqual(load_attendance.call_count, 2)
+
+    def test_mock_listing_does_not_fill_missing_workday_attendance(self):
+        teacher = {
+            "auth_id": "teacher-1",
+            "first_name": "Test",
+            "last_name": "Teacher",
+            "email": "teacher@moes.edu.mn",
+            "unit": "БАЗАН",
+            "subject": "Математик",
+            "attendance": [],
+        }
+        with (
+            patch("services.teacher_account_listing.mock_data_enabled", return_value=True),
+            patch("services.teacher_account_listing.load_mock_school_data", return_value={"teachers": [teacher]}),
+            patch("services.teacher_account_listing.school_today", return_value=date(2026, 11, 15)),
+        ):
+            teachers = list_teacher_accounts(attendance_month=date(2026, 11, 1))
+
+        self.assertEqual(teachers[0]["attendance"], "Бүртгэгдээгүй")
+        self.assertEqual(teachers[0]["daily_records"], [])
 
     def test_external_login_ids_are_only_loaded_for_directory_export(self):
         profile = {
@@ -88,7 +163,8 @@ class TeacherAccountListingTests(unittest.TestCase):
             patch("services.teacher_account_listing.mock_data_enabled", return_value=False),
             patch("services.teacher_account_listing.list_teacher_profiles", profile_loader),
             patch("services.teacher_account_listing.list_teacher_portal_data_by_id", return_value={}),
-            patch("services.teacher_account_listing.ensure_today_attendance"),
+            patch("services.teacher_account_listing.storage._all_rows", return_value=[]),
+
         ):
             regular_list = list_teacher_accounts()
             export_list = list_teacher_accounts(include_external_login_ids=True)

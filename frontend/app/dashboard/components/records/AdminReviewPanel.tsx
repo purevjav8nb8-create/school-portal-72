@@ -3,6 +3,7 @@
 import { PenLine } from 'lucide-react';
 import ApprovalAssetsDialog from './ApprovalAssetsDialog';
 import EvaluationSummary from './EvaluationSummary';
+import ManagerGeminiSettings from '../ManagerGeminiSettings';
 import PlanReviewList from './PlanReviewList';
 import { GradeBand } from './adminReviewTypes';
 import useAdminReviewPanel from './useAdminReviewPanel';
@@ -10,6 +11,7 @@ import useAdminReviewPanel from './useAdminReviewPanel';
 interface Props {
   summaryOnly?: boolean;
   isPrimaryAdmin?: boolean;
+  isManager?: boolean;
   allowDelete?: boolean;
   selectedBand: GradeBand;
   setSelectedBand: (band: GradeBand) => void;
@@ -23,6 +25,7 @@ interface Props {
 export default function AdminReviewPanel({
   summaryOnly = false,
   isPrimaryAdmin = false,
+  isManager = false,
   allowDelete = false,
   selectedBand,
   setSelectedBand,
@@ -44,6 +47,7 @@ export default function AdminReviewPanel({
     <section>
       <header className="xstyle-60a8e58e9b">
         <h2 className="xstyle-0a3bd04ed3">{summaryOnly ? 'Үнэлгээний нэгтгэл' : 'Багшийн хөтөлбөр, төлөвлөгөө'}</h2>
+        {!summaryOnly && isManager && <ManagerGeminiSettings />}
         {!summaryOnly && <button type="button" aria-label="Гарын үсэг, тамганы тохиргоо" title="Гарын үсэг, тамганы тохиргоо" onClick={() => { setApprovalAssetsDraft(approvalAssets); setApprovalAssetsOpen(true); }} className="xstyle-6ef8605183">
           <PenLine size={18} />
         </button>}

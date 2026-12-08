@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { backendBaseUrl, fetchWithAuth } from '../../../../lib/backendApi';
 import { supabase } from '../../../../lib/supabaseClient';
+import { DASHBOARD_DATA_CHANGED_EVENT } from '../../../../lib/dashboardDataCache';
 import SurveyComposer from './SurveyComposer';
 import SurveyAnswerDialog from './SurveyAnswerDialog';
 import SurveyResponsesDialog from './SurveyResponsesDialog';
@@ -60,7 +61,14 @@ export default function SurveyBoard({
       setMessage(error instanceof Error ? error.message : 'Судалгаа уншигдсангүй.');
     }
   };
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    void refresh();
+    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
+  }, []);
 
   const create = async (event: FormEvent<HTMLFormElement>, close: () => void) => {
     event.preventDefault();

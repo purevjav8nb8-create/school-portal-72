@@ -5,19 +5,17 @@ import { curriculumSubjectsForGrade } from './ClassFields';
 import LearningObjectiveUploadDialog from './LearningObjectiveUploadDialog';
 import LearningObjectiveFileCard from './LearningObjectiveFileCard';
 import LearningObjectiveWorkbookViewer from './LearningObjectiveWorkbookViewer';
-import ManagerGeminiSettings from '../ManagerGeminiSettings';
 import { invalidateAdminReviewCache } from './adminReviewApi';
 import { deleteLearningObjective, type LearningObjective, listLearningObjectives } from './learningObjectivesApi';
+import { DASHBOARD_DATA_CHANGED_EVENT } from '../../../../lib/dashboardDataCache';
 
 function normalizeSubject(subject: string) {
   return subject.trim().normalize('NFC').replace(/\s+/g, '').toLocaleLowerCase('mn-MN');
 }
 
 export default function LearningObjectivesPanel({
-  isManager,
   allowedGrades,
 }: {
-  isManager: boolean;
   allowedGrades?: number[];
 }) {
   const [records, setRecords] = useState<LearningObjective[]>([]);
@@ -62,7 +60,14 @@ export default function LearningObjectivesPanel({
     }
   };
 
-  useEffect(() => { void loadRecords(); }, []);
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void loadRecords();
+    };
+    void refresh();
+    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
+  }, []);
   useEffect(() => {
     if (allowedGrades?.length && !allowedGrades.includes(grade)) setGrade(allowedGrades[0]);
   }, [allowedGrades, grade]);
@@ -85,10 +90,9 @@ export default function LearningObjectivesPanel({
     <section>
       <header className="xstyle-60a8e58e9b">
         <h2 className="xstyle-0a3bd04ed3">Суралцахуйн зорилт</h2>
-        {isManager && <ManagerGeminiSettings />}
       </header>
       <p>Анги сонгоод хичээл бүрийн зорилтын XLSX файлыг нэмэх, харах эсвэл устгана.</p>
-      <p>Нийцлийн шалгалт идэвхжсэн үед төлөвлөгөөний агуулгыг суралцахуйн зорилттой харьцуулна. AI-ийн хариуг менежер заавал нягтална.</p>
+      <p>Энэ сан нь сургуулийн суралцахуйн зорилтын файлуудыг бүртгэнэ. Gemini-р хөтөлбөр, төлөвлөгөө шалгуулахад энд файл оруулах шаардлагагүй; AI материалыг анги, хичээлээр өөрийн мэдлэгт тулган үнэлнэ. AI-ийн хариуг менежер заавал нягтална.</p>
       {errorMessage && <p role="alert" className="xstyle-e1799de988">{errorMessage}</p>}
       <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', margin: '12px 0' }}>
         <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>

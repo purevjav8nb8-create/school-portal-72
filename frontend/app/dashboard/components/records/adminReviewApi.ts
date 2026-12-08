@@ -1,5 +1,6 @@
 import { backendBaseUrl, fetchWithAuth } from '../../../../lib/backendApi';
 import { supabase } from '../../../../lib/supabaseClient';
+import { DASHBOARD_DATA_CHANGED_EVENT } from '../../../../lib/dashboardDataCache';
 
 const responseCache = new Map<string, Map<string, string>>();
 
@@ -15,6 +16,10 @@ function cacheForUser(userId: string) {
 export function invalidateAdminReviewCache(userId?: string) {
   if (userId) responseCache.delete(userId);
   else responseCache.clear();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, () => invalidateAdminReviewCache());
 }
 
 let activeUserId: string | null = null;

@@ -8,14 +8,18 @@ import { useNotifications } from '../hooks/useNotifications';
 import { returnedPlanNotificationId } from '../hooks/notificationData';
 import useTeacherWorkspace from './useTeacherWorkspace';
 import useTeacherRecordActions from './useTeacherRecordActions';
+import { schoolWeekStart } from '../../../lib/schoolDate';
+import useDashboardDataSync from '../../../lib/useDashboardDataSync';
 
 export default function TeacherDashboardPage() {
+  useDashboardDataSync();
   const [activeCategory, setActiveCategory] = useState<DashboardCategory>('Ирц');
   const workspace = useTeacherWorkspace(activeCategory);
   const [selectedMonth, setSelectedMonth] = useState(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   });
+  const [selectedWeekStart, setSelectedWeekStart] = useState(() => schoolWeekStart());
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -56,7 +60,7 @@ export default function TeacherDashboardPage() {
     email: user.email,
     unit,
     subject: user.subject,
-    attendance: latestRecord?.status as Teacher['attendance'] ?? 'Ирсэн',
+    attendance: latestRecord?.status as Teacher['attendance'] ?? 'Бүртгэгдээгүй',
     monthly_attendance_rate: monthRecords.length ? Math.round((monthRecords.filter((record) => record.status === 'Ирсэн').length / monthRecords.length) * 100) : 0,
     training_status: workspace.trainings.length ? 'Хамрагдсан' : 'Хамрагдаагүй',
     rating: workspace.evaluations.at(-1)?.average_score ?? 0,
@@ -84,6 +88,8 @@ export default function TeacherDashboardPage() {
     activeCategory={activeCategory}
     selectedMonth={selectedMonth}
     setSelectedMonth={setSelectedMonth}
+    selectedWeekStart={selectedWeekStart}
+    setSelectedWeekStart={setSelectedWeekStart}
     busy={busy}
     errorMessage={errorMessage || workspace.errorMessage}
     successMessage={successMessage}

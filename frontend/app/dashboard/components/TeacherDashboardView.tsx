@@ -47,6 +47,8 @@ interface Props {
   activeCategory: DashboardCategory;
   selectedMonth: string;
   setSelectedMonth: (month: string) => void;
+  selectedWeekStart: string;
+  setSelectedWeekStart: (date: string) => void;
   busy: boolean;
   errorMessage: string;
   successMessage: string;
@@ -69,7 +71,7 @@ interface Props {
 
 export default function TeacherDashboardView({
   user, teacher, trainings, evaluations, teachingSchedule, programPlans, activities, awards, degrees, homeroomEvaluations,
-  activeCategory, selectedMonth, setSelectedMonth, busy, errorMessage,
+  activeCategory, selectedMonth, setSelectedMonth, selectedWeekStart, setSelectedWeekStart, busy, errorMessage,
   successMessage, onCategoryChange,   onLogout, onTraining, onProgramPlan, onDeleteProgramPlan, onActivity, onEvaluation, onDeleteEvaluation, onProfessionalSave,
   notificationCounts = {}, notificationError = '', unreadNotificationKeys,
   onNotificationCategoryChange, onNotificationItemViewed, onReturnedPlanViewed,
@@ -105,6 +107,8 @@ export default function TeacherDashboardView({
                   activeUnit={teacher.unit}
                   selectedMonth={selectedMonth}
                   setSelectedMonth={setSelectedMonth}
+                  selectedWeekStart={selectedWeekStart}
+                  setSelectedWeekStart={setSelectedWeekStart}
                   onSelectTeacher={() => undefined}
                   onAttendanceChange={() => undefined}
                   readOnly

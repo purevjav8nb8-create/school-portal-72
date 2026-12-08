@@ -1,3 +1,4 @@
+from datetime import date
 from fastapi import APIRouter, Header
 from fastapi.responses import StreamingResponse
 from routers.teachers_admin import MockLoginRequest, add_manager, bulk_add_teachers, edit_teacher, get_manageable_users, get_teacher_records_for_review, mock_login, remove_teacher, set_activity_review, set_program_plan_review, set_teacher_attendance, update_user_password
@@ -10,6 +11,7 @@ from routers.teachers_profile import router as profile_router
 from schemas.teachers import TeacherCreate
 from services.teacher_accounts import create_teacher_account, list_teacher_accounts
 from services.manager_access import require_manager_unit
+from services.attendance_automation import school_today
 from services.teacher_auth import require_admin
 from services.teacher_directory_export import create_teacher_directory_workbook
 
@@ -60,11 +62,18 @@ router = APIRouter(prefix="/api/teachers", tags=["Teachers"])
 @router.get("")
 def get_teachers(
     include: str = "",
+    month: date | None = None,
+    week: date | None = None,
     authorization: str | None = Header(default=None),
 ):
     user = require_admin(authorization)
     is_manager = (user.app_metadata or {}).get("role") == "manager"
-    return list_teacher_accounts(include_records=include == "records" and not is_manager, manager=user)
+    return list_teacher_accounts(
+        include_records=include == "records" and not is_manager,
+        manager=user,
+        attendance_month=month or school_today(),
+        attendance_week_month=week,
+    )
 
 
 @router.get("/export/excel")

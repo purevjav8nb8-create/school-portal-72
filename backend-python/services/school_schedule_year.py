@@ -2,7 +2,6 @@ from datetime import datetime, timezone
 from typing import Any
 from schemas.teachers import AcademicYearUpdate
 from services.school_schedule_common import (
-    _SCHEDULE_TABLE,
     _YEAR_TABLE,
     _client,
     _execute,
@@ -45,29 +44,17 @@ def save_academic_year(structure: AcademicYearUpdate, user: Any) -> dict[str, An
         if str(term.get("id") or "") not in {str(item.id) for item in structure.terms}
     }
     if removed_term_ids:
-        schedule_result = _execute(
-            _client().table(_SCHEDULE_TABLE).select("lessons")
-            .eq("academic_year", structure.academic_year),
-            "Хасагдсан улирлын хуваарийг уншиж чадсангүй.",
+        _execute(
+            _client().rpc(
+                "remove_school_schedule_terms",
+                {
+                    "p_academic_year": structure.academic_year,
+                    "p_term_ids": list(removed_term_ids),
+                    "p_uploaded_by": str(user.id),
+                },
+            ),
+            "Хасагдсан улирлын хуваарийг цэвэрлэж чадсангүй.",
         )
-        schedule_rows = schedule_result.data or []
-        if schedule_rows:
-            remaining_lessons = [
-                lesson for lesson in (schedule_rows[0].get("lessons") or [])
-                if isinstance(lesson, dict) and str(lesson.get("term_id") or "") not in removed_term_ids
-            ]
-            _execute(
-                _client().table(_SCHEDULE_TABLE).upsert(
-                    {
-                        "academic_year": structure.academic_year,
-                        "lessons": remaining_lessons,
-                        "uploaded_by": str(user.id),
-                        "updated_at": now,
-                    },
-                    on_conflict="academic_year",
-                ),
-                "Хасагдсан улирлын хуваарийг цэвэрлэж чадсангүй.",
-            )
     return record
 
 

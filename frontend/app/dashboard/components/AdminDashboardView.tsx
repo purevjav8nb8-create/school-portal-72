@@ -27,6 +27,8 @@ export default function AdminDashboardView({
   setActiveUnit,
   selectedMonth,
   setSelectedMonth,
+  selectedWeekStart,
+  setSelectedWeekStart,
   teachers,
   displayTeachers,
   onLogout,
@@ -121,6 +123,8 @@ export default function AdminDashboardView({
                 activeUnit={attendanceUnit}
                 selectedMonth={selectedMonth}
                 setSelectedMonth={setSelectedMonth}
+                selectedWeekStart={selectedWeekStart}
+                setSelectedWeekStart={setSelectedWeekStart}
                 onSelectTeacher={onTeacherSelect}
                 onAttendanceChange={onAttendanceChange}
                 canManagePublicHolidays
@@ -143,6 +147,7 @@ export default function AdminDashboardView({
             />}
             {activeCategory === 'Хянах' && <AdminReviewPanel
               isPrimaryAdmin={user.role === 'admin'}
+              isManager={user.role === 'manager'}
               allowDelete={user.role === 'admin' || user.role === 'manager'}
               selectedBand={reportGradeBand}
               setSelectedBand={setReportGradeBand}
@@ -152,7 +157,6 @@ export default function AdminDashboardView({
               onPlanViewed={onReviewMaterialViewed}
             />}
             {activeCategory === 'Суралцахуйн зорилт' && <LearningObjectivesPanel
-              isManager={user.role === 'manager'}
               allowedGrades={user.role === 'manager' ? managerObjectiveGrades : undefined}
             />}
             {activeCategory === 'Судалгаа' && <SurveyBoard

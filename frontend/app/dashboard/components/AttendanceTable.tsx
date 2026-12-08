@@ -1,18 +1,27 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Teacher } from '../types';
+import { AttendanceStatus, Teacher } from '../types';
 import { getMyOvertimeReport, getOvertimeReport, listAcademicYears, OvertimeTeacher } from './schoolScheduleApi';
+import { schoolToday, schoolWeekStart } from '../../../lib/schoolDate';
 import AttendanceSummaryBar from './AttendanceSummaryBar';
 import TeacherAttendanceDialog from './TeacherAttendanceDialog';
+
+function addSchoolDays(value: string, days: number) {
+  const date = new Date(`${value}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
 
 interface Props {
   teachers: Teacher[];
   activeUnit: string;
   selectedMonth: string;
   setSelectedMonth: (month: string) => void;
+  selectedWeekStart: string;
+  setSelectedWeekStart: (date: string) => void;
   onSelectTeacher: (teacher: Teacher) => void;
-  onAttendanceChange: (id: number, status: Teacher['attendance']) => void;
+  onAttendanceChange: (id: number, date: string, status: AttendanceStatus) => void;
   readOnly?: boolean;
   canManagePublicHolidays?: boolean;
 }
@@ -22,6 +31,8 @@ export default function AttendanceTable({
   activeUnit,
   selectedMonth,
   setSelectedMonth,
+  selectedWeekStart,
+  setSelectedWeekStart,
   onSelectTeacher,
   onAttendanceChange,
   readOnly = false,
@@ -29,6 +40,17 @@ export default function AttendanceTable({
 }: Props) {
   const [selectedTeacher, setSelectedTeacher] = useState<Teacher | null>(null);
   const [overtimeByTeacher, setOvertimeByTeacher] = useState<Record<string, OvertimeTeacher>>({});
+  const today = schoolToday();
+  const currentWeekStart = schoolWeekStart(today);
+  const earliestEditableDate = addSchoolDays(today, -30);
+  const previousWeekStart = addSchoolDays(selectedWeekStart, -7);
+  const nextWeekStart = addSchoolDays(selectedWeekStart, 7);
+  const canGoPrevious = addSchoolDays(previousWeekStart, 4) >= earliestEditableDate;
+  const canGoNext = selectedWeekStart < currentWeekStart;
+  const weekDays = Array.from({ length: 5 }, (_, index) => {
+    const date = addSchoolDays(selectedWeekStart, index);
+    return { date, label: `${['Дав', 'Мяг', 'Лха', 'Пүр', 'Баа'][index]} ${Number(date.slice(-2))}` };
+  });
   useEffect(() => {
     let active = true;
     setOvertimeByTeacher({});
@@ -70,6 +92,7 @@ export default function AttendanceTable({
   const leaveCount = statuses.filter(status => status === 'Чөлөөтэй').length;
   const sickCount = statuses.filter(status => status === 'Өвчтэй').length;
   const absentCount = statuses.filter(status => status === 'Тасалсан').length;
+  const unrecordedCount = readOnly ? 0 : statuses.filter(status => status === 'Бүртгэгдээгүй').length;
   const attendanceRate = readOnly
     ? (monthRecords.length > 0 ? Math.round((presentCount / monthRecords.length) * 100) : 0)
     : (teachers.length > 0 ? Math.round((presentCount / teachers.length) * 100) : 0);
@@ -83,8 +106,37 @@ export default function AttendanceTable({
         readOnly={readOnly}
         canManagePublicHolidays={canManagePublicHolidays}
         attendanceRate={attendanceRate}
-        counts={{ present: presentCount, late: lateCount, leave: leaveCount, sick: sickCount, absent: absentCount }}
+        counts={{
+          present: presentCount,
+          late: lateCount,
+          leave: leaveCount,
+          sick: sickCount,
+          absent: absentCount,
+          unrecorded: unrecordedCount,
+        }}
       />
+
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '16px 0' }}>
+        <button
+          type="button"
+          className="xstyle-e242fc731f"
+          disabled={!canGoPrevious}
+          onClick={() => setSelectedWeekStart(previousWeekStart)}
+        >
+          Өмнөх 7 хоног
+        </button>
+        <strong>
+          7 хоногийн ирц: {selectedWeekStart} – {addSchoolDays(selectedWeekStart, 4)}
+        </strong>
+        <button
+          type="button"
+          className="xstyle-e242fc731f"
+          disabled={!canGoNext}
+          onClick={() => setSelectedWeekStart(nextWeekStart)}
+        >
+          Дараагийн 7 хоног
+        </button>
+      </div>
 
       {/* Хүснэгт */}
       <div className="xstyle-43bdcc22b6">
@@ -98,7 +150,7 @@ export default function AttendanceTable({
               <th className="xstyle-baf2f168d1">Орлон заасан цаг</th>
               <th className="xstyle-baf2f168d1">Илүү цаг</th>
               <th className="xstyle-baf2f168d1">Сарын ирц (%)</th>
-              <th className="xstyle-baf2f168d1">Өнөөдрийн Ирц</th>
+              <th className="xstyle-baf2f168d1">7 хоногийн ирц</th>
             </tr>
           </thead>
           <tbody>
@@ -115,6 +167,7 @@ export default function AttendanceTable({
                     : (t.weekly_teaching_hours ?? 0);
                   const overtimeHours = overtime?.overtime_hours ?? (t.overtime_hours ?? Math.max(0, (t.weekly_teaching_hours ?? 0) - 19));
                   const substituteHours = overtime?.substitute_hours ?? t.substitute_hours ?? 0;
+                  const attendanceByDate = new Map((t.daily_records ?? []).map((record) => [record.date, record.status]));
                   return (
                     <>
                 <td
@@ -139,21 +192,34 @@ export default function AttendanceTable({
                   </span>
                 </td>
                 <td className="xstyle-baf2f168d1">
-                  {readOnly ? (
-                    <span>{t.daily_records?.filter((record) => record.date.startsWith(selectedMonth)).sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.status ?? 'Бүртгэгдээгүй'}</span>
-                  ) : (
-                    <select
-                      value={t.attendance}
-                      onChange={(e) => onAttendanceChange(t.id, e.target.value as Teacher['attendance'])}
-                      className="xstyle-e242fc731f"
-                    >
-                      <option value="Ирсэн">🟢 Ирсэн</option>
-                      <option value="Хоцорсон">🟡 Хоцорсон</option>
-                      <option value="Чөлөөтэй">🔵 Чөлөөтэй</option>
-                      <option value="Өвчтэй">🟣 Өвчтэй</option>
-                      <option value="Тасалсан">🔴 Тасалсан</option>
-                    </select>
-                  )}
+                  <div style={{ display: 'grid', gap: 6, minWidth: 150 }}>
+                    {weekDays.map(({ date, label }) => {
+                      const status = attendanceByDate.get(date);
+                      const editable = !readOnly && date >= earliestEditableDate && date <= today;
+                      return (
+                        <div key={date} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                          <span style={{ whiteSpace: 'nowrap' }}>{date === today ? 'Өнөөдөр' : label}</span>
+                          {editable ? (
+                            <select
+                              aria-label={`${t.last_name} ${t.first_name} ${date} ирц`}
+                              value={status ?? ''}
+                              onChange={(event) => onAttendanceChange(t.id, date, event.target.value as AttendanceStatus)}
+                              className="xstyle-e242fc731f"
+                            >
+                              {!status && <option value="" disabled>Бүртгэгдээгүй</option>}
+                              <option value="Ирсэн">Ирсэн</option>
+                              <option value="Хоцорсон">Хоцорсон</option>
+                              <option value="Чөлөөтэй">Чөлөөтэй</option>
+                              <option value="Өвчтэй">Өвчтэй</option>
+                              <option value="Тасалсан">Тасалсан</option>
+                            </select>
+                          ) : (
+                            <span>{status ?? 'Бүртгэгдээгүй'}</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </td>
                     </>
                   );

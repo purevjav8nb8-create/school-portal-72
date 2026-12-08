@@ -47,22 +47,17 @@ def validate_teacher_class(user, grade: int, section: str, subject: str) -> None
 def save_teacher_portal_data(user, portal_data: dict[str, Any]):
     return save_teacher_portal_records(user, portal_data)
 
-def save_teacher_attendance(user, records: list[dict[str, str]]):
+def save_teacher_attendance(user, record: dict[str, str]):
     if supabase is None:
         raise HTTPException(status_code=503, detail="Supabase backend тохируулагдаагүй байна.")
-    rows = [
-        {
-            "teacher_id": user.id,
-            "attendance_date": record["date"],
-            "status": record["status"],
-        }
-        for record in records
-    ]
-    if not rows:
-        return
+    row = {
+        "teacher_id": user.id,
+        "attendance_date": record["date"],
+        "status": record["status"],
+    }
     try:
         return supabase.table("teacher_attendance").upsert(
-            rows,
+            row,
             on_conflict="teacher_id,attendance_date",
         ).execute()
     except Exception as error:

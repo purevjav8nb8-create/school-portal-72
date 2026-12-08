@@ -66,16 +66,14 @@ class TeacherPortalEvaluationTests(unittest.TestCase):
         with (
             patch("services.teacher_evaluation_access.get_portal_collection", return_value=[]),
             patch("services.teacher_evaluation_access.validate_teacher_schedule_assignment") as validate_schedule,
-            patch("services.teacher_portal_evaluations.get_portal_collection") as get_collection,
-            patch("services.teacher_portal_evaluations.replace_portal_collection") as save_collection,
+            patch("services.teacher_portal_evaluations.upsert_portal_record") as save_record,
         ):
             with self.assertRaises(HTTPException) as raised:
                 add_evaluation(user, evaluation)
 
         self.assertEqual(raised.exception.status_code, 422)
         validate_schedule.assert_not_called()
-        get_collection.assert_not_called()
-        save_collection.assert_not_called()
+        save_record.assert_not_called()
 
     def test_rejects_primary_evaluation_for_another_homeroom_section(self):
         user = SimpleNamespace(id="teacher-1", user_metadata={"unit": "БАЗАН"})
@@ -93,15 +91,13 @@ class TeacherPortalEvaluationTests(unittest.TestCase):
                 "services.teacher_evaluation_access.get_portal_collection",
                 return_value=[{"grade": 5, "section": "А", "homeroom": True}],
             ),
-            patch("services.teacher_portal_evaluations.get_portal_collection") as get_collection,
-            patch("services.teacher_portal_evaluations.replace_portal_collection") as save_collection,
+            patch("services.teacher_portal_evaluations.upsert_portal_record") as save_record,
         ):
             with self.assertRaises(HTTPException) as raised:
                 add_evaluation(user, evaluation)
 
         self.assertEqual(raised.exception.status_code, 422)
-        get_collection.assert_not_called()
-        save_collection.assert_not_called()
+        save_record.assert_not_called()
 
     def test_accepts_evaluation_for_homeroom_class_and_primary_subject(self):
         user = SimpleNamespace(id="teacher-1", user_metadata={"unit": "БАЗАН"})
@@ -120,13 +116,12 @@ class TeacherPortalEvaluationTests(unittest.TestCase):
                 return_value=[{"grade": 5, "section": "Б", "homeroom": True}],
             ),
             patch("services.teacher_evaluation_access.validate_teacher_schedule_assignment") as validate_schedule,
-            patch("services.teacher_portal_evaluations.get_portal_collection", return_value=[]),
-            patch("services.teacher_portal_evaluations.replace_portal_collection") as save_collection,
+            patch("services.teacher_portal_evaluations.upsert_portal_record", side_effect=lambda user, collection, value: value) as save_record,
         ):
             result = add_evaluation(user, evaluation)
 
         validate_schedule.assert_not_called()
-        save_collection.assert_called_once()
+        save_record.assert_called_once()
         self.assertEqual(result["subject"], "Хүн ба нийгэм")
 
     def test_rejects_secondary_subject_outside_teacher_unit(self):
@@ -142,16 +137,14 @@ class TeacherPortalEvaluationTests(unittest.TestCase):
         )
         with (
             patch("services.teacher_evaluation_access.validate_teacher_schedule_assignment") as validate_schedule,
-            patch("services.teacher_portal_evaluations.get_portal_collection") as get_collection,
-            patch("services.teacher_portal_evaluations.replace_portal_collection") as save_collection,
+            patch("services.teacher_portal_evaluations.upsert_portal_record", side_effect=lambda user, collection, value: value) as save_record,
         ):
             with self.assertRaises(HTTPException) as raised:
                 add_evaluation(user, evaluation)
 
         self.assertEqual(raised.exception.status_code, 422)
         validate_schedule.assert_not_called()
-        get_collection.assert_not_called()
-        save_collection.assert_not_called()
+        save_record.assert_not_called()
 
     def test_accepts_secondary_subject_from_teacher_unit_when_scheduled(self):
         user = SimpleNamespace(id="teacher-1", user_metadata={"unit": "БУЗАН"})
@@ -166,8 +159,7 @@ class TeacherPortalEvaluationTests(unittest.TestCase):
         )
         with (
             patch("services.teacher_evaluation_access.validate_teacher_schedule_assignment") as validate_schedule,
-            patch("services.teacher_portal_evaluations.get_portal_collection", return_value=[]),
-            patch("services.teacher_portal_evaluations.replace_portal_collection") as save_collection,
+            patch("services.teacher_portal_evaluations.upsert_portal_record", side_effect=lambda user, collection, value: value) as save_record,
         ):
             result = add_evaluation(user, evaluation)
 
@@ -178,7 +170,7 @@ class TeacherPortalEvaluationTests(unittest.TestCase):
             "А",
             "Дизайн зураг зүй, технологи",
         )
-        save_collection.assert_called_once()
+        save_record.assert_called_once()
         self.assertEqual(result["subject"], "Дизайн зураг зүй, технологи")
 
     def test_rejects_evaluation_when_class_is_not_in_teacher_schedule(self):
@@ -194,15 +186,13 @@ class TeacherPortalEvaluationTests(unittest.TestCase):
         )
         with (
             patch("services.teacher_evaluation_access.validate_teacher_schedule_assignment", side_effect=HTTPException(422, "not scheduled")),
-            patch("services.teacher_portal_evaluations.get_portal_collection") as get_collection,
-            patch("services.teacher_portal_evaluations.replace_portal_collection") as save_collection,
+            patch("services.teacher_portal_evaluations.upsert_portal_record") as save_record,
         ):
             with self.assertRaises(HTTPException) as raised:
                 add_evaluation(user, evaluation)
 
         self.assertEqual(raised.exception.status_code, 422)
-        get_collection.assert_not_called()
-        save_collection.assert_not_called()
+        save_record.assert_not_called()
 
 
 if __name__ == "__main__":

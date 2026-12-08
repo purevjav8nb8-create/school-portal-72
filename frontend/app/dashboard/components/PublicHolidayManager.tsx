@@ -5,6 +5,7 @@ import styles from '../../styles/TeacherDetailModal.module.css';
 import { listPublicHolidays, PublicHoliday, removePublicHoliday, savePublicHoliday, savePublicHolidays } from './publicHolidaysApi';
 import { parsePublicHolidayText } from './publicHolidayImport';
 import PublicHolidayList from './PublicHolidayList';
+import { DASHBOARD_DATA_CHANGED_EVENT } from '../../../lib/dashboardDataCache';
 
 interface Props {
   initialYear: number;
@@ -38,20 +39,27 @@ export default function PublicHolidayManager({ initialYear, onChanged }: Props) 
       return;
     }
     let active = true;
-    setLoading(true);
     setErrorMessage('');
-    setHolidays([]);
-    void listPublicHolidays(year)
-      .then((result) => {
-        if (active) setHolidays(result);
-      })
-      .catch((error: unknown) => {
-        if (active) setErrorMessage(error instanceof Error ? error.message : 'Амралтын өдрүүд уншигдсангүй.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
+    const refresh = () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      setLoading(true);
+      void listPublicHolidays(year)
+        .then((result) => {
+          if (active) setHolidays(result);
+        })
+        .catch((error: unknown) => {
+          if (active) setErrorMessage(error instanceof Error ? error.message : 'Амралтын өдрүүд уншигдсангүй.');
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    };
+    refresh();
+    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
+    return () => {
+      active = false;
+      window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
+    };
   }, [open, validYear, year]);
 
   const addHoliday = async (event: FormEvent<HTMLFormElement>) => {

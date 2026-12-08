@@ -7,7 +7,12 @@ from schemas.teacher_records import AnnouncementCreate
 from services.school_announcements import create_announcement, list_announcements
 from services.school_survey_listing import list_surveys
 from services.teacher_portal_common import save_teacher_portal_data, teacher_portal_data
-from services.teacher_portal_storage import delete_program_plan, replace_portal_collection
+from services.teacher_portal_storage import (
+    delete_portal_record,
+    delete_program_plan,
+    replace_portal_collection,
+    upsert_portal_record,
+)
 
 
 class _Query:
@@ -97,6 +102,7 @@ class MigratedPortalStorageTests(unittest.TestCase):
         training_upsert = next(call for call in upserts if call[1] == "teacher_trainings")
         self.assertEqual(training_upsert[2][0]["payload"], item)
         self.assertFalse(any(call[0] == "auth_update" for call in client.calls))
+        self.assertFalse(any(call[0] == "delete" for call in client.calls))
 
     def test_program_plan_records_are_upserted_by_teacher_and_plan_id(self):
         client = _Supabase()
@@ -120,6 +126,43 @@ class MigratedPortalStorageTests(unittest.TestCase):
         self.assertEqual(upsert[1], "teacher_program_plans")
         self.assertEqual(upsert[3], "teacher_id,plan_id")
         self.assertEqual([row["plan_id"] for row in upsert[2]], ["plan-1", "plan-2"])
+
+    def test_upserting_one_portal_record_never_replaces_or_deletes_the_collection(self):
+        client = _Supabase()
+        user = SimpleNamespace(
+            id="teacher-1",
+            email="teacher@example.edu",
+            user_metadata={"first_name": "T"},
+        )
+        item = {"id": "activity-1", "title": "New activity"}
+
+        with (
+            patch("services.teacher_portal_storage.supabase", client),
+            patch("services.teacher_portal_storage.mock_data_enabled", return_value=False),
+        ):
+            result = upsert_portal_record(user, "activities", item)
+
+        self.assertEqual(result, item)
+        writes = [call for call in client.calls if call[0] in {"upsert", "delete"}]
+        self.assertEqual(len(writes), 1)
+        self.assertEqual(writes[0][0:2], ("upsert", "teacher_activities"))
+        self.assertEqual(writes[0][2]["payload"], item)
+
+    def test_portal_record_delete_is_scoped_to_one_teacher_and_record(self):
+        client = _Supabase({"teacher_evaluations": [{"record_id": "evaluation-1"}]})
+        user = SimpleNamespace(id="teacher-1")
+
+        with (
+            patch("services.teacher_portal_storage.supabase", client),
+            patch("services.teacher_portal_storage.mock_data_enabled", return_value=False),
+        ):
+            delete_portal_record(user, "evaluations", "evaluation-1")
+
+        filters = [call[2:] for call in client.calls if call[0] == "eq"]
+        self.assertEqual(filters, [
+            ("teacher_id", "teacher-1"),
+            ("record_id", "evaluation-1"),
+        ])
 
     def test_program_plan_delete_targets_the_teacher_and_retries_once_on_503(self):
         client = _Supabase()

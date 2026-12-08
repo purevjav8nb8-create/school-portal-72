@@ -61,6 +61,16 @@ def replace_portal_collection(
     return _writes.replace_portal_collection(user, collection, values, updated_at)
 
 
+def upsert_portal_record(user, collection: str, value: dict[str, Any]) -> dict[str, Any]:
+    _sync_dependencies()
+    return _writes.upsert_portal_record(user, collection, value)
+
+
+def delete_portal_record(user, collection: str, record_id: str) -> None:
+    _sync_dependencies()
+    return _writes.delete_portal_record(user, collection, record_id)
+
+
 def delete_program_plan(user, plan_id: str) -> None:
     _sync_dependencies()
     return _writes.delete_program_plan(user, plan_id)

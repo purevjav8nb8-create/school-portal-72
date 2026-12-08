@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { ChatConversation, ChatMessage, ChatUser } from './chatTypes';
 import { chatRequest } from './chatApi';
 import useChatGroupComposer from './useChatGroupComposer';
+import { DASHBOARD_DATA_CHANGED_EVENT } from '../../../../lib/dashboardDataCache';
 
 interface Options {
   onConversationViewed?: (ids: string[]) => void;
@@ -26,7 +27,7 @@ export default function useChatBoard({ onConversationViewed }: Options) {
 
   const loadConversations = useCallback(async () => {
     const result = await chatRequest<ChatConversation[]>('/api/teachers/chat/conversations');
-    setConversations(result);
+    setConversations((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
     return result;
   }, []);
   const groupComposer = useChatGroupComposer(async (conversation) => {
@@ -78,10 +79,10 @@ export default function useChatBoard({ onConversationViewed }: Options) {
       }
     };
     void refresh();
-    const interval = window.setInterval(() => { void refresh(); }, 15_000);
+    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
     return () => {
       active = false;
-      window.clearInterval(interval);
+      window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
     };
   }, [loadConversations]);
 
@@ -95,7 +96,7 @@ export default function useChatBoard({ onConversationViewed }: Options) {
       try {
         const result = await chatRequest<ChatMessage[]>(`/api/teachers/chat/messages?conversation_id=${encodeURIComponent(selectedId)}`);
         if (!active) return;
-        setMessages(result);
+        setMessages((current) => JSON.stringify(current) === JSON.stringify(result) ? current : result);
         setErrorMessage('');
         await chatRequest<{ read: number }>('/api/teachers/chat/read', {
           method: 'POST',
@@ -117,10 +118,10 @@ export default function useChatBoard({ onConversationViewed }: Options) {
       }
     };
     void refreshMessages();
-    const interval = window.setInterval(() => { void refreshMessages(); }, 8_000);
+    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshMessages);
     return () => {
       active = false;
-      window.clearInterval(interval);
+      window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshMessages);
     };
   }, [conversations, loadConversations, onConversationViewed, selectedId]);
 

@@ -24,6 +24,100 @@ def _delete_rows(table: str, user_id: str, keep_ids: set[str] | None = None) -> 
         )
 
 
+def upsert_portal_record(user, collection: str, value: dict[str, Any]) -> dict[str, Any]:
+    if collection not in common._PORTAL_TABLES and collection != "program_plans":
+        raise ValueError(f"Unknown teacher portal record collection: {collection}")
+
+    payload = dict(value)
+    record_id = str(payload.get("id") or uuid4())
+    payload["id"] = record_id
+
+    if common.mock_data_enabled():
+        teacher = common.get_mock_teacher_by_id(str(user.id))
+        if teacher is None:
+            raise HTTPException(status_code=404, detail="Загвар багш олдсонгүй.")
+        existing_values = teacher.get(collection)
+        if collection == "program_plans" and not isinstance(existing_values, list):
+            legacy_plan = teacher.get("program_plan")
+            existing_values = [legacy_plan] if isinstance(legacy_plan, dict) else []
+        values = list(existing_values or [])
+        for index, existing in enumerate(values):
+            if str(existing.get("id")) == record_id:
+                values[index] = payload
+                break
+        else:
+            values.append(payload)
+        try:
+            common.update_mock_teacher_portal(str(user.id), {collection: values})
+        except RuntimeError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+        return payload
+
+    client = common._client()
+    user_id = str(user.id)
+    record_order = int(datetime.now(timezone.utc).timestamp())
+    if collection == "program_plans":
+        common._execute(
+            client.table("teacher_program_plans").upsert(
+                {
+                    "teacher_id": user_id,
+                    "plan_id": record_id,
+                    "record_order": record_order,
+                    "payload": payload,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                },
+                on_conflict="teacher_id,plan_id",
+            ),
+            "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
+        )
+    else:
+        name, email = common._teacher_details(user)
+        common._execute(
+            client.table(common._PORTAL_TABLES[collection]).upsert(
+                {
+                    "teacher_id": user_id,
+                    "record_id": record_id,
+                    "record_order": record_order,
+                    "payload": payload,
+                    "teacher_name": name,
+                    "teacher_email": email,
+                },
+                on_conflict="teacher_id,record_id",
+            ),
+            "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
+        )
+    return payload
+
+
+def delete_portal_record(user, collection: str, record_id: str) -> None:
+    if collection not in common._PORTAL_TABLES:
+        raise ValueError(f"Unknown teacher portal record collection: {collection}")
+    if common.mock_data_enabled():
+        teacher = common.get_mock_teacher_by_id(str(user.id))
+        if teacher is None:
+            raise HTTPException(status_code=404, detail="Загвар багш олдсонгүй.")
+        values = list(teacher.get(collection, []))
+        updated = [item for item in values if str(item.get("id")) != record_id]
+        if len(values) == len(updated):
+            raise HTTPException(status_code=404, detail="Бүртгэл олдсонгүй.")
+        try:
+            common.update_mock_teacher_portal(str(user.id), {collection: updated})
+        except RuntimeError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+        return
+
+    table = common._PORTAL_TABLES[collection]
+    result = common._execute(
+        common._client().table(table).delete()
+        .eq("teacher_id", str(user.id))
+        .eq("record_id", record_id)
+        .select("record_id"),
+        "Багшийн мэдээллийг Supabase-д устгаж чадсангүй.",
+    )
+    if not common._rows(result):
+        raise HTTPException(status_code=404, detail="Бүртгэл олдсонгүй.")
+
+
 def replace_portal_collection(
     user,
     collection: str,
@@ -44,7 +138,6 @@ def replace_portal_collection(
     client = common._client()
     user_id = str(user.id)
     if collection == "program_plan":
-        query = client.table("teacher_program_plans").delete().eq("teacher_id", user_id)
         if values is not None:
             payload = dict(values)
             plan_id = str(payload.get("id") or uuid4())
@@ -62,8 +155,6 @@ def replace_portal_collection(
                 ),
                 "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
             )
-            return
-        common._execute(query, "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.")
         return
     if collection == "program_plans":
         if not isinstance(values, list):
@@ -88,19 +179,6 @@ def replace_portal_collection(
                 ),
                 "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
             )
-        existing = common._all_rows(
-            client.table("teacher_program_plans").select("plan_id").eq("teacher_id", user_id),
-            "Багшийн мэдээллийг Supabase-ээс уншиж чадсангүй.",
-        )
-        keep_ids = {row["plan_id"] for row in rows}
-        for row in existing:
-            plan_id = str(row.get("plan_id", ""))
-            if plan_id and plan_id not in keep_ids:
-                common._execute(
-                    client.table("teacher_program_plans").delete()
-                    .eq("teacher_id", user_id).eq("plan_id", plan_id),
-                    "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
-                )
         return
 
     if not isinstance(values, list):
@@ -120,24 +198,11 @@ def replace_portal_collection(
                 "payload": value,
                 "respondent_name": name,
             })
-        existing = common._all_rows(
-            client.table(table).select("survey_id,question_index").eq("teacher_id", user_id),
-            "Багшийн мэдээллийг Supabase-ээс уншиж чадсангүй.",
-        )
         if rows:
             common._execute(
                 client.table(table).upsert(rows, on_conflict="teacher_id,survey_id,question_index"),
                 "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
             )
-        keep_keys = {(str(row["survey_id"]), int(row["question_index"])) for row in rows}
-        for row in existing:
-            key = (str(row.get("survey_id", "")), int(row.get("question_index", 0)))
-            if key not in keep_keys:
-                common._execute(
-                    client.table(table).delete().eq("teacher_id", user_id)
-                    .eq("survey_id", key[0]).eq("question_index", key[1]),
-                    "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
-                )
         return
 
     table = common._PORTAL_TABLES[collection]
@@ -159,7 +224,8 @@ def replace_portal_collection(
             client.table(table).upsert(rows, on_conflict="teacher_id,record_id"),
             "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
         )
-    _delete_rows(table, user_id, {str(row["record_id"]) for row in rows})
+    if collection == "teaching_classes":
+        _delete_rows(table, user_id, {str(row["record_id"]) for row in rows})
     if collection == "teaching_classes":
         common._execute(
             client.table("teacher_teaching_class_sets").upsert(
@@ -174,6 +240,23 @@ def replace_portal_collection(
 
 
 def delete_program_plan(user, plan_id: str) -> None:
+    if common.mock_data_enabled():
+        teacher = common.get_mock_teacher_by_id(str(user.id))
+        if teacher is None:
+            raise HTTPException(status_code=404, detail="Загвар багш олдсонгүй.")
+        plans = teacher.get("program_plans")
+        if not isinstance(plans, list):
+            legacy_plan = teacher.get("program_plan")
+            plans = [legacy_plan] if isinstance(legacy_plan, dict) else []
+        updated = [plan for plan in plans if str(plan.get("id")) != plan_id]
+        if len(updated) == len(plans):
+            raise HTTPException(status_code=404, detail="Хөтөлбөр, төлөвлөгөө олдсонгүй.")
+        try:
+            common.update_mock_teacher_portal(str(user.id), {"program_plans": updated})
+        except RuntimeError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+        return
+
     client = common._client()
     for attempt in range(2):
         try:
@@ -199,12 +282,12 @@ def save_teacher_portal_data(user, portal_data: dict[str, Any]):
             raise HTTPException(status_code=404, detail="Загвар багш олдсонгүй.") from error
         except RuntimeError as error:
             raise HTTPException(status_code=503, detail=str(error)) from error
-    for key in common._PORTAL_COLLECTIONS:
-        value = portal_data.get(key, None if key == "program_plan" else [])
+    for key, value in portal_data.items():
+        if key not in common._PORTAL_COLLECTIONS:
+            continue
         replace_portal_collection(
             user,
             key,
             value,
-            updated_at=portal_data.get("teaching_classes_updated_at")
-            if key == "teaching_classes" else None,
+            updated_at=portal_data.get("teaching_classes_updated_at") if key == "teaching_classes" else None,
         )

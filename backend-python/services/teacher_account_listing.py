@@ -1,8 +1,11 @@
+import calendar
 import os
+from datetime import date
 from typing import Any
 from fastapi import HTTPException
 from database import supabase
-from services.attendance_automation import ensure_today_attendance, has_teacher_identity, school_today
+from services import teacher_portal_storage_common as storage
+from services.attendance_automation import has_teacher_identity, school_today
 from services.mock_school_data import load_mock_school_data, mock_data_enabled
 from services.manager_access import manager_units
 from services.teacher_portal_storage import list_teacher_portal_data_by_id, list_teacher_profiles
@@ -11,15 +14,29 @@ def list_teacher_accounts(
     include_records: bool = False,
     include_external_login_ids: bool = False,
     manager: Any = None,
+    attendance_month: date | None = None,
+    attendance_week_month: date | None = None,
 ) -> list[dict[str, Any]]:
+    today = school_today()
+    requested_months = [month for month in (attendance_month, attendance_week_month) if month is not None]
+    attendance_months = (
+        {month.strftime("%Y-%m") for month in requested_months} | {today.strftime("%Y-%m")}
+        if requested_months
+        else None
+    )
     if mock_data_enabled():
-        ensure_today_attendance()
         accounts = []
-        today = school_today().isoformat()
         for index, teacher in enumerate(load_mock_school_data()["teachers"], start=1):
             if not has_teacher_identity(teacher):
                 continue
-            attendance_records = teacher.get("attendance", [])
+            attendance_records = [
+                item for item in teacher.get("attendance", [])
+                if attendance_months is None or str(item.get("date", ""))[:7] in attendance_months
+            ]
+            current_month_records = [
+                item for item in attendance_records
+                if str(item.get("date", ""))[:7] == today.strftime("%Y-%m")
+            ]
             accounts.append({
                 "id": index,
                 "auth_id": teacher["auth_id"],
@@ -29,10 +46,10 @@ def list_teacher_accounts(
                 "unit": teacher["unit"],
                 "subject": teacher["subject"],
                 "attendance": max(
-                    attendance_records,
+                    current_month_records,
                     key=lambda item: item.get("date", ""),
-                    default={"status": "Ирсэн"},
-                ).get("status", "Ирсэн"),
+                    default={"status": "Бүртгэгдээгүй"},
+                ).get("status", "Бүртгэгдээгүй"),
                 "monthly_attendance_rate": 0,
                 "training_status": "Хамрагдаагүй",
                 "training_records": [],
@@ -67,7 +84,6 @@ def list_teacher_accounts(
     allowed_units = manager_units(manager) if manager and (manager.app_metadata or {}).get("role") == "manager" else None
     if allowed_units is not None:
         profiles = [profile for profile in profiles if str(profile.get("unit") or "") in allowed_units]
-    ensure_today_attendance(profiles)
     teacher_ids = [
         str(profile["user_id"])
         for profile in profiles
@@ -80,17 +96,42 @@ def list_teacher_accounts(
         teacher_ids=set(teacher_ids) if allowed_units is not None else None,
     )
     try:
-        attendance_result = (
-            supabase.table("teacher_attendance")
-            .select("teacher_id,attendance_date,status")
-            .in_("teacher_id", teacher_ids)
-            .order("attendance_date")
-            .execute()
-        ) if teacher_ids else None
+        attendance_rows = []
+        if teacher_ids:
+            month_starts = list(dict.fromkeys(month.replace(day=1) for month in requested_months))
+            current_month_start = today.replace(day=1)
+            if requested_months and current_month_start not in month_starts:
+                month_starts.append(current_month_start)
+            if not requested_months:
+                month_starts = [None]
+            for month_start in month_starts:
+                query = (
+                    supabase.table("teacher_attendance")
+                    .select("teacher_id,attendance_date,status")
+                    .in_("teacher_id", teacher_ids)
+                )
+                if month_start is not None:
+                    month_end = month_start.replace(
+                        day=calendar.monthrange(month_start.year, month_start.month)[1]
+                    )
+                    query = query.gte("attendance_date", month_start.isoformat()).lte(
+                        "attendance_date", month_end.isoformat()
+                    )
+                attendance_rows.extend(
+                    storage._all_rows(
+                        query.order("attendance_date"),
+                        "Багшийн ирцийг Supabase-ээс уншиж чадсангүй.",
+                    )
+                )
     except Exception as error:
         raise HTTPException(status_code=503, detail="Багшийн ирцийг Supabase-ээс уншиж чадсангүй.") from error
     attendance_by_teacher: dict[str, list[dict[str, str]]] = {}
-    for row in (attendance_result.data or []) if attendance_result else []:
+    seen_attendance = set()
+    for row in attendance_rows:
+        record_key = (str(row["teacher_id"]), str(row["attendance_date"])[:10])
+        if record_key in seen_attendance:
+            continue
+        seen_attendance.add(record_key)
         attendance_by_teacher.setdefault(row["teacher_id"], []).append({
             "date": row["attendance_date"],
             "status": row["status"],
@@ -107,7 +148,15 @@ def list_teacher_accounts(
             continue
         portal = portal_by_teacher.get(user_id, {})
         attendance_records = attendance_by_teacher.get(user_id, [])
-        latest_attendance = max(attendance_records, key=lambda item: item.get("date", ""), default={})
+        current_month_records = [
+            item for item in attendance_records
+            if str(item.get("date", ""))[:7] == today.strftime("%Y-%m")
+        ]
+        latest_attendance = max(
+            current_month_records,
+            key=lambda item: item.get("date", ""),
+            default={},
+        )
         weekly_hours = sum(item.get("weekly_hours", 0) for item in portal.get("teaching_classes", []))
         latest_month = max((item.get("date", "")[:7] for item in attendance_records), default="")
         month_records = [item for item in attendance_records if item.get("date", "").startswith(latest_month)]
@@ -122,7 +171,7 @@ def list_teacher_accounts(
             "email": profile.get("email", ""),
             "unit": profile.get("unit") or "БАЗАН",
             "subject": profile.get("subject", ""),
-            "attendance": latest_attendance.get("status", "Ирсэн"),
+            "attendance": latest_attendance.get("status", "Бүртгэгдээгүй"),
             "monthly_attendance_rate": monthly_rate,
             "training_status": "Хамрагдсан" if portal.get("trainings") else "Хамрагдаагүй",
             "training_records": portal.get("trainings", []),

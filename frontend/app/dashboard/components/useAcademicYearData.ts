@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createDefaultYear } from './academicScheduleUtils';
 import { errorText } from './academicScheduleMessages';
+import { DASHBOARD_DATA_CHANGED_EVENT } from '../../../lib/dashboardDataCache';
 import {
   AcademicTerm,
   AcademicYear,
@@ -32,22 +33,32 @@ export default function useAcademicYearData(
 
   useEffect(() => {
     let active = true;
-    void listAcademicYears()
-      .then((result) => {
-        if (!active) return;
-        setYears(result);
-        if (result.length) {
-          setDraft(result[0]);
-          setYearText(result[0].academic_year.split('-')[0]);
-        }
-      })
-      .catch((error: unknown) => {
-        if (active) setErrorMessage(errorText(error, 'Хичээлийн жилүүд уншигдсангүй.'));
-      })
-      .finally(() => {
-        if (active) setLoadingYears(false);
-      });
-    return () => { active = false; };
+    const loadYears = (initializeDraft: boolean) => {
+      void listAcademicYears()
+        .then((result) => {
+          if (!active) return;
+          setYears(result);
+          if (initializeDraft && result.length) {
+            setDraft(result[0]);
+            setYearText(result[0].academic_year.split('-')[0]);
+          }
+        })
+        .catch((error: unknown) => {
+          if (active) setErrorMessage(errorText(error, 'Хичээлийн жилүүд уншигдсангүй.'));
+        })
+        .finally(() => {
+          if (active && initializeDraft) setLoadingYears(false);
+        });
+    };
+    loadYears(true);
+    const refresh = () => {
+      if (document.visibilityState === 'visible') loadYears(false);
+    };
+    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
+    return () => {
+      active = false;
+      window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refresh);
+    };
   }, [setErrorMessage]);
 
   useEffect(() => {

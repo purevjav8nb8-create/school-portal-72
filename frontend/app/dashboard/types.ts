@@ -36,6 +36,9 @@ export interface DailyAttendance {
   status: 'Ирсэн' | 'Хоцорсон' | 'Чөлөөтэй' | 'Өвчтэй' | 'Тасалсан' | 'Амралтын өдөр';
 }
 
+export type AttendanceStatus = 'Ирсэн' | 'Хоцорсон' | 'Чөлөөтэй' | 'Өвчтэй' | 'Тасалсан';
+export type TeacherAttendanceStatus = AttendanceStatus | 'Бүртгэгдээгүй';
+
 export interface Teacher {
   id: number;
   auth_id?: string;
@@ -44,7 +47,7 @@ export interface Teacher {
   email: string;
   unit: 'БАЗАН' | 'БУЗАН' | 'НУЗАН';
   subject: string;
-  attendance: 'Ирсэн' | 'Хоцорсон' | 'Чөлөөтэй' | 'Өвчтэй' | 'Тасалсан';
+  attendance: TeacherAttendanceStatus;
   monthly_attendance_rate: number;
   training_status: 'Хамрагдсан' | 'Хамрагдаж байгаа' | 'Хамрагдаагүй';
   rating: number;

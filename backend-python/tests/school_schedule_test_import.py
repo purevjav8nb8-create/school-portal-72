@@ -30,9 +30,9 @@ class SchoolScheduleImportTests(SchoolScheduleTestBase):
             patch("services.school_schedule_import.replace_portal_collection") as save_classes,
             patch("services.school_schedule_import._client") as client_factory,
         ):
-            table = Mock()
-            table.upsert.return_value.execute.return_value = SimpleNamespace(data=[])
-            client_factory.return_value.table.return_value = table
+            client = Mock()
+            client.rpc.return_value.execute.return_value = SimpleNamespace(data=[])
+            client_factory.return_value = client
             result = import_teacher_schedule("2026-2027", file, SimpleNamespace(id="admin-id"))
 
         self.assertEqual(result, {
@@ -41,7 +41,11 @@ class SchoolScheduleImportTests(SchoolScheduleTestBase):
             "homeroom_teachers": 2,
             "homeroom_classes": 1,
         })
-        lessons = table.upsert.call_args.args[0]["lessons"]
+        rpc_name, rpc_params = client.rpc.call_args.args
+        self.assertEqual(rpc_name, "merge_school_teacher_schedule")
+        self.assertIsNone(rpc_params["p_term_id"])
+        self.assertEqual(rpc_params["p_uploaded_by"], "admin-id")
+        lessons = rpc_params["p_lessons"]
         self.assertEqual(
             [(item["teacher_id"], item["weekday"], item["lesson_number"], item["subject"]) for item in lessons],
             [
@@ -70,6 +74,42 @@ class SchoolScheduleImportTests(SchoolScheduleTestBase):
 
         self.assertEqual(raised.exception.status_code, 422)
         self.assertIn("9-р мөр: багшийн нэр хоосон", raised.exception.detail)
+
+    def test_term_import_uses_atomic_server_side_schedule_merge(self):
+        lesson = {
+            "teacher_id": "teacher-1",
+            "teacher_email": "teacher@moes.edu.mn",
+            "teacher_name": "Б. Болд",
+            "grade": 7,
+            "section": "А",
+            "subject": "Математик",
+            "weekday": 1,
+            "week_type": "all",
+            "lesson_number": 1,
+        }
+        client = Mock()
+        client.rpc.return_value.execute.return_value = SimpleNamespace(data=[])
+
+        with (
+            patch("services.school_schedule_import._get_academic_year", return_value={
+                "academic_year": "2026-2027",
+                "terms": [{"id": "term-1"}],
+            }),
+            patch("services.school_schedule_import.list_teacher_profiles", return_value=[]),
+            patch("services.school_schedule_import._parse_schedule_file", return_value=([lesson], None, {})),
+            patch("services.school_schedule_import._client", return_value=client),
+        ):
+            import_teacher_schedule(
+                "2026-2027",
+                Mock(),
+                SimpleNamespace(id="manager-id"),
+                term_id="term-1",
+            )
+
+        rpc_name, rpc_params = client.rpc.call_args.args
+        self.assertEqual(rpc_name, "merge_school_teacher_schedule")
+        self.assertEqual(rpc_params["p_term_id"], "term-1")
+        self.assertEqual(rpc_params["p_lessons"][0]["term_id"], "term-1")
 
     def test_schedule_import_resolves_teacher_and_maps_mongolian_values(self):
         teacher = {

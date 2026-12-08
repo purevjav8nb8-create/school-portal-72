@@ -29,10 +29,11 @@ from services.manager_access import (
 )
 from services.mock_school_data import get_mock_teacher_by_id, load_mock_school_data, mock_data_enabled
 from services.teacher_portal_storage import (
+    delete_program_plan as delete_stored_program_plan,
     get_portal_collection,
     list_teacher_portal_data_by_id,
     list_teacher_profiles,
-    replace_portal_collection,
+    upsert_portal_record,
 )
 
 
@@ -259,7 +260,7 @@ def review_program_plan(
     })
     if review.approved:
         program_plan.pop("return_reason", None)
-    replace_portal_collection(user, "program_plans", plans)
+    upsert_portal_record(user, "program_plans", program_plan)
     return program_plan
 
 
@@ -268,10 +269,7 @@ def delete_program_plan(user_id: str, plan_id: str | None = None, reviewer: Any 
     plans = get_portal_collection(str(user.id), "program_plans") or []
     plan = _selected_plan(plans, plan_id)
     _require_manager_plan_access(reviewer, user, plan)
-    updated = [item for item in plans if str(item.get("id")) != str(plan.get("id"))]
-    if len(updated) == len(plans):
-        raise HTTPException(status_code=404, detail="Хөтөлбөр, төлөвлөгөө олдсонгүй.")
-    replace_portal_collection(user, "program_plans", updated)
+    delete_stored_program_plan(user, str(plan.get("id")))
 
 
 def return_program_plan(
@@ -293,10 +291,7 @@ def return_program_plan(
     program_plan["review_status"] = "returned"
     program_plan["return_reason"] = reason
     program_plan["reviewedAt"] = datetime.now(timezone.utc).isoformat()
-    replace_portal_collection(user, "program_plans", plans)
-    saved_plan = next((item for item in get_portal_collection(str(user.id), "program_plans") or [] if str(item.get("id")) == str(program_plan.get("id"))), None)
-    if not saved_plan or saved_plan.get("review_status") != "returned":
-        raise HTTPException(status_code=503, detail="Буцаасан төлөв Supabase-д хадгалагдсангүй.")
+    saved_plan = upsert_portal_record(user, "program_plans", program_plan)
     return saved_plan
 
 
@@ -355,5 +350,4 @@ def review_activity(
         "admin_note": review.admin_note,
         "reviewedAt": datetime.now(timezone.utc).isoformat(),
     })
-    replace_portal_collection(user, "activities", activities)
-    return activity
+    return upsert_portal_record(user, "activities", activity)

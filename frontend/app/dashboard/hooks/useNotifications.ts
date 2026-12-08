@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../../lib/supabaseClient';
+import { DASHBOARD_DATA_CHANGED_EVENT } from '../../../lib/dashboardDataCache';
 import { DashboardCategory } from '../types';
 import { countUnreadItems, fetchNotificationItems, NotificationItem, readReadItems } from './notificationData';
 
@@ -78,10 +79,12 @@ export function useNotifications(role: 'admin' | 'manager' | 'teacher', enabled 
     void refresh();
     window.addEventListener('focus', refreshWhenVisible);
     document.addEventListener('visibilitychange', refreshWhenVisible);
+    window.addEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshWhenVisible);
     return () => {
       active = false;
       window.removeEventListener('focus', refreshWhenVisible);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
+      window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshWhenVisible);
     };
   }, [notificationsEnabled, load]);
 
