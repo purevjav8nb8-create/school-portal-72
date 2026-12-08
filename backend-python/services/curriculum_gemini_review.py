@@ -152,7 +152,6 @@ def _request_assessment(api_key: str, grade: int, subject: str, plan_text: str) 
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {
                 "responseMimeType": "application/json",
-                "temperature": 0.1,
                 "maxOutputTokens": 1500,
                 "responseSchema": {
                     "type": "OBJECT",
