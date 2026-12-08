@@ -10,7 +10,7 @@ from routers.teachers_profile import router as profile_router
 from schemas.teachers import TeacherCreate
 from services.teacher_accounts import create_teacher_account, list_teacher_accounts
 from services.manager_access import require_manager_unit
-from services.teacher_auth import require_admin, require_primary_admin
+from services.teacher_auth import require_admin
 from services.teacher_directory_export import create_teacher_directory_workbook
 
 __all__ = [
@@ -71,9 +71,9 @@ def get_teachers(
 def export_teacher_directory(
     authorization: str | None = Header(default=None),
 ):
-    require_primary_admin(authorization)
+    user = require_admin(authorization)
     workbook = create_teacher_directory_workbook(
-        list_teacher_accounts(include_external_login_ids=True)
+        list_teacher_accounts(include_external_login_ids=True, manager=user)
     )
     return StreamingResponse(
         workbook,

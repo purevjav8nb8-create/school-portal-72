@@ -11,7 +11,12 @@ from services.manager_access import (
     require_manager_plan,
     require_manager_unit,
 )
-from services.teacher_account_admin import create_manager_account, update_manager_unit
+from services.teacher_account_admin import (
+    create_manager_account,
+    list_manageable_accounts,
+    require_manageable_teacher,
+    update_manager_unit,
+)
 
 
 class ManagerAccessTests(unittest.TestCase):
@@ -44,6 +49,43 @@ class ManagerAccessTests(unittest.TestCase):
         manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"]})
 
         self.assertEqual(manager_units(manager), set())
+
+    def test_manager_can_manage_only_teacher_accounts_in_assigned_units(self):
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["primary"]})
+        teacher = {"auth_id": "teacher-1", "unit": "БАЗАН"}
+
+        with (
+            patch("services.teacher_account_admin.mock_data_enabled", return_value=True),
+            patch("services.teacher_account_admin.get_mock_teacher_by_id", return_value=teacher),
+        ):
+            require_manageable_teacher(manager, "teacher-1", updated_unit="БАЗАН")
+            with self.assertRaises(HTTPException) as changed_unit_error:
+                require_manageable_teacher(manager, "teacher-1", updated_unit="НУЗАН")
+
+            with patch(
+                "services.teacher_account_admin.get_mock_teacher_by_id",
+                return_value={"auth_id": "teacher-2", "unit": "БУЗАН"},
+            ):
+                with self.assertRaises(HTTPException) as unassigned_teacher_error:
+                    require_manageable_teacher(manager, "teacher-2")
+
+        self.assertEqual(changed_unit_error.exception.status_code, 403)
+        self.assertEqual(unassigned_teacher_error.exception.status_code, 403)
+
+    def test_manageable_account_listing_is_scoped_to_manager_units(self):
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"})
+        teachers = [
+            {"auth_id": "teacher-1", "email": "one@moes.edu.mn", "unit": "БУЗАН"},
+            {"auth_id": "teacher-2", "email": "two@moes.edu.mn", "unit": "НУЗАН"},
+        ]
+
+        with (
+            patch("services.teacher_account_admin.mock_data_enabled", return_value=True),
+            patch("services.teacher_account_admin.load_mock_school_data", return_value={"teachers": teachers}),
+        ):
+            accounts = list_manageable_accounts("manager-1", manager=manager)
+
+        self.assertEqual([account["id"] for account in accounts], ["teacher-1"])
 
     def test_manager_creation_requires_valid_scope(self):
         with self.assertRaises(ValueError):

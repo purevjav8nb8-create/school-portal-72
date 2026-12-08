@@ -32,8 +32,6 @@ def get_teacher_records_for_review(
     user = require_admin(authorization)
     if view not in {"", "plans"}:
         raise HTTPException(status_code=422, detail="Материалын харагдац буруу байна.")
-    if (user.app_metadata or {}).get("role") == "manager" and view != "plans":
-        raise HTTPException(status_code=403, detail="Менежер зөвхөн хариуцах ангийн хөтөлбөр, төлөвлөгөөг харах эрхтэй.")
     return list_teacher_records(user, plans_only=view == "plans")
 
 
@@ -107,7 +105,7 @@ def remove_program_plan(
     user_id: str,
     authorization: str | None = Header(default=None),
 ):
-    user = require_primary_admin(authorization)
+    user = require_admin(authorization)
     delete_program_plan(user_id, reviewer=user)
     return {"deleted": True}
 
@@ -118,7 +116,7 @@ def remove_teacher_program_plan(
     plan_id: str,
     authorization: str | None = Header(default=None),
 ):
-    user = require_primary_admin(authorization)
+    user = require_admin(authorization)
     delete_program_plan(user_id, plan_id, reviewer=user)
     return {"deleted": True}
 
@@ -172,5 +170,5 @@ def set_activity_review(
     review: ActivityReview,
     authorization: str | None = Header(default=None),
 ):
-    require_primary_admin(authorization)
-    return {"activity": review_activity(user_id, activity_id, review)}
+    user = require_admin(authorization)
+    return {"activity": review_activity(user_id, activity_id, review, reviewer=user)}

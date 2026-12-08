@@ -10,6 +10,7 @@ import useAdminReviewPanel from './useAdminReviewPanel';
 interface Props {
   summaryOnly?: boolean;
   isPrimaryAdmin?: boolean;
+  allowDelete?: boolean;
   selectedBand: GradeBand;
   setSelectedBand: (band: GradeBand) => void;
   selectedSubject: string;
@@ -22,6 +23,7 @@ interface Props {
 export default function AdminReviewPanel({
   summaryOnly = false,
   isPrimaryAdmin = false,
+  allowDelete = false,
   selectedBand,
   setSelectedBand,
   selectedSubject,
@@ -91,7 +93,7 @@ export default function AdminReviewPanel({
         onReturn={(userId, planId, reason) => returnPlan(userId, planId, reason)}
         onGeminiReview={(userId, planId) => void recheckPlanWithGemini(userId, planId)}
         onDelete={(userId, planId) => void deletePlan(userId, planId)}
-        allowDelete={isPrimaryAdmin}
+        allowDelete={allowDelete}
       />}
     </section>
   );

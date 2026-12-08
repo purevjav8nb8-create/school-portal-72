@@ -83,12 +83,13 @@ export default function AdminDashboardView({
               teachers={teachers}
               onTeachersAdded={onTeachersAdded}
               onTeacherRemoved={onTeacherRemoved}
-              canManagePasswords={user.role === 'admin'}
+              canManagePasswords
+              canManageTeacherAccounts
               canCreateManagers={user.role === 'admin'}
               allowedTeacherUnits={user.role === 'manager' ? [...managerAllowedUnits] : ['БАЗАН', 'БУЗАН', 'НУЗАН']}
             />
           </div>
-          {user.role === 'admin' && <button
+          {(user.role === 'admin' || user.role === 'manager') && <button
             type="button"
             onClick={() => (onCategoryChange ?? setActiveCategory)('Data ашиглалт')}
             className="xstyle-e5c2479092 dashboard-data-usage-button" style={{ "background": (activeCategory === 'Data ашиглалт' ? 'var(--school-accent-active)' : 'var(--school-accent)') }}
@@ -121,7 +122,7 @@ export default function AdminDashboardView({
                 setSelectedMonth={setSelectedMonth}
                 onSelectTeacher={onTeacherSelect}
                 onAttendanceChange={onAttendanceChange}
-                canManagePublicHolidays={user.role === 'admin'}
+                canManagePublicHolidays
               />
             )}
             {activeCategory === 'Сургалт' && <AdminTrainingPanel
@@ -129,7 +130,7 @@ export default function AdminDashboardView({
               unreadNotificationKeys={unreadNotificationKeys}
               onTrainingViewed={(id) => onNotificationItemViewed('Сургалт', id)}
             />}
-            {activeCategory === 'Хуваарь' && <AcademicSchedulePanel managerMode={user.role === 'manager'} />}
+            {activeCategory === 'Хуваарь' && <AcademicSchedulePanel />}
             {activeCategory === 'Үнэлгээ' && <AdminReviewPanel
               summaryOnly
               selectedBand={reportGradeBand}
@@ -141,6 +142,7 @@ export default function AdminDashboardView({
             />}
             {activeCategory === 'Хянах' && <AdminReviewPanel
               isPrimaryAdmin={user.role === 'admin'}
+              allowDelete={user.role === 'admin' || user.role === 'manager'}
               selectedBand={reportGradeBand}
               setSelectedBand={setReportGradeBand}
               selectedSubject={reportSubject}
@@ -190,7 +192,13 @@ export default function AdminDashboardView({
           showExternalLinks
         />}
       </div>
-      <TeacherDetailModal teacher={selectedTeacher} selectedMonth={selectedMonth} onClose={onCloseTeacher} onTeacherUpdated={onTeacherUpdated} />
+      <TeacherDetailModal
+        teacher={selectedTeacher}
+        selectedMonth={selectedMonth}
+        allowedTeacherUnits={user.role === 'manager' ? [...managerAllowedUnits] : ['БАЗАН', 'БУЗАН', 'НУЗАН']}
+        onClose={onCloseTeacher}
+        onTeacherUpdated={onTeacherUpdated}
+      />
     </main>
   );
 }

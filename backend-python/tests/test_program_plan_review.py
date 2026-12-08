@@ -3,11 +3,12 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi import BackgroundTasks, HTTPException
-from schemas.teacher_records import ProgramPlanReturn, ProgramPlanReview
+from schemas.teacher_records import ActivityReview, ProgramPlanReturn, ProgramPlanReview
 from services.teacher_records import (
     list_teacher_records,
     queue_existing_program_plan_review,
     return_program_plan,
+    review_activity,
     review_program_plan,
 )
 from services.teacher_portal_profile import get_my_program_plans
@@ -164,6 +165,45 @@ class ProgramPlanReviewTests(unittest.TestCase):
         self.assertEqual([plan["grade"] for plan in result[0]["program_plans"]], [6, 9])
         self.assertEqual(result[0]["activities"], [])
 
+    def test_manager_review_summary_loads_records_for_scoped_teachers(self):
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"})
+        profiles = [
+            {"user_id": "primary-teacher", "role": "teacher", "unit": "БАЗАН"},
+            {"user_id": "secondary-teacher", "role": "teacher", "unit": "БУЗАН"},
+        ]
+        portal_data = {
+            "secondary-teacher": {
+                "program_plans": [{"id": "plan-6", "grade": 6, "subject": "Математик"}],
+                "activities": [{"id": "activity-1"}],
+                "evaluations": [{"id": "evaluation-1"}],
+            },
+        }
+
+        with (
+            patch("services.teacher_records.mock_data_enabled", return_value=False),
+            patch("services.teacher_records.curriculum_alignment_enabled", return_value=False),
+            patch("services.teacher_records.list_teacher_profiles", return_value=profiles),
+            patch("services.teacher_records.list_teacher_portal_data_by_id", return_value=portal_data) as load_portal,
+            patch("services.teacher_records.list_curriculum_reviews", return_value={}),
+        ):
+            result = list_teacher_records(manager)
+
+        load_portal.assert_called_once_with(
+            collections=(
+                "program_plans",
+                "trainings",
+                "evaluations",
+                "activities",
+                "awards",
+                "professional_degrees",
+                "teaching_classes",
+            ),
+            teacher_ids={"secondary-teacher"},
+        )
+        self.assertEqual([record["user_id"] for record in result], ["secondary-teacher"])
+        self.assertEqual(result[0]["activities"], [{"id": "activity-1"}])
+        self.assertEqual(result[0]["evaluations"], [{"id": "evaluation-1"}])
+
     def test_manager_cannot_review_plan_outside_assigned_grade_band(self):
         manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"})
         teacher = SimpleNamespace(id="teacher-1", email="teacher@moes.edu.mn", unit="БУЗАН")
@@ -210,6 +250,32 @@ class ProgramPlanReviewTests(unittest.TestCase):
                 )
 
         self.assertEqual(raised.exception.status_code, 403)
+        save.assert_not_called()
+
+    def test_manager_cannot_review_activity_from_unassigned_teacher_unit(self):
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"})
+        teacher = SimpleNamespace(id="teacher-1", email="teacher@moes.edu.mn")
+
+        with (
+            patch("services.teacher_records._get_teacher", return_value=teacher),
+            patch("services.teacher_records.mock_data_enabled", return_value=False),
+            patch(
+                "services.teacher_records.list_teacher_profiles",
+                return_value=[{"user_id": "teacher-1", "unit": "НУЗАН"}],
+            ),
+            patch("services.teacher_records.get_portal_collection") as get_activities,
+            patch("services.teacher_records.replace_portal_collection") as save,
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                review_activity(
+                    "teacher-1",
+                    "activity-1",
+                    ActivityReview(status="approved"),
+                    reviewer=manager,
+                )
+
+        self.assertEqual(raised.exception.status_code, 403)
+        get_activities.assert_not_called()
         save.assert_not_called()
 
 

@@ -4,6 +4,7 @@ import pandas as pd
 from fastapi import HTTPException, UploadFile
 
 from schemas.teachers import TeacherCreate
+from services.manager_access import require_manager_unit
 from services.teacher_accounts import create_teacher_account
 
 
@@ -36,7 +37,7 @@ def _normalize_columns(frame: pd.DataFrame) -> pd.DataFrame:
     return frame
 
 
-def import_teacher_file(file: UploadFile) -> dict[str, list[dict[str, Any]]]:
+def import_teacher_file(file: UploadFile, manager: Any = None) -> dict[str, list[dict[str, Any]]]:
     suffix = (file.filename or "").lower().rsplit(".", 1)[-1]
     try:
         if suffix == "xlsx":
@@ -67,6 +68,7 @@ def import_teacher_file(file: UploadFile) -> dict[str, list[dict[str, Any]]]:
                 value = row.get(key)
                 if value is not None and not pd.isna(value) and str(value).strip():
                     values[key] = str(value).strip()
+            require_manager_unit(manager, values["unit"])
             created.append(create_teacher_account(TeacherCreate(**values)))
         except Exception as error:
             detail = error.detail if isinstance(error, HTTPException) else "Мөрийн мэдээлэл хүчинтэй биш."

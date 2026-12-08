@@ -59,16 +59,18 @@ def _get_teacher(user_id: str):
 def _require_manager_plan_access(reviewer: Any, teacher: Any, plan: dict[str, Any]) -> None:
     if (getattr(reviewer, "app_metadata", None) or {}).get("role") != "manager":
         return
-    if mock_data_enabled():
-        unit = getattr(teacher, "unit", "")
-    else:
-        profile = next(
-            (item for item in list_teacher_profiles() if str(item.get("user_id")) == str(teacher.id)),
-            None,
-        )
-        unit = profile.get("unit", "") if profile else ""
-    require_manager_unit(reviewer, str(unit or ""))
+    require_manager_unit(reviewer, _teacher_unit(teacher))
     require_manager_plan(reviewer, plan)
+
+
+def _teacher_unit(teacher: Any) -> str:
+    if mock_data_enabled():
+        return str(getattr(teacher, "unit", "") or "")
+    profile = next(
+        (item for item in list_teacher_profiles() if str(item.get("user_id")) == str(teacher.id)),
+        None,
+    )
+    return str(profile.get("unit", "") or "") if profile else ""
 
 
 def list_teacher_records(request_user: Any = None, plans_only: bool = False) -> list[dict[str, Any]]:
@@ -146,11 +148,11 @@ def list_teacher_records(request_user: Any = None, plans_only: bool = False) -> 
                     or ([teacher["program_plan"]] if isinstance(teacher.get("program_plan"), dict) else []),
                     teacher["auth_id"],
                 ),
-                "trainings": [] if is_manager or plans_only else teacher.get("trainings", []),
-                "activities": [] if is_manager or plans_only else teacher.get("activities", []),
-                "evaluations": [] if is_manager or plans_only else teacher.get("evaluations", []),
-                "awards": [] if is_manager or plans_only else teacher.get("awards", []),
-                "professional_degrees": [] if is_manager or plans_only else teacher.get("professional_degrees", []),
+                "trainings": [] if plans_only else teacher.get("trainings", []),
+                "activities": [] if plans_only else teacher.get("activities", []),
+                "evaluations": [] if plans_only else teacher.get("evaluations", []),
+                "awards": [] if plans_only else teacher.get("awards", []),
+                "professional_degrees": [] if plans_only else teacher.get("professional_degrees", []),
                 "teaching_classes_updated_at": teacher.get("teaching_classes_updated_at"),
             }
             for teacher in teachers
@@ -164,21 +166,27 @@ def list_teacher_records(request_user: Any = None, plans_only: bool = False) -> 
             and (not is_manager or str(profile.get("unit") or "") in allowed_units)
         ]
         teacher_ids = {str(profile["user_id"]) for profile in profiles if profile.get("user_id")}
+    if plans_only:
         portal_data_by_id = list_teacher_portal_data_by_id(
             collections=("program_plans",),
             teacher_ids=teacher_ids,
         )
+    else:
+        portal_data_by_id = list_teacher_portal_data_by_id(
+            collections=(
+                "program_plans",
+                "trainings",
+                "evaluations",
+                "activities",
+                "awards",
+                "professional_degrees",
+                "teaching_classes",
+            ),
+            teacher_ids=teacher_ids if is_manager else None,
+        )
+    if is_manager or plans_only:
         gemini_reviews = list_curriculum_reviews(teacher_ids)
     else:
-        portal_data_by_id = list_teacher_portal_data_by_id(collections=(
-            "program_plans",
-            "trainings",
-            "evaluations",
-            "activities",
-            "awards",
-            "professional_degrees",
-            "teaching_classes",
-        ))
         gemini_reviews = list_curriculum_reviews()
     records = []
     admin_email = os.getenv("ADMIN_EMAIL", "admin@moes.edu.mn").lower()
@@ -202,11 +210,11 @@ def list_teacher_records(request_user: Any = None, plans_only: bool = False) -> 
                 "subject": profile.get("subject", ""),
             },
             "program_plans": enrich_plans(plans, user_id),
-            "trainings": [] if is_manager or plans_only else portal.get("trainings", []),
-            "activities": [] if is_manager or plans_only else portal.get("activities", []),
-            "evaluations": [] if is_manager or plans_only else portal.get("evaluations", []),
-            "awards": [] if is_manager or plans_only else portal.get("awards", []),
-            "professional_degrees": [] if is_manager or plans_only else portal.get("professional_degrees", []),
+            "trainings": [] if plans_only else portal.get("trainings", []),
+            "activities": [] if plans_only else portal.get("activities", []),
+            "evaluations": [] if plans_only else portal.get("evaluations", []),
+            "awards": [] if plans_only else portal.get("awards", []),
+            "professional_degrees": [] if plans_only else portal.get("professional_degrees", []),
             "teaching_classes_updated_at": portal.get("teaching_classes_updated_at"),
         })
     return records
@@ -330,8 +338,15 @@ def create_program_plan_approval_pdf(user_id: str, approver: Any, plan_id: str |
     return create_approved_pdf(program_plan["documentUrl"], assets["composite_url"])
 
 
-def review_activity(user_id: str, activity_id: str, review: ActivityReview) -> dict[str, Any]:
+def review_activity(
+    user_id: str,
+    activity_id: str,
+    review: ActivityReview,
+    reviewer: Any = None,
+) -> dict[str, Any]:
     user = _get_teacher(user_id)
+    if (getattr(reviewer, "app_metadata", None) or {}).get("role") == "manager":
+        require_manager_unit(reviewer, _teacher_unit(user))
     activities = get_portal_collection(str(user.id), "activities")
     activity = next((item for item in activities if item.get("id") == activity_id), None)
     if activity is None:

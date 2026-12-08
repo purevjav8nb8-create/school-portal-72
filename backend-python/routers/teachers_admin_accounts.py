@@ -11,6 +11,7 @@ from services.teacher_accounts import (
     create_manager_account,
     delete_teacher_account,
     list_manageable_accounts,
+    require_manageable_teacher,
     update_account_password,
     update_manager_unit,
     update_teacher_account,
@@ -53,8 +54,8 @@ def update_manager_responsible_unit(
 
 @router.get("/users")
 def get_manageable_users(authorization: str | None = Header(default=None)):
-    user = require_primary_admin(authorization)
-    return list_manageable_accounts(str(user.id))
+    user = require_admin(authorization)
+    return list_manageable_accounts(str(user.id), manager=user)
 
 
 @router.put("/users/{user_id}/password")
@@ -63,7 +64,8 @@ def update_user_password(
     password: PasswordUpdate,
     authorization: str | None = Header(default=None),
 ):
-    require_primary_admin(authorization)
+    user = require_admin(authorization)
+    require_manageable_teacher(user, user_id)
     update_account_password(user_id, password)
     return {"updated": True}
 
@@ -74,7 +76,8 @@ def edit_teacher(
     teacher: TeacherUpdate,
     authorization: str | None = Header(default=None),
 ):
-    require_primary_admin(authorization)
+    user = require_admin(authorization)
+    require_manageable_teacher(user, user_id, updated_unit=teacher.unit)
     return {"teacher": update_teacher_account(user_id, teacher)}
 
 
@@ -83,7 +86,8 @@ def remove_teacher(
     user_id: str,
     authorization: str | None = Header(default=None),
 ):
-    require_primary_admin(authorization)
+    user = require_admin(authorization)
+    require_manageable_teacher(user, user_id)
     delete_teacher_account(user_id)
     return {"deleted": True}
 
@@ -93,5 +97,5 @@ def bulk_add_teachers(
     file: UploadFile = File(...),
     authorization: str | None = Header(default=None),
 ):
-    require_primary_admin(authorization)
-    return import_teacher_file(file)
+    user = require_admin(authorization)
+    return import_teacher_file(file, manager=user)

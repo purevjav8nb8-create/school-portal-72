@@ -16,11 +16,12 @@ import {
 interface Props {
   teacher: Teacher | null;
   selectedMonth: string;
+  allowedTeacherUnits: Array<Teacher['unit']>;
   onClose: () => void;
   onTeacherUpdated: (teacher: Teacher) => void;
 }
 
-export default function TeacherDetailModal({ teacher, selectedMonth, onClose, onTeacherUpdated }: Props) {
+export default function TeacherDetailModal({ teacher, selectedMonth, allowedTeacherUnits, onClose, onTeacherUpdated }: Props) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -174,6 +175,7 @@ export default function TeacherDetailModal({ teacher, selectedMonth, onClose, on
           savingSubstitute={savingSubstitute}
           onSaveSubstitute={() => void saveSubstitute()}
           homeroomClasses={homeroomClasses}
+          allowedTeacherUnits={allowedTeacherUnits}
         />
       </section>
     </div>

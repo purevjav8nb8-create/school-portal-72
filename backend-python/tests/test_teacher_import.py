@@ -1,5 +1,6 @@
 import unittest
 from io import BytesIO
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi import UploadFile
@@ -27,6 +28,23 @@ class TeacherImportTests(unittest.TestCase):
         self.assertEqual(teacher.medle_pass, "medle-password")
         self.assertEqual(teacher.moes_id, "moes-user")
         self.assertEqual(teacher.moes_pass, "moes-password")
+
+    def test_manager_import_rejects_rows_outside_assigned_unit(self):
+        content = (
+            "first_name,last_name,email,unit,subject\n"
+            "Test,Teacher,teacher1@moes.edu.mn,БАЗАН,Математик\n"
+            "Test,Teacher,teacher2@moes.edu.mn,НУЗАН,Математик\n"
+        ).encode("utf-8")
+        upload = UploadFile(filename="teachers.csv", file=BytesIO(content))
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["primary"]})
+
+        with patch("services.teacher_import.create_teacher_account", side_effect=lambda teacher: {"email": teacher.email}) as create:
+            result = import_teacher_file(upload, manager=manager)
+
+        self.assertEqual(result["created"], [{"email": "teacher1@moes.edu.mn"}])
+        self.assertEqual(len(result["failed"]), 1)
+        self.assertIn("Энэ нэгжийн багшид хандах эрхгүй", result["failed"][0]["detail"])
+        create.assert_called_once()
 
 
 if __name__ == "__main__":

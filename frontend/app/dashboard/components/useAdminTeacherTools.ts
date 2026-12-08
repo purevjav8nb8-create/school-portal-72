@@ -144,10 +144,10 @@ export default function useAdminTeacherTools(
     setMessage('Менежерийн хариуцах ЗАН шинэчлэгдлээ.');
   }, 'Менежерийн хариуцах ЗАН шинэчлэгдсэнгүй.');
 
-  const downloadTemplate = () => {
+  const downloadTemplate = (exampleUnit: Teacher['unit'] = 'БАЗАН') => {
     const csv = [
       'first_name,last_name,email,unit,subject,password,esis_id,esis_pass,medle_id,medle_pass,moes_id,moes_pass',
-      'Болормаа,Бат,bagsh@moes.edu.mn,БАЗАН,Математик,,,,,,,',
+      `Болормаа,Бат,bagsh@moes.edu.mn,${exampleUnit},Математик,,,,,,,`,
     ].join('\n');
     const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');

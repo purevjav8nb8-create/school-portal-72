@@ -32,12 +32,13 @@ interface Props {
   savingSubstitute: boolean;
   onSaveSubstitute: () => void;
   homeroomClasses: NonNullable<Teacher['teaching_classes']>;
+  allowedTeacherUnits: Array<Teacher['unit']>;
 }
 
 export default function TeacherDetailBody({
   teacher, selectedMonth, editing, form, setForm, saving, errorMessage, onSaveTeacher,
   onCancelEdit, records, rate, overtimeTeacher, overtimeHours, academicYear,
-  substituteDraft, setSubstituteDraft, savingSubstitute, onSaveSubstitute, homeroomClasses,
+  substituteDraft, setSubstituteDraft, savingSubstitute, onSaveSubstitute, homeroomClasses, allowedTeacherUnits,
 }: Props) {
   return (
     <div className={styles.body}>
@@ -46,7 +47,7 @@ export default function TeacherDetailBody({
           <label className={styles.field}>Овог<input className={styles.input} required value={form.last_name} onChange={(event) => setForm({ ...form, last_name: event.target.value })} /></label>
           <label className={styles.field}>Нэр<input className={styles.input} required value={form.first_name} onChange={(event) => setForm({ ...form, first_name: event.target.value })} /></label>
           <label className={styles.field}>Нэгж<select className={styles.input} value={form.unit} onChange={(event) => setForm({ ...form, unit: event.target.value as Teacher['unit'], subject: '' })}>
-            <option value="БАЗАН">БАЗАН</option><option value="БУЗАН">БУЗАН</option><option value="НУЗАН">НУЗАН</option>
+            {allowedTeacherUnits.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
           </select></label>
           <label className={styles.field}>Заах хичээл<select className={styles.input} required value={form.subject} onChange={(event) => setForm({ ...form, subject: event.target.value })}>
             <option value="" disabled>Заах хичээл сонгох</option>

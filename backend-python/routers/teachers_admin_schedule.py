@@ -26,7 +26,6 @@ from services.school_schedule import (
 from services.teacher_auth import (
     get_authenticated_user,
     require_admin,
-    require_primary_admin,
 )
 
 router = APIRouter()
@@ -48,7 +47,7 @@ def set_academic_year(
     structure: AcademicYearUpdate,
     authorization: str | None = Header(default=None),
 ):
-    user = require_primary_admin(authorization)
+    user = require_admin(authorization)
     return save_academic_year(structure, user)
 
 
@@ -57,7 +56,7 @@ def remove_academic_year(
     academic_year: str = Path(pattern=r"^\d{4}-\d{4}$"),
     authorization: str | None = Header(default=None),
 ):
-    require_primary_admin(authorization)
+    require_admin(authorization)
     delete_academic_year(academic_year)
     return {"deleted": True}
 
@@ -67,7 +66,7 @@ def get_teacher_schedule_template(
     academic_year: str = Path(pattern=r"^\d{4}-\d{4}$"),
     authorization: str | None = Header(default=None),
 ):
-    require_primary_admin(authorization)
+    require_admin(authorization)
     return Response(
         content=create_schedule_template(academic_year),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -81,7 +80,7 @@ def export_teacher_schedule(
     term_id: str | None = None,
     authorization: str | None = Header(default=None),
 ):
-    require_primary_admin(authorization)
+    require_admin(authorization)
     return Response(
         content=create_saved_schedule_export(academic_year, term_id),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -106,7 +105,7 @@ def upload_teacher_schedule(
     term_id: str | None = None,
     authorization: str | None = Header(default=None),
 ):
-    user = require_primary_admin(authorization)
+    user = require_admin(authorization)
     return import_teacher_schedule(academic_year, file, user, term_id)
 
 
@@ -146,7 +145,7 @@ def add_public_holiday(
     authorization: str | None = Header(default=None),
     year: int = Path(ge=1900, le=2200),
 ):
-    user = require_primary_admin(authorization)
+    user = require_admin(authorization)
     return save_public_holiday(year, holiday, user)
 
 
@@ -156,7 +155,7 @@ def add_public_holidays(
     authorization: str | None = Header(default=None),
     year: int = Path(ge=1900, le=2200),
 ):
-    user = require_primary_admin(authorization)
+    user = require_admin(authorization)
     return save_public_holidays(year, holidays, user)
 
 
@@ -166,7 +165,7 @@ def remove_public_holiday(
     authorization: str | None = Header(default=None),
     year: int = Path(ge=1900, le=2200),
 ):
-    require_primary_admin(authorization)
+    require_admin(authorization)
     delete_public_holiday(year, holiday_date)
     return {"deleted": True}
 

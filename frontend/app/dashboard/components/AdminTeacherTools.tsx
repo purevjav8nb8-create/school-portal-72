@@ -14,11 +14,12 @@ interface Props {
   onTeachersAdded: (teachers: Teacher[]) => void;
   onTeacherRemoved: (authId: string) => void;
   canManagePasswords: boolean;
+  canManageTeacherAccounts: boolean;
   canCreateManagers: boolean;
   allowedTeacherUnits: Array<Teacher['unit']>;
 }
 
-export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacherRemoved, canManagePasswords, canCreateManagers, allowedTeacherUnits }: Props) {
+export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacherRemoved, canManagePasswords, canManageTeacherAccounts, canCreateManagers, allowedTeacherUnits }: Props) {
   const tools = useAdminTeacherTools(onTeachersAdded, onTeacherRemoved);
   const [panel, setPanel] = useState<'menu' | 'add' | 'delete' | 'reset' | 'manager-unit'>('menu');
   const fileInput = useRef<HTMLInputElement>(null);
@@ -42,14 +43,14 @@ export default function AdminTeacherTools({ teachers, onTeachersAdded, onTeacher
       {(close) => <>
         {panel === 'menu' ? <div className="xstyle-527b1a1e27">
           <button type="button" disabled={tools.busy} onClick={() => setPanel('add')} className="xstyle-15d0092c01"><UserPlus size={16} aria-hidden="true" /> Багш нэмэх</button>
-          {canCreateManagers && <>
+          {canManageTeacherAccounts && <>
             <button type="button" disabled={tools.busy} onClick={() => { close(); fileInput.current?.click(); }} className="xstyle-15d0092c01"><FileUp size={16} aria-hidden="true" /> Файлаар оруулах</button>
             <button type="button" disabled={tools.busy} onClick={() => setPanel('delete')} className="xstyle-15d0092c01"><Trash2 size={16} aria-hidden="true" /> Багш устгах</button>
-            <button type="button" disabled={tools.busy} onClick={() => { tools.downloadTemplate(); close(); }} className="xstyle-15d0092c01"><FileSpreadsheet size={16} aria-hidden="true" /> Загвар татах</button>
+            <button type="button" disabled={tools.busy} onClick={() => { tools.downloadTemplate(allowedTeacherUnits[0] ?? 'БАЗАН'); close(); }} className="xstyle-15d0092c01"><FileSpreadsheet size={16} aria-hidden="true" /> Загвар татах</button>
             <button type="button" disabled={tools.busy} onClick={() => { close(); void tools.downloadTeacherDirectory(); }} className="xstyle-15d0092c01"><Download size={16} aria-hidden="true" /> Багшийн жагсаалт татах</button>
           </>}
           {canManagePasswords && <button type="button" disabled={tools.busy} onClick={() => { tools.loadUsers(); setPanel('reset'); }} className="xstyle-15d0092c01"><KeyRound size={16} aria-hidden="true" /> Нууц үг солих</button>}
-          {canManagePasswords && <button type="button" disabled={tools.busy} onClick={() => { tools.loadUsers(); setPanel('manager-unit'); }} className="xstyle-15d0092c01"><Building2 size={16} aria-hidden="true" /> Менежерийн ЗАН тохируулах</button>}
+          {canCreateManagers && <button type="button" disabled={tools.busy} onClick={() => { tools.loadUsers(); setPanel('manager-unit'); }} className="xstyle-15d0092c01"><Building2 size={16} aria-hidden="true" /> Менежерийн ЗАН тохируулах</button>}
           {canCreateManagers && <small className="xstyle-9115531ad0">Загвар файлд Gmail/Mozaik, Их Нүүдэл, Medle Office, MOES-ийн нэвтрэх мэдээллийн баганууд орсон.</small>}
         </div> : panel === 'delete' ? <>
           {backButton}
