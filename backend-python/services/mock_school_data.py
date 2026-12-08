@@ -75,7 +75,12 @@ def update_mock_teacher_classes(auth_id: str, classes: list[dict[str, Any]]) -> 
     data = load_mock_school_data()
     for teacher in data["teachers"]:
         if teacher.get("auth_id") == auth_id:
-            teacher["teaching_classes"] = classes
+            current_classes = teacher.get("teaching_classes", [])
+            non_homeroom_classes = [
+                item for item in current_classes
+                if not item.get("homeroom")
+            ]
+            teacher["teaching_classes"] = [*non_homeroom_classes, *classes]
             teacher["teaching_classes_updated_at"] = datetime.now(timezone.utc).isoformat()
             path = Path(os.getenv("MOCK_DATA_FILE", str(DEFAULT_DATA_PATH)))
             with path.open("w", encoding="utf-8") as file:

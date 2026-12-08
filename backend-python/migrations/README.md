@@ -2,7 +2,7 @@
 
 SQL migration-уудыг [`school_portal_setup.sql`](./school_portal_setup.sql) файлд анхны хамаарлын дарааллаар нэгтгэсэн. Үүнд хуучин Auth metadata-аас өгөгдөл шилжүүлэх алхмууд орсон.
 
-Шинэ Supabase төсөлд уг файлыг нэг удаа бүхэлд нь ажиллуулахад одоогийн schema, realtime cache invalidation болон улирлын хуваарийн атомик merge RPC-үүд үүснэ. `fill_test_external_credentials.sql` нь зөвхөн туршилтын өгөгдөл тул setup-д зориуд оруулаагүй.
+Шинэ Supabase төсөлд уг файлыг нэг удаа бүхэлд нь ажиллуулахад одоогийн schema, realtime cache invalidation болон атомик хадгалалтын RPC-үүд үүснэ. `fill_test_external_credentials.sql` нь зөвхөн туршилтын өгөгдөл тул setup-д зориуд оруулаагүй.
 
 ## Суралцахуйн зорилт ба олон төлөвлөгөө
 
@@ -32,7 +32,7 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 
 ## Realtime кэш ба зэрэгцээ хуваарь импортлох
 
-Шинэ төсөлд [`20261208_dashboard_cache_version.sql`](./20261208_dashboard_cache_version.sql) болон [`20261209_atomic_schedule_import.sql`](./20261209_atomic_schedule_import.sql)-ийн өөрчлөлтүүд `school_portal_setup.sql`-д багтсан. Одоо байгаа төсөлд эхний migration нь бүх хэрэглэгчийн самбарын кэшийг өгөгдөл өөрчлөгдөхөд шинэчилж, хоёр дахь нь өөр өөр улирлын хуваарийг зэрэг импортлоход нэгнийх нь шинэ мөр нөгөөгийн хуучин хувилбараар дарагдахаас хамгаална. Эдгээр migration өмнө нь ажиллаагүй бол одоо байгаа төсөлд хувилбарт SQL файлуудыг тус тусад нь, дарааллаар ажиллуулна.
+Шинэ төсөлд [`20261208_dashboard_cache_version.sql`](./20261208_dashboard_cache_version.sql), [`20261209_atomic_schedule_import.sql`](./20261209_atomic_schedule_import.sql), [`20261210_atomic_teacher_class_replace.sql`](./20261210_atomic_teacher_class_replace.sql)-ийн өөрчлөлтүүд `school_portal_setup.sql`-д багтсан. Одоо байгаа төсөлд эхний migration нь бүх хэрэглэгчийн самбарын кэшийг өгөгдөл өөрчлөгдөхөд шинэчилж, дараагийнх нь өөр өөр улирлын хуваарийг зэрэг импортлоход хамгаалж, сүүлийнх нь даасан анги болон хуваарийн мөрүүдийг зэрэг солиход зөрчилдөхөөс сэргийлнэ. Эдгээр migration өмнө нь ажиллаагүй бол backend хувилбарыг deploy хийхээс өмнө SQL Editor дээр тус тусад нь ажиллуулна.
 
 ## Одоо ажиллаж байгаа Supabase төсөл
 

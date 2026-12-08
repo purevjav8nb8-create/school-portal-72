@@ -118,6 +118,56 @@ def delete_portal_record(user, collection: str, record_id: str) -> None:
         raise HTTPException(status_code=404, detail="Бүртгэл олдсонгүй.")
 
 
+def _replace_teaching_classes(
+    user,
+    values: list[dict[str, Any]],
+    homerooms_only: bool,
+) -> None:
+    if not isinstance(values, list):
+        raise ValueError("teaching_classes must be a list")
+    name, email = common._teacher_details(user)
+    classes = []
+    for value in values:
+        payload = dict(value)
+        if homerooms_only:
+            payload["homeroom"] = True
+            payload["weekly_hours"] = 0
+            payload["id"] = f"homeroom:{payload['grade']}:{payload['section']}"
+        else:
+            payload["id"] = str(payload.get("id") or uuid4())
+        classes.append(payload)
+
+    common._execute(
+        common._client().rpc(
+            "replace_teacher_teaching_classes",
+            {
+                "p_teacher_id": str(user.id),
+                "p_classes": classes,
+                "p_homerooms_only": homerooms_only,
+                "p_teacher_name": name,
+                "p_teacher_email": email,
+            },
+        ),
+        "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
+    )
+
+
+def replace_teacher_homeroom_classes(
+    user,
+    values: list[dict[str, Any]],
+) -> None:
+    if common.mock_data_enabled():
+        try:
+            common.update_mock_teacher_classes(str(user.id), values)
+            return
+        except KeyError as error:
+            raise HTTPException(status_code=404, detail="Загвар багш олдсонгүй.") from error
+        except RuntimeError as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
+
+    _replace_teaching_classes(user, values, homerooms_only=True)
+
+
 def replace_portal_collection(
     user,
     collection: str,
@@ -181,6 +231,10 @@ def replace_portal_collection(
             )
         return
 
+    if collection == "teaching_classes":
+        _replace_teaching_classes(user, values, homerooms_only=False)
+        return
+
     if not isinstance(values, list):
         raise ValueError(f"{collection} must be a list")
     if collection == "survey_responses":
@@ -224,21 +278,6 @@ def replace_portal_collection(
             client.table(table).upsert(rows, on_conflict="teacher_id,record_id"),
             "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
         )
-    if collection == "teaching_classes":
-        _delete_rows(table, user_id, {str(row["record_id"]) for row in rows})
-    if collection == "teaching_classes":
-        common._execute(
-            client.table("teacher_teaching_class_sets").upsert(
-                {
-                    "teacher_id": user_id,
-                    "updated_at": updated_at or datetime.now(timezone.utc).isoformat(),
-                },
-                on_conflict="teacher_id",
-            ),
-            "Багшийн мэдээллийг Supabase-д хадгалж чадсангүй.",
-        )
-
-
 def delete_program_plan(user, plan_id: str) -> None:
     if common.mock_data_enabled():
         teacher = common.get_mock_teacher_by_id(str(user.id))

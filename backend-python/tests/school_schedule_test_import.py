@@ -27,7 +27,7 @@ class SchoolScheduleImportTests(SchoolScheduleTestBase):
         with (
             patch("services.school_schedule_import._get_academic_year", return_value={"academic_year": "2026-2027"}),
             patch("services.school_schedule_import.list_teacher_profiles", return_value=self._timetable_profiles()),
-            patch("services.school_schedule_import.replace_portal_collection") as save_classes,
+            patch("services.school_schedule_import.replace_teacher_homeroom_classes") as save_classes,
             patch("services.school_schedule_import._client") as client_factory,
         ):
             client = Mock()
@@ -58,10 +58,10 @@ class SchoolScheduleImportTests(SchoolScheduleTestBase):
         self.assertEqual(lessons[3]["grade"], 10)
         self.assertEqual(lessons[3]["section"], "АБ")
         self.assertEqual(save_classes.call_count, 2)
-        self.assertEqual(save_classes.call_args_list[0].args[2], [
+        self.assertEqual(save_classes.call_args_list[0].args[1], [
             {"grade": 6, "section": "А", "weekly_hours": 0, "homeroom": True},
         ])
-        self.assertEqual(save_classes.call_args_list[1].args[2], [])
+        self.assertEqual(save_classes.call_args_list[1].args[1], [])
 
     def test_school_timetable_rejects_scheduled_row_without_teacher_name(self):
         file = self._timetable_file([

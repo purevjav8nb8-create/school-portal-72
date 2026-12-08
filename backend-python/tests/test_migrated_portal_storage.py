@@ -11,6 +11,7 @@ from services.teacher_portal_storage import (
     delete_portal_record,
     delete_program_plan,
     replace_portal_collection,
+    replace_teacher_homeroom_classes,
     upsert_portal_record,
 )
 
@@ -57,6 +58,10 @@ class _Supabase:
 
     def table(self, name):
         self.calls.append(("table", name))
+        return _Query(self, name)
+
+    def rpc(self, name, params):
+        self.calls.append(("rpc", name, params))
         return _Query(self, name)
 
 
@@ -151,6 +156,53 @@ class MigratedPortalStorageTests(unittest.TestCase):
         self.assertEqual(len(writes), 1)
         self.assertEqual(writes[0][0:2], ("upsert", "teacher_activities"))
         self.assertEqual(writes[0][2]["payload"], item)
+
+    def test_teaching_class_replacement_uses_atomic_rpc(self):
+        client = _Supabase()
+        user = SimpleNamespace(
+            id="teacher-1",
+            email="teacher@example.edu",
+            user_metadata={"first_name": "T"},
+        )
+
+        with (
+            patch("services.teacher_portal_storage.supabase", client),
+            patch("services.teacher_portal_storage.mock_data_enabled", return_value=False),
+        ):
+            replace_portal_collection(user, "teaching_classes", [
+                {"id": "class-1", "grade": 5, "section": "А", "homeroom": True},
+            ])
+
+        rpc = next(call for call in client.calls if call[0] == "rpc")
+        self.assertEqual(rpc[1], "replace_teacher_teaching_classes")
+        self.assertFalse(rpc[2]["p_homerooms_only"])
+        self.assertEqual(rpc[2]["p_classes"][0]["id"], "class-1")
+        self.assertFalse(any(call[0] == "delete" for call in client.calls))
+
+    def test_homeroom_replacement_is_scoped_to_homeroom_rows(self):
+        client = _Supabase()
+        user = SimpleNamespace(
+            id="teacher-1",
+            email="teacher@example.edu",
+            user_metadata={"first_name": "T"},
+        )
+
+        with (
+            patch("services.teacher_portal_storage.supabase", client),
+            patch("services.teacher_portal_storage.mock_data_enabled", return_value=False),
+        ):
+            replace_teacher_homeroom_classes(user, [
+                {"grade": 5, "section": "А", "weekly_hours": 0, "homeroom": True},
+            ])
+
+        rpc = next(call for call in client.calls if call[0] == "rpc")
+        self.assertEqual(rpc[1], "replace_teacher_teaching_classes")
+        self.assertTrue(rpc[2]["p_homerooms_only"])
+        self.assertEqual(
+            rpc[2]["p_classes"][0]["id"],
+            "homeroom:5:А",
+        )
+        self.assertFalse(any(call[0] == "delete" for call in client.calls))
 
     def test_portal_record_delete_is_scoped_to_one_teacher_and_record(self):
         client = _Supabase({"teacher_evaluations": [{"record_id": "evaluation-1"}]})

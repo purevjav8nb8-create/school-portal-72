@@ -1,4 +1,3 @@
-from datetime import datetime, timezone
 from io import BytesIO
 from types import SimpleNamespace
 from typing import Any
@@ -8,7 +7,7 @@ from services.school_schedule_common import _MAX_UPLOAD_BYTES, _SCHEDULE_TABLE, 
 from services.school_schedule_year import _get_academic_year
 from services.school_schedule_parse_normalized import _parse_normalized_schedule_rows
 from services.school_schedule_parse_timetable import _parse_timetable_sheet
-from services.teacher_portal_storage import list_teacher_profiles, replace_portal_collection
+from services.teacher_portal_storage import list_teacher_profiles, replace_teacher_homeroom_classes
 
 def _load_schedule_workbook(file: UploadFile):
     suffix = (file.filename or "").lower().rsplit(".", 1)[-1]
@@ -82,7 +81,6 @@ def import_teacher_schedule(academic_year: str, file: UploadFile, user: Any, ter
         "Хуваарийг хадгалж чадсангүй.",
     )
     if homerooms is not None:
-        now = datetime.now(timezone.utc).isoformat()
         for teacher_id, classes in homerooms.items():
             profile = matched_profiles[teacher_id]
             teacher_user = SimpleNamespace(
@@ -94,11 +92,9 @@ def import_teacher_schedule(academic_year: str, file: UploadFile, user: Any, ter
                     "unit": profile.get("unit") or "",
                 },
             )
-            replace_portal_collection(
+            replace_teacher_homeroom_classes(
                 teacher_user,
-                "teaching_classes",
                 classes,
-                updated_at=now,
             )
     return {
         "imported_lessons": len(lessons),

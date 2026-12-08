@@ -22,16 +22,14 @@ class HomeroomClassUpdateTests(unittest.TestCase):
 
         with (
             patch("services.teacher_portal_submissions.mock_data_enabled", return_value=False),
-            patch("services.teacher_portal_submissions.replace_portal_collection") as save,
+            patch("services.teacher_portal_submissions.replace_teacher_homeroom_classes") as save,
         ):
             result = update_my_teaching_classes(user, submission)
 
         self.assertEqual(result, [{"grade": 10, "section": "А", "weekly_hours": 0, "homeroom": True}])
         save.assert_called_once_with(
             user,
-            "teaching_classes",
             [{"grade": 10, "section": "А", "weekly_hours": 0, "homeroom": True}],
-            updated_at=unittest.mock.ANY,
         )
 
     def test_teacher_cannot_set_a_homeroom_outside_their_unit(self):
@@ -45,7 +43,7 @@ class HomeroomClassUpdateTests(unittest.TestCase):
 
         with (
             patch("services.teacher_portal_submissions.mock_data_enabled", return_value=False),
-            patch("services.teacher_portal_submissions.replace_portal_collection") as save,
+            patch("services.teacher_portal_submissions.replace_teacher_homeroom_classes") as save,
         ):
             with self.assertRaises(HTTPException) as raised:
                 update_my_teaching_classes(user, submission)
@@ -71,16 +69,14 @@ class HomeroomClassUpdateTests(unittest.TestCase):
 
         with (
             patch("services.teacher_portal_submissions.mock_data_enabled", return_value=False),
-            patch("services.teacher_portal_submissions.replace_portal_collection") as save,
+            patch("services.teacher_portal_submissions.replace_teacher_homeroom_classes") as save,
         ):
             result = update_my_teaching_classes(user, submission)
 
         self.assertEqual(result, [])
         save.assert_called_once_with(
             user,
-            "teaching_classes",
             [],
-            updated_at=unittest.mock.ANY,
         )
 
 

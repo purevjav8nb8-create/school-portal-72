@@ -61,6 +61,14 @@ def replace_portal_collection(
     return _writes.replace_portal_collection(user, collection, values, updated_at)
 
 
+def replace_teacher_homeroom_classes(
+    user,
+    values: list[dict[str, Any]],
+) -> None:
+    _sync_dependencies()
+    return _writes.replace_teacher_homeroom_classes(user, values)
+
+
 def upsert_portal_record(user, collection: str, value: dict[str, Any]) -> dict[str, Any]:
     _sync_dependencies()
     return _writes.upsert_portal_record(user, collection, value)

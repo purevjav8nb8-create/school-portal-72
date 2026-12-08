@@ -11,6 +11,7 @@ from services.teacher_portal_common import validate_teacher_class
 from services.teacher_portal_storage import (
     delete_program_plan,
     get_portal_collection,
+    replace_teacher_homeroom_classes,
     replace_portal_collection,
     upsert_portal_record,
 )
@@ -52,11 +53,9 @@ def update_my_teaching_classes(user, submission: HomeroomClassesUpdate) -> list[
         except RuntimeError as error:
             raise HTTPException(status_code=503, detail=str(error)) from error
 
-    replace_portal_collection(
+    replace_teacher_homeroom_classes(
         user,
-        "teaching_classes",
         classes,
-        updated_at=datetime.now(timezone.utc).isoformat(),
     )
     return classes
 
