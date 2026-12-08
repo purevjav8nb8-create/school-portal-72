@@ -6,7 +6,13 @@ from unittest.mock import patch
 from fastapi import BackgroundTasks, HTTPException
 from cryptography.fernet import Fernet
 
-from services.curriculum_gemini_review import anonymize_text, queue_curriculum_review, _request_assessment
+from services.curriculum_gemini_review import (
+    AlignmentAssessment,
+    _request_assessment,
+    anonymize_text,
+    queue_curriculum_review,
+    review_submitted_plan,
+)
 from services.manager_gemini_credentials import (
     resolve_teacher_gemini_manager_id,
     save_manager_gemini_key,
@@ -99,13 +105,45 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
             },
         )
         with patch("services.curriculum_gemini_review.httpx.post", return_value=response) as post:
-            result = _request_assessment("secret-key", "Зорилт", "Төлөвлөгөө")
+            result = _request_assessment("secret-key", 7, "Математик", "Төлөвлөгөө")
 
         self.assertEqual(result.status, "aligned")
         args, kwargs = post.call_args
         self.assertNotIn("secret-key", args[0])
         self.assertEqual(kwargs["headers"]["x-goog-api-key"], "secret-key")
         self.assertIn("responseSchema", kwargs["json"]["generationConfig"])
+        prompt = kwargs["json"]["contents"][0]["parts"][0]["text"]
+        self.assertIn("Анги: 7", prompt)
+        self.assertIn("Хичээл: Математик", prompt)
+        self.assertIn("Тусдаа суралцахуйн удирдамж, зорилтын файл шаардахгүй", prompt)
+        self.assertIn("Төлөвлөгөө", prompt)
+        self.assertNotIn("Суралцахуйн зорилт:", prompt)
+
+    def test_submitted_plan_is_sent_to_gemini_without_uploaded_objectives(self):
+        assessment = AlignmentAssessment(
+            status="aligned",
+            summary="Нийцсэн",
+            evidence=["Зорилго, үнэлгээ нь төлөвлөгөөтэй тохирч байна."],
+            confidence=0.8,
+        )
+        with (
+            patch("services.curriculum_gemini_review.curriculum_ai_enabled", return_value=True),
+            patch("services.curriculum_gemini_review.mock_data_enabled", return_value=False),
+            patch("services.curriculum_gemini_review.resolve_teacher_gemini_manager_id", return_value="manager-1"),
+            patch("services.curriculum_gemini_review.get_manager_gemini_api_key", return_value="gemini-key"),
+            patch("services.curriculum_gemini_review._request_assessment", return_value=assessment) as request,
+            patch("services.curriculum_gemini_review._save_review") as save,
+        ):
+            review_submitted_plan("teacher-1", "plan-1", 7, "Математик", "Төлөвлөгөөний текст")
+
+        request.assert_called_once_with("gemini-key", 7, "Математик", "Төлөвлөгөөний текст")
+        save.assert_called_once_with(
+            "teacher-1",
+            "plan-1",
+            "manager-1",
+            "aligned",
+            assessment.model_dump(),
+        )
 
     def test_auto_resolves_manager_only_when_there_is_one(self):
         teacher = [{"user_id": "teacher-1", "assigned_manager_id": None}]

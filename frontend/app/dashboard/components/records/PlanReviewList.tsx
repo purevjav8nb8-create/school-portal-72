@@ -142,7 +142,7 @@ export default function PlanReviewList({
 }
 
 function AlignmentStatus({ plan }: { plan: AdminProgramPlan }) {
-  if (plan.gemini_review && plan.alignment_status === 'disabled') return null;
+  if (plan.alignment_status === 'disabled') return null;
   const statuses = {
     aligned: { label: 'Суралцахуйн зорилттой нийцсэн', color: '#15803d' },
     misaligned: { label: 'Суралцахуйн зорилттой нийцээгүй', color: '#dc2626' },
