@@ -1,5 +1,6 @@
 import os
 import secrets
+from datetime import timedelta
 
 from fastapi import APIRouter, Header, HTTPException
 
@@ -64,6 +65,23 @@ def run_scheduled_attendance(
 
     ensure_today_attendance()
     return {"status": "ok", "date": school_today().isoformat()}
+
+
+@router.post("/admin/attendance/backfill-yesterday")
+def backfill_yesterday_attendance(
+    x_attendance_cron_secret: str | None = Header(default=None),
+):
+    expected_secret = os.getenv("ATTENDANCE_CRON_SECRET", "")
+    if not expected_secret:
+        raise HTTPException(status_code=503, detail="Attendance scheduler secret is not configured.")
+    if not x_attendance_cron_secret or not secrets.compare_digest(
+        x_attendance_cron_secret, expected_secret
+    ):
+        raise HTTPException(status_code=401, detail="Invalid attendance scheduler secret.")
+
+    yesterday = school_today() - timedelta(days=1)
+    ensure_today_attendance(attendance_date=yesterday)
+    return {"status": "ok", "date": yesterday.isoformat()}
 
 
 router.include_router(schedule_router)

@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 
-from routers.teachers_admin import run_scheduled_attendance
+from routers.teachers_admin import backfill_yesterday_attendance, run_scheduled_attendance
 from services.attendance_automation import (
     ensure_today_attendance,
     has_teacher_identity,
@@ -71,6 +71,20 @@ class AttendanceAutomationTests(unittest.TestCase):
         ensure.assert_called_once_with()
         self.assertEqual(result, {"status": "ok", "date": "2026-12-08"})
 
+    def test_temporary_backfill_endpoint_targets_yesterday(self):
+        with (
+            patch.dict("os.environ", {"ATTENDANCE_CRON_SECRET": "expected-secret"}),
+            patch(
+                "routers.teachers_admin.school_today",
+                return_value=date(2026, 12, 10),
+            ),
+            patch("routers.teachers_admin.ensure_today_attendance") as ensure,
+        ):
+            result = backfill_yesterday_attendance("expected-secret")
+
+        ensure.assert_called_once_with(attendance_date=date(2026, 12, 9))
+        self.assertEqual(result, {"status": "ok", "date": "2026-12-09"})
+
     def test_auto_fills_today_only_and_does_not_backfill_missed_workdays(self):
         today = date(2026, 12, 8)
         teachers = [
@@ -131,6 +145,45 @@ class AttendanceAutomationTests(unittest.TestCase):
         update_attendance.assert_called_once_with(
             "teacher-1",
             {"date": today.isoformat(), "status": "Ирсэн"},
+        )
+
+    def test_attendance_backfill_uses_requested_date_and_preserves_existing_rows(self):
+        target_date = date(2026, 12, 9)
+        teachers = [
+            {"user_id": "teacher-1", "role": "teacher", "email": "one@moes.edu.mn"},
+            {"user_id": "teacher-2", "role": "teacher", "email": "two@moes.edu.mn"},
+        ]
+        holiday_query = Mock()
+        attendance_query = Mock()
+        holiday_query.select.return_value = holiday_query
+        holiday_query.eq.return_value = holiday_query
+        holiday_query.execute.return_value = SimpleNamespace(data=[])
+        attendance_query.select.return_value = attendance_query
+        attendance_query.eq.return_value = attendance_query
+        attendance_query.in_.return_value = attendance_query
+        attendance_query.upsert.return_value = attendance_query
+        attendance_query.execute.return_value = SimpleNamespace(data=[])
+
+        with (
+            patch("services.attendance_automation.mock_data_enabled", return_value=False),
+            patch("services.attendance_automation.supabase") as client,
+            patch("services.attendance_automation.storage._all_rows", return_value=[
+                {"teacher_id": "teacher-1", "attendance_date": target_date.isoformat(), "status": "Өвчтэй"},
+            ]),
+        ):
+            client.table.side_effect = [holiday_query, attendance_query, attendance_query]
+
+            ensure_today_attendance(teachers, attendance_date=target_date)
+
+        attendance_query.eq.assert_called_once_with("attendance_date", target_date.isoformat())
+        attendance_query.upsert.assert_called_once_with(
+            [{
+                "teacher_id": "teacher-2",
+                "attendance_date": target_date.isoformat(),
+                "status": "Ирсэн",
+            }],
+            on_conflict="teacher_id,attendance_date",
+            ignore_duplicates=True,
         )
 
     def test_attendance_edit_window_is_limited_to_the_last_30_days(self):
