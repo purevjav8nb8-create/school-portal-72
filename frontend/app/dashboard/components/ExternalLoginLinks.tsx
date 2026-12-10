@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
+import { Copy, Eye, EyeOff } from 'lucide-react';
 import { backendBaseUrl, fetchWithAuth } from '../../../lib/backendApi';
 import { LINKS } from '../constants/links';
 
@@ -30,6 +31,7 @@ export default function ExternalLoginLinks({
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [copyMessage, setCopyMessage] = useState('');
+  const [visibleFields, setVisibleFields] = useState({ username: false, password: false });
   const links: LoginLink[] = [
     { key: 'gmail', label: 'Gmail', url: LINKS.gmail, color: '#4055e8', logo: '/external-logos/gmail.png' },
     { key: 'medle', label: 'Medle Office', url: LINKS.medle, color: '#00796f', logo: '/external-logos/medle-office.svg' },
@@ -50,6 +52,7 @@ export default function ExternalLoginLinks({
     setCredentials(undefined);
     setErrorMessage('');
     setCopyMessage('');
+    setVisibleFields({ username: false, password: false });
     if (!enableCredentialCopy) {
       if (provider === 'gmail' && url && gmailPopup) {
         const expectedEmail = accountEmail?.trim();
@@ -128,22 +131,20 @@ export default function ExternalLoginLinks({
           <strong className="xstyle-143318dac8">Нэвтрэх мэдээлэл · {links.find((link) => link.key === selectedProvider)?.label}</strong>
           {loading ? <small role="status">Нэвтрэх мэдээлэл ачаалж байна...</small> : (
             <>
-              <button
-                type="button"
-                disabled={!selectedCredentials?.username}
-                className={["xstyle-e8ec85ebba", "xstyle-6055d98f73"].filter(Boolean).join(' ')}
-                onClick={() => selectedCredentials && void copyCredential(selectedCredentials.username, 'Хэрэглэгчийн нэр')}
-              >
-                Хэрэглэгчийн нэр хуулах
-              </button>
-              <button
-                type="button"
-                disabled={!selectedCredentials?.password}
-                className={["xstyle-e8ec85ebba", "xstyle-6055d98f73"].filter(Boolean).join(' ')}
-                onClick={() => selectedCredentials && void copyCredential(selectedCredentials.password, 'Нууц үг')}
-              >
-                Нууц үг хуулах
-              </button>
+              <CredentialField
+                label="Хэрэглэгчийн нэр"
+                value={selectedCredentials?.username ?? ''}
+                visible={visibleFields.username}
+                onToggleVisibility={() => setVisibleFields((current) => ({ ...current, username: !current.username }))}
+                onCopy={() => void copyCredential(selectedCredentials?.username ?? '', 'Хэрэглэгчийн нэр')}
+              />
+              <CredentialField
+                label="Нууц үг"
+                value={selectedCredentials?.password ?? ''}
+                visible={visibleFields.password}
+                onToggleVisibility={() => setVisibleFields((current) => ({ ...current, password: !current.password }))}
+                onCopy={() => void copyCredential(selectedCredentials?.password ?? '', 'Нууц үг')}
+              />
               {(!selectedCredentials?.username || !selectedCredentials.password) && (
                 <small className="xstyle-9115531ad0">Энэ системийн нэвтрэх мэдээлэл бүртгэгдээгүй байна.</small>
               )}
@@ -153,6 +154,78 @@ export default function ExternalLoginLinks({
           {copyMessage && <small role="status" className="xstyle-44e9cdc483">{copyMessage}</small>}
         </div>
       )}
+    </div>
+  );
+}
+
+function CredentialField({
+  label,
+  value,
+  visible,
+  onToggleVisibility,
+  onCopy,
+}: {
+  label: string;
+  value: string;
+  visible: boolean;
+  onToggleVisibility: () => void;
+  onCopy: () => void;
+}) {
+  const actionStyle = {
+    display: 'grid',
+    placeItems: 'center',
+    width: 36,
+    minWidth: 36,
+    height: 36,
+    padding: 0,
+    border: '1px solid #cbd5e1',
+    borderRadius: 6,
+    background: '#fff',
+    color: '#334155',
+    cursor: value ? 'pointer' : 'not-allowed',
+  } as const;
+
+  return (
+    <div style={{ display: 'grid', gap: 4, color: '#475569', fontSize: 12 }}>
+      <span>{label}</span>
+      <span style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 36px 36px', gap: 6 }}>
+        <input
+          type={visible ? 'text' : 'password'}
+          value={value}
+          readOnly
+          autoComplete="off"
+          aria-label={label}
+          style={{
+            width: '100%',
+            minWidth: 0,
+            height: 36,
+            padding: '0 10px',
+            border: '1px solid #d1d5db',
+            background: '#f1f1f1',
+            color: '#334155',
+          }}
+        />
+        <button
+          type="button"
+          disabled={!value}
+          onClick={onCopy}
+          aria-label={`${label} хуулах`}
+          title={`${label} хуулах`}
+          style={actionStyle}
+        >
+          <Copy size={16} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          disabled={!value}
+          onClick={onToggleVisibility}
+          aria-label={visible ? `${label} нуух` : `${label} харах`}
+          title={visible ? 'Нуух' : 'Харах'}
+          style={actionStyle}
+        >
+          {visible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+        </button>
+      </span>
     </div>
   );
 }
