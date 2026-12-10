@@ -20,6 +20,17 @@ body {
   font-family: Arial, sans-serif;
 }
 
+[role="dialog"] > header,
+[role="dialog"] > h1,
+[role="dialog"] > h2,
+[role="dialog"] > h3,
+[role="dialog"] > :first-child h1,
+[role="dialog"] > :first-child h2,
+[role="dialog"] > :first-child h3 {
+  cursor: move;
+  touch-action: none;
+}
+
 .login-input::placeholder {
   color: #94a3b8;
   opacity: 1;

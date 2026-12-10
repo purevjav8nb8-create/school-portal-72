@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Analytics } from '@vercel/analytics/next';
 import { SCHOOL_BRAND } from './school-brand';
+import DraggableDialogs from './components/DraggableDialogs';
 import './styles/globals.css';
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default function RootLayout({
       </head>
       <body>
         {children}
+        <DraggableDialogs />
         <Analytics />
       </body>
     </html>
