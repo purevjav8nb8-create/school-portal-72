@@ -1344,20 +1344,18 @@
 }
 
 .external-login-link-logo {
-  flex: 0 0 26px !important;
-  width: 26px !important;
-  height: 26px !important;
+  flex: 0 0 23.4px !important;
+  width: 23.4px !important;
+  height: 23.4px !important;
   object-fit: contain !important;
 }
 
 .external-login-link-logo-office {
-  object-fit: cover !important;
-  object-position: left center !important;
+  object-position: center !important;
 }
 
 .external-login-link-logo-nuudel {
   box-sizing: border-box !important;
-  padding: 2px !important;
   background-color: #fff !important;
   border-radius: 2px !important;
 }

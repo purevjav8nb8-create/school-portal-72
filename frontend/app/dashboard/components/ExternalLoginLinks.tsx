@@ -164,8 +164,8 @@ export default function ExternalLoginLinks({
           {link.logo && <Image
             src={link.logo}
             alt=""
-            width={26}
-            height={26}
+            width={24}
+            height={24}
             className={`external-login-link-logo${link.key === 'medle' ? ' external-login-link-logo-office' : ''}${link.key === 'nuudel' ? ' external-login-link-logo-nuudel' : ''}`}
           />}
           <span>{link.label}</span>
