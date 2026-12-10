@@ -59,8 +59,8 @@ export default function ManagerGeminiSettings() {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       <a
-        href="/gemini_api.txt"
-        download="Gemini_API_түлхүүр_авах_заавар.txt"
+        href="/gemini_api_key_guide.txt"
+        download="Gemini_API_key_авах_шинэ_заавар.txt"
         className="xstyle-15d0092c01"
         aria-label="Gemini API түлхүүр авах заавар татах"
       >
