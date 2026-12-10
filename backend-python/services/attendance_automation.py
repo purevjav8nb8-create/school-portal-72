@@ -61,11 +61,8 @@ def _is_teacher(user: Any, admin_email: str) -> bool:
     )
 
 
-def ensure_today_attendance(
-    users: list[Any] | None = None,
-    attendance_date: date | None = None,
-) -> list[Any] | None:
-    today = attendance_date or school_today()
+def ensure_today_attendance(users: list[Any] | None = None) -> list[Any] | None:
+    today = school_today()
     today_text = today.isoformat()
     if today.weekday() >= 5:
         return users
