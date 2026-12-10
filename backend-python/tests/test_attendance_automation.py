@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 
+from routers.teachers_admin import run_scheduled_attendance
 from services.attendance_automation import (
     ensure_today_attendance,
     has_teacher_identity,
@@ -31,14 +32,44 @@ class AttendanceAutomationTests(unittest.TestCase):
         self.assertEqual(result, date(2026, 12, 8))
         mocked_datetime.now.assert_called_once_with(ZoneInfo("Asia/Ulaanbaatar"))
 
-    def test_attendance_scheduler_targets_six_am_in_ulaanbaatar(self):
+    def test_attendance_scheduler_targets_seven_am_in_ulaanbaatar(self):
         timezone = ZoneInfo("Asia/Ulaanbaatar")
 
-        before_six = next_attendance_run(datetime(2026, 12, 8, 5, 59, tzinfo=timezone))
-        after_six = next_attendance_run(datetime(2026, 12, 8, 6, 0, tzinfo=timezone))
+        before_seven = next_attendance_run(datetime(2026, 12, 8, 6, 59, tzinfo=timezone))
+        after_seven = next_attendance_run(datetime(2026, 12, 8, 7, 0, tzinfo=timezone))
 
-        self.assertEqual(before_six, datetime(2026, 12, 8, 6, 0, tzinfo=timezone))
-        self.assertEqual(after_six, datetime(2026, 12, 9, 6, 0, tzinfo=timezone))
+        self.assertEqual(before_seven, datetime(2026, 12, 8, 7, 0, tzinfo=timezone))
+        self.assertEqual(after_seven, datetime(2026, 12, 9, 7, 0, tzinfo=timezone))
+
+    def test_attendance_cron_endpoint_requires_configured_secret(self):
+        with patch.dict("os.environ", {}, clear=True):
+            with self.assertRaises(HTTPException) as error:
+                run_scheduled_attendance("provided-secret")
+
+        self.assertEqual(error.exception.status_code, 503)
+
+    def test_attendance_cron_endpoint_rejects_invalid_secret(self):
+        with patch.dict("os.environ", {"ATTENDANCE_CRON_SECRET": "expected-secret"}):
+            with patch("routers.teachers_admin.ensure_today_attendance") as ensure:
+                with self.assertRaises(HTTPException) as error:
+                    run_scheduled_attendance("wrong-secret")
+
+        self.assertEqual(error.exception.status_code, 401)
+        ensure.assert_not_called()
+
+    def test_attendance_cron_endpoint_runs_for_valid_secret(self):
+        with (
+            patch.dict("os.environ", {"ATTENDANCE_CRON_SECRET": "expected-secret"}),
+            patch("routers.teachers_admin.ensure_today_attendance") as ensure,
+            patch(
+                "routers.teachers_admin.school_today",
+                return_value=date(2026, 12, 8),
+            ),
+        ):
+            result = run_scheduled_attendance("expected-secret")
+
+        ensure.assert_called_once_with()
+        self.assertEqual(result, {"status": "ok", "date": "2026-12-08"})
 
     def test_auto_fills_today_only_and_does_not_backfill_missed_workdays(self):
         today = date(2026, 12, 8)

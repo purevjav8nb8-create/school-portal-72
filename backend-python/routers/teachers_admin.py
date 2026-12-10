@@ -1,5 +1,9 @@
-from fastapi import APIRouter
+import os
+import secrets
 
+from fastapi import APIRouter, Header, HTTPException
+
+from services.attendance_automation import ensure_today_attendance, school_today
 from routers.teachers_admin_accounts import (
     add_manager,
     bulk_add_teachers,
@@ -44,6 +48,24 @@ from routers.teachers_admin_schedule import (
 )
 
 router = APIRouter()
+
+
+@router.post("/admin/attendance/auto-fill")
+def run_scheduled_attendance(
+    x_attendance_cron_secret: str | None = Header(default=None),
+):
+    expected_secret = os.getenv("ATTENDANCE_CRON_SECRET", "")
+    if not expected_secret:
+        raise HTTPException(status_code=503, detail="Attendance scheduler secret is not configured.")
+    if not x_attendance_cron_secret or not secrets.compare_digest(
+        x_attendance_cron_secret, expected_secret
+    ):
+        raise HTTPException(status_code=401, detail="Invalid attendance scheduler secret.")
+
+    ensure_today_attendance()
+    return {"status": "ok", "date": school_today().isoformat()}
+
+
 router.include_router(schedule_router)
 router.include_router(reviews_router)
 router.include_router(gemini_router)

@@ -22,7 +22,7 @@ def school_today() -> date:
 
 def next_attendance_run(now: datetime | None = None) -> datetime:
     current_time = now or datetime.now(SCHOOL_TIMEZONE)
-    next_run = datetime.combine(current_time.date(), time(6)).replace(tzinfo=SCHOOL_TIMEZONE)
+    next_run = datetime.combine(current_time.date(), time(7)).replace(tzinfo=SCHOOL_TIMEZONE)
     if current_time >= next_run:
         next_run += timedelta(days=1)
     return next_run
