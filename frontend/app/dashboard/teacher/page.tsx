@@ -94,6 +94,7 @@ export default function TeacherDashboardPage() {
     onLogout={actions.handleLogout}
     onTraining={actions.addTraining}
     onProgramPlan={actions.submitProgramPlan}
+    onReplaceProgramPlan={actions.replaceProgramPlan}
     onDeleteProgramPlan={actions.deleteProgramPlan}
     onActivity={actions.addActivity}
     onEvaluation={actions.addEvaluation}

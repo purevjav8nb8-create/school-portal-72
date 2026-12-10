@@ -98,6 +98,60 @@ def submit_program_plan(
             status_code=409,
             detail="Энэ анги, хичээлийн төлөвлөгөө бүртгэлтэй байна. Өмнөхийг устгаад дахин оруулна уу.",
         )
+    program_plan, plan_text = _build_program_plan(user, submission)
+    upsert_portal_record(user, "program_plans", program_plan)
+    if background_tasks is not None:
+        queue_curriculum_review(
+            background_tasks,
+            str(user.id),
+            program_plan["id"],
+            submission.grade,
+            submission.subject,
+            plan_text,
+        )
+    return program_plan
+
+
+def replace_my_program_plan(
+    user,
+    plan_id: str,
+    submission: ProgramPlanSubmit,
+    background_tasks: BackgroundTasks | None = None,
+) -> dict[str, Any]:
+    plans = get_portal_collection(str(user.id), "program_plans") or []
+    current_plan = next((plan for plan in plans if str(plan.get("id")) == plan_id), None)
+    if current_plan is None:
+        raise HTTPException(status_code=404, detail="Хөтөлбөр, төлөвлөгөө олдсонгүй.")
+    validate_teacher_class(user, submission.grade, submission.section, submission.subject)
+    if any(
+        str(plan.get("id")) != plan_id
+        and plan.get("grade") == submission.grade
+        and normalize_subject(plan.get("subject", "")) == normalize_subject(submission.subject)
+        for plan in plans
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Энэ анги, хичээлийн өөр төлөвлөгөө бүртгэлтэй байна.",
+        )
+    program_plan, plan_text = _build_program_plan(user, submission, plan_id)
+    upsert_portal_record(user, "program_plans", program_plan)
+    if background_tasks is not None:
+        queue_curriculum_review(
+            background_tasks,
+            str(user.id),
+            plan_id,
+            submission.grade,
+            submission.subject,
+            plan_text,
+        )
+    return program_plan
+
+
+def _build_program_plan(
+    user,
+    submission: ProgramPlanSubmit,
+    plan_id: str | None = None,
+) -> tuple[dict[str, Any], str]:
     alignment_enabled = curriculum_alignment_enabled()
     objective = None
     if alignment_enabled:
@@ -115,33 +169,24 @@ def submit_program_plan(
         objective.get("objective_text") if objective else None,
         alignment_enabled,
     )
-    program_plan = {
-        "id": str(uuid4()),
-        "documentUrl": submission.documentUrl,
-        "documentName": submission.documentName,
-        "grade": submission.grade,
-        "section": submission.section,
-        "subject": submission.subject,
-        "note": submission.note,
-        "approved": False,
-        "returned": False,
-        "review_status": "pending",
-        "submittedAt": datetime.now(timezone.utc).isoformat(),
-        **({"plan_text": plan_text} if alignment_enabled else {}),
-        **alignment,
-    }
-    upsert_portal_record(user, "program_plans", program_plan)
-    if background_tasks is not None:
-        queue_curriculum_review(
-            background_tasks,
-            str(user.id),
-            program_plan["id"],
-            submission.grade,
-            submission.subject,
-            plan_text,
-        )
-    return program_plan
-
+    return (
+        {
+            "id": plan_id or str(uuid4()),
+            "documentUrl": submission.documentUrl,
+            "documentName": submission.documentName,
+            "grade": submission.grade,
+            "section": submission.section,
+            "subject": submission.subject,
+            "note": submission.note,
+            "approved": False,
+            "returned": False,
+            "review_status": "pending",
+            "submittedAt": datetime.now(timezone.utc).isoformat(),
+            **({"plan_text": plan_text} if alignment_enabled else {}),
+            **alignment,
+        },
+        plan_text,
+    )
 
 def delete_my_program_plan(user, plan_id: str | None = None) -> None:
     if mock_data_enabled():

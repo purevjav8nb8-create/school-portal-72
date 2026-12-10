@@ -56,6 +56,7 @@ interface Props {
   onLogout: () => void;
   onTraining: (training: Omit<TeacherTraining, 'id' | 'createdAt'>) => Promise<void>;
   onProgramPlan: (documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => Promise<void>;
+  onReplaceProgramPlan: (planId: string, documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => Promise<void>;
   onDeleteProgramPlan: (planId: string) => Promise<void>;
   onActivity: (activity: ActivityInput) => Promise<void>;
   onEvaluation: (evaluation: Omit<EvaluationRecord, 'id' | 'createdAt'>) => Promise<void>;
@@ -72,7 +73,7 @@ interface Props {
 export default function TeacherDashboardView({
   user, teacher, trainings, evaluations, teachingSchedule, programPlans, activities, awards, degrees, homeroomEvaluations,
   activeCategory, selectedMonth, setSelectedMonth, selectedWeekStart, setSelectedWeekStart, busy, errorMessage,
-  successMessage, onCategoryChange,   onLogout, onTraining, onProgramPlan, onDeleteProgramPlan, onActivity, onEvaluation, onDeleteEvaluation, onProfessionalSave,
+  successMessage, onCategoryChange,   onLogout, onTraining, onProgramPlan, onReplaceProgramPlan, onDeleteProgramPlan, onActivity, onEvaluation, onDeleteEvaluation, onProfessionalSave,
   notificationCounts = {}, notificationError = '', unreadNotificationKeys,
   onNotificationCategoryChange, onNotificationItemViewed, onReturnedPlanViewed,
 }: Props) {
@@ -148,6 +149,7 @@ export default function TeacherDashboardView({
               unit={user.unit}
               subjects={user.subjects ?? (user.subject ? [user.subject] : [])}
               onSubmit={onProgramPlan}
+              onReplace={onReplaceProgramPlan}
               onDelete={onDeleteProgramPlan}
               busy={busy}
               notificationUnread={returnedPlanUnread}

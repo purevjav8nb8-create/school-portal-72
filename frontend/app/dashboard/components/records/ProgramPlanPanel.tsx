@@ -30,10 +30,13 @@ interface Props {
   busy: boolean;
   notificationUnread?: boolean;
   onSubmit: (documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => Promise<void>;
+  onReplace: (planId: string, documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => Promise<void>;
   onDelete: (planId: string) => Promise<void>;
 }
 
-export default function ProgramPlanPanel({ programPlans, unit, subjects, busy: operationBusy, notificationUnread = false, onSubmit, onDelete }: Props) {
+export default function ProgramPlanPanel({
+  programPlans, unit, subjects, busy: operationBusy, notificationUnread = false, onSubmit, onReplace, onDelete,
+}: Props) {
   const planSubjects = subjects.filter((item) => item !== 'Бага ангийн багш');
   const [documentUrl, setDocumentUrl] = useState('');
   const [documentName, setDocumentName] = useState('');
@@ -88,18 +91,34 @@ export default function ProgramPlanPanel({ programPlans, unit, subjects, busy: o
               status={plan.approved ? 'Батлагдсан' : (plan.returned || plan.review_status === 'returned') ? 'Буцаагдсан' : 'Менежерээр хянагдаж байна'}
               attachments={plan.documentUrl ? [{ name: plan.documentName || 'Хөтөлбөр, төлөвлөгөө', url: plan.documentUrl, file_type: 'document' }] : []}
               unread={notificationUnread && (plan.returned || plan.review_status === 'returned')}
-              action={<button
-                type="button"
-                disabled={busy || operationBusy}
-                onClick={async () => {
-                  if (!window.confirm(`${plan.grade}-р ангийн ${plan.subject} төлөвлөгөөг устгах уу?`)) return;
-                  await onDelete(plan.id);
-                }}
-                className="xstyle-d24027ffbe"
-                style={{ background: busy || operationBusy ? '#cbd5e1' : '#dc2626', cursor: busy || operationBusy ? 'not-allowed' : 'pointer' }}
-              >
-                {busy || operationBusy ? 'Устгаж байна...' : 'Төлөвлөгөө устгах'}
-              </button>}
+              action={<>
+                <FloatingComposer
+                  title="Засварласан төлөвлөгөө илгээх"
+                  label="Засварласан төлөвлөгөө илгээх"
+                  trigger={<button
+                    type="button"
+                    disabled={busy || operationBusy}
+                    className="xstyle-d24027ffbe"
+                    style={{ background: busy || operationBusy ? '#cbd5e1' : 'var(--school-teal)', cursor: busy || operationBusy ? 'not-allowed' : 'pointer' }}
+                  >
+                    Файл солих
+                  </button>}
+                >
+                  {(close) => <ReplaceProgramPlanForm plan={plan} onReplace={onReplace} onClose={close} />}
+                </FloatingComposer>
+                <button
+                  type="button"
+                  disabled={busy || operationBusy}
+                  onClick={async () => {
+                    if (!window.confirm(`${plan.grade}-р ангийн ${plan.subject} төлөвлөгөөг устгах уу?`)) return;
+                    await onDelete(plan.id);
+                  }}
+                  className="xstyle-d24027ffbe"
+                  style={{ background: busy || operationBusy ? '#cbd5e1' : '#dc2626', cursor: busy || operationBusy ? 'not-allowed' : 'pointer' }}
+                >
+                  {busy || operationBusy ? 'Устгаж байна...' : 'Төлөвлөгөө устгах'}
+                </button>
+              </>}
             />
           ))}
         </div>}
@@ -134,5 +153,72 @@ export default function ProgramPlanPanel({ programPlans, unit, subjects, busy: o
         </form>}
       </FloatingComposer>
     </section>
+  );
+}
+
+function ReplaceProgramPlanForm({
+  plan,
+  onReplace,
+  onClose,
+}: {
+  plan: ProgramPlan;
+  onReplace: Props['onReplace'];
+  onClose: () => void;
+}) {
+  const [documentUrl, setDocumentUrl] = useState('');
+  const [documentName, setDocumentName] = useState('');
+  const [note, setNote] = useState(plan.note);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const submitReplacement = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!documentUrl) {
+      setError('Шинэ PDF эсвэл XLSX файл хавсаргана уу.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await onReplace(
+        plan.id,
+        documentUrl,
+        documentName,
+        note,
+        plan.grade,
+        plan.section ?? '',
+        plan.subject,
+      );
+      onClose();
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'Засварласан файл илгээгдсэнгүй.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={(event) => void submitReplacement(event)} className="xstyle-3be3d706a0">
+      <h3 className="xstyle-67b886d034">{plan.grade}-р анги · {plan.subject}</h3>
+      <p>Шинэ файл илгээхэд одоогийн файл солигдож, менежерээр дахин хянагдана.</p>
+      <LosslessCloudinaryUpload
+        label="Засварласан хөтөлбөр, төлөвлөгөө (PDF эсвэл XLSX)"
+        formats={['pdf', 'xlsx']}
+        required
+        onUploaded={(file) => { setDocumentUrl(file.url); setDocumentName(file.name); setError(''); }}
+        onRemoved={() => { setDocumentUrl(''); setDocumentName(''); }}
+      />
+      <textarea
+        rows={3}
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+        placeholder="Тайлбар (заавал биш)"
+        className="xstyle-9a23448ec5"
+      />
+      {error && <small role="alert" className="xstyle-e1799de988">{error}</small>}
+      <button type="submit" disabled={busy} className="xstyle-bb7f257811" style={{ background: busy ? '#cbd5e1' : 'var(--school-teal)', cursor: busy ? 'not-allowed' : 'pointer' }}>
+        {busy ? 'Илгээж байна...' : 'Засварласан файл илгээх'}
+      </button>
+    </form>
   );
 }

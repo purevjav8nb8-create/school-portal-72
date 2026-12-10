@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 from schemas.teacher_records import ProgramPlanSubmit
-from services.teacher_portal_submissions import delete_my_program_plan, submit_program_plan
+from services.teacher_portal_submissions import delete_my_program_plan, replace_my_program_plan, submit_program_plan
 
 
 class ProgramPlanSubmissionTests(unittest.TestCase):
@@ -87,6 +87,51 @@ class ProgramPlanSubmissionTests(unittest.TestCase):
                 submit_program_plan(user, submission)
 
         self.assertEqual(raised.exception.status_code, 409)
+
+    def test_replacing_plan_updates_existing_id_and_resets_review(self):
+        submission = ProgramPlanSubmit(
+            documentUrl="https://res.cloudinary.com/test/image/upload/updated.pdf",
+            documentName="updated.pdf",
+            grade=7,
+            subject="Математик",
+            note="Засварласан",
+        )
+        user = SimpleNamespace(id="teacher-1")
+        existing = {"id": "plan-1", "grade": 7, "subject": "Математик"}
+
+        with (
+            patch("services.teacher_portal_submissions.validate_teacher_class"),
+            patch("services.teacher_portal_submissions.get_portal_collection", return_value=[existing]),
+            patch("services.teacher_portal_submissions.curriculum_alignment_enabled", return_value=False),
+            patch("services.teacher_portal_submissions.read_plan_text", return_value="шинэ төлөвлөгөө"),
+            patch("services.teacher_portal_submissions.assess_plan_alignment", return_value={"alignment_status": "disabled"}),
+            patch("services.teacher_portal_submissions.upsert_portal_record") as save,
+            patch("services.teacher_portal_submissions.queue_curriculum_review") as queue_review,
+        ):
+            result = replace_my_program_plan(user, "plan-1", submission, background_tasks=object())
+
+        self.assertEqual(result["id"], "plan-1")
+        self.assertEqual(result["documentUrl"], submission.documentUrl)
+        self.assertFalse(result["approved"])
+        self.assertFalse(result["returned"])
+        self.assertEqual(result["review_status"], "pending")
+        save.assert_called_once_with(user, "program_plans", result)
+        queue_review.assert_called_once()
+
+    def test_replacing_missing_plan_fails(self):
+        submission = ProgramPlanSubmit(
+            documentUrl="https://res.cloudinary.com/test/image/upload/updated.pdf",
+            documentName="updated.pdf",
+            grade=7,
+            subject="Математик",
+        )
+        user = SimpleNamespace(id="teacher-1")
+
+        with patch("services.teacher_portal_submissions.get_portal_collection", return_value=[]):
+            with self.assertRaises(HTTPException) as raised:
+                replace_my_program_plan(user, "missing-plan", submission)
+
+        self.assertEqual(raised.exception.status_code, 404)
 
 
 if __name__ == "__main__":

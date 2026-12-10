@@ -99,6 +99,25 @@ export default function useTeacherRecordActions(state: ActionsState) {
     state.setSuccessMessage('Хөтөлбөр, төлөвлөгөөг админд илгээлээ.');
   }, 'Хөтөлбөр хадгалагдсангүй.');
 
+  const replaceProgramPlan = (
+    planId: string,
+    documentUrl: string,
+    documentName: string,
+    note: string,
+    grade: number,
+    section: string,
+    subject: string,
+  ) => perform(async () => {
+    const result = await saveRecord(
+      `/api/teachers/me/program-plans/${encodeURIComponent(planId)}`,
+      { documentUrl, documentName, note, grade, section, subject },
+      'PUT',
+    );
+    const replacedPlan = result.program_plan as ProgramPlan;
+    state.setProgramPlans((current) => current.map((plan) => plan.id === planId ? replacedPlan : plan));
+    state.setSuccessMessage('Засварласан хөтөлбөр, төлөвлөгөөг админд дахин илгээлээ.');
+  }, 'Засварласан хөтөлбөр, төлөвлөгөө илгээгдсэнгүй.');
+
   const deleteProgramPlan = (planId: string) => perform(async () => {
     await saveRecord(`/api/teachers/me/program-plans/${planId}`, {}, 'DELETE');
     state.setProgramPlans((current) => current.filter((plan) => plan.id !== planId));
@@ -111,5 +130,15 @@ export default function useTeacherRecordActions(state: ActionsState) {
     window.location.href = '/';
   };
 
-  return { addTraining, addActivity, saveProfessional, addEvaluation, deleteEvaluation, submitProgramPlan, deleteProgramPlan, handleLogout };
+  return {
+    addTraining,
+    addActivity,
+    saveProfessional,
+    addEvaluation,
+    deleteEvaluation,
+    submitProgramPlan,
+    replaceProgramPlan,
+    deleteProgramPlan,
+    handleLogout,
+  };
 }

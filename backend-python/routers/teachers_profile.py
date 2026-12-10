@@ -4,7 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Header, Response
 from schemas.teacher_records import ActivityCreate, AwardCreate, EvaluationCreate, ProfessionalDegreeCreate, ProgramPlanSubmit
 from schemas.teachers import HomeroomClassesUpdate, TrainingCreate
 from services.teacher_auth import require_teacher
-from services.teacher_portal import add_evaluation, add_my_activity, add_my_award, add_my_professional_degree, add_my_training, delete_evaluation, delete_my_program_plan, get_my_program_plan, get_my_program_plans, get_my_teacher_data, submit_program_plan, update_my_teaching_classes
+from services.teacher_portal import add_evaluation, add_my_activity, add_my_award, add_my_professional_degree, add_my_training, delete_evaluation, delete_my_program_plan, get_my_program_plan, get_my_program_plans, get_my_teacher_data, replace_my_program_plan, submit_program_plan, update_my_teaching_classes
 from services.teacher_portal_common import teacher_attendance_records
 from services.teacher_portal_profile import get_my_profile_summary, homeroom_evaluations
 from services.teacher_portal_storage import get_portal_collection
@@ -106,6 +106,16 @@ def create_my_program_plan(
 ):
     user = require_teacher(authorization)
     return {"program_plan": submit_program_plan(user, submission, background_tasks)}
+
+@router.put("/me/program-plans/{plan_id}")
+def replace_my_program_plan_file(
+    plan_id: str,
+    submission: ProgramPlanSubmit,
+    background_tasks: BackgroundTasks,
+    authorization: str | None = Header(default=None),
+):
+    user = require_teacher(authorization)
+    return {"program_plan": replace_my_program_plan(user, plan_id, submission, background_tasks)}
 
 @router.delete("/me/program-plans/{plan_id}")
 def remove_my_program_plan_by_id(plan_id: str, authorization: str | None = Header(default=None)):
