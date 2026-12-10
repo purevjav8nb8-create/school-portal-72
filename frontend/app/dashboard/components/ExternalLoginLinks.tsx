@@ -9,6 +9,13 @@ type Provider = 'gmail' | 'medle' | 'moes' | 'mozaik' | 'nuudel';
 type LoginCredential = { username: string; password: string };
 type LoginLink = { key: Provider; label: string; url?: string; color: string; logo?: string };
 
+function googleSignInUrl(gmailUrl: string, email: string) {
+  const signInUrl = new URL('https://accounts.google.com/AccountChooser');
+  signInUrl.searchParams.set('continue', gmailUrl);
+  signInUrl.searchParams.set('service', 'mail');
+  signInUrl.searchParams.set('Email', email);
+  return signInUrl.toString();
+}
 
 
 export default function ExternalLoginLinks({
@@ -32,34 +39,48 @@ export default function ExternalLoginLinks({
   ];
 
   const openLogin = async (provider: Provider, url?: string) => {
-    const targetUrl = provider === 'gmail' && url
-      ? accountEmail?.trim()
-        ? (() => {
-          const gmailUrl = new URL(url);
-          gmailUrl.searchParams.set('authuser', accountEmail.trim());
-          return gmailUrl.toString();
-        })()
-        : (() => {
-          const signInUrl = new URL('https://accounts.google.com/AccountChooser');
-          signInUrl.searchParams.set('continue', url);
-          signInUrl.searchParams.set('service', 'mail');
-          return signInUrl.toString();
-        })()
-      : url;
-    if (targetUrl) window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    const gmailPopup = provider === 'gmail' && url ? window.open('about:blank', '_blank') : null;
+    if (provider === 'gmail' && url && !gmailPopup) {
+      setErrorMessage('Google нэвтрэх цонх нээгдсэнгүй. Popup зөвшөөрлийг шалгана уу.');
+      return;
+    }
+    if (gmailPopup) gmailPopup.opener = null;
+    if (provider !== 'gmail' && url) window.open(url, '_blank', 'noopener,noreferrer');
     setSelectedProvider(provider);
     setCredentials(undefined);
     setErrorMessage('');
     setCopyMessage('');
-    if (!enableCredentialCopy) return;
+    if (!enableCredentialCopy) {
+      if (provider === 'gmail' && url && gmailPopup) {
+        const expectedEmail = accountEmail?.trim();
+        if (!expectedEmail) {
+          gmailPopup.close();
+          setErrorMessage('Таны MOES хаяг бүртгэлд алга байна. Админаас хаягаа шалгуулна уу.');
+          return;
+        }
+        gmailPopup.location.replace(googleSignInUrl(url, expectedEmail));
+      }
+      return;
+    }
 
     setLoading(true);
     try {
       const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/me/external-logins/${provider}`);
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail ?? 'Нэвтрэх мэдээлэл уншигдсангүй.');
-      setCredentials(result as LoginCredential);
+      const loginCredentials = result as LoginCredential;
+      setCredentials(loginCredentials);
+      if (provider === 'gmail' && url && gmailPopup) {
+        const expectedEmail = enableCredentialCopy
+          ? loginCredentials.username.trim()
+          : accountEmail?.trim();
+        if (!expectedEmail) {
+          throw new Error('Таны MOES хаяг бүртгэлд алга байна. Админаас хаягаа шалгуулна уу.');
+        }
+        gmailPopup.location.replace(googleSignInUrl(url, expectedEmail));
+      }
     } catch (error) {
+      gmailPopup?.close();
       setErrorMessage(error instanceof Error ? error.message : 'Нэвтрэх мэдээлэл уншигдсангүй.');
     } finally {
       setLoading(false);
@@ -87,7 +108,7 @@ export default function ExternalLoginLinks({
           className="xstyle-e8ec85ebba external-login-link" style={{ "backgroundColor": (link.color) }}
           title={link.url
             ? link.key === 'gmail'
-              ? `Google бүртгэлээ шалгах/нэвтрэх хуудас нээгдэнэ.${accountEmail ? ` ${accountEmail} хаягаар үргэлжлүүлнэ.` : ''}`
+              ? 'Бүртгэлтэй MOES хаягаар Google бүртгэлээ сонгох эсвэл нэвтрэх хуудас нээгдэнэ.'
               : 'Нэвтрэх хуудас нээгдэнэ. Хэрэглэгчийн нэр, нууц үгийг тусад нь хуулж оруулаад өөрөө нэвтэрнэ.'
             : 'MOES хаягийн мэдээллээ хараад хуулна.'}
           onClick={() => void openLogin(link.key, link.url)}
