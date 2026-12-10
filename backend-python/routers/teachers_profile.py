@@ -1,6 +1,6 @@
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal
-from fastapi import APIRouter, BackgroundTasks, Header, Response
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Response
 from schemas.teacher_records import ActivityCreate, AwardCreate, EvaluationCreate, ProfessionalDegreeCreate, ProgramPlanSubmit
 from schemas.teachers import HomeroomClassesUpdate, TrainingCreate
 from services.teacher_auth import get_authenticated_user, require_teacher
@@ -42,13 +42,25 @@ def get_my_external_logins(
 @router.get("/me/attendance")
 def get_my_attendance(
     month: str | None = None,
+    week_start: date | None = None,
     authorization: str | None = Header(default=None),
 ):
     user = require_teacher(authorization)
-    records = teacher_attendance_records(user)
+    if month is None and week_start is None:
+        return {"attendance": teacher_attendance_records(user)}
+    months = set()
     if month:
-        records = [item for item in records if str(item.get("date", "")).startswith(month)]
-    return {"attendance": records}
+        try:
+            month_start = date.fromisoformat(f"{month[:7]}-01")
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail="Сарын утга буруу байна.") from error
+        months.add(month_start.strftime("%Y-%m"))
+    if week_start:
+        months.add(week_start.strftime("%Y-%m"))
+        months.add((week_start + timedelta(days=4)).strftime("%Y-%m"))
+    if not months:
+        return {"attendance": teacher_attendance_records(user)}
+    return {"attendance": teacher_attendance_records(user, months)}
 
 @router.get("/me/schedule")
 def get_my_schedule(authorization: str | None = Header(default=None)):

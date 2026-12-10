@@ -1,3 +1,5 @@
+import calendar
+from datetime import date
 from typing import Any
 from fastapi import HTTPException
 from database import supabase
@@ -10,24 +12,46 @@ from services.teacher_portal_storage import (
 def teacher_portal_data(user) -> dict[str, Any]:
     return get_teacher_portal_data(user)
 
-def teacher_attendance_records(user) -> list[dict[str, str]]:
+def teacher_attendance_records(user, months: set[str] | None = None) -> list[dict[str, str]]:
     if mock_data_enabled():
-        return (user.app_metadata or {}).get("teacher_attendance", [])
+        records = (user.app_metadata or {}).get("teacher_attendance", [])
+        if months is None:
+            return records
+        return [item for item in records if str(item.get("date", ""))[:7] in months]
     if supabase is None:
         raise HTTPException(status_code=503, detail="Supabase backend тохируулагдаагүй байна.")
     try:
-        result = (
-            supabase.table("teacher_attendance")
-            .select("attendance_date,status")
-            .eq("teacher_id", user.id)
-            .order("attendance_date")
-            .execute()
-        )
+        rows = []
+        if months is None:
+            result = (
+                supabase.table("teacher_attendance")
+                .select("attendance_date,status")
+                .eq("teacher_id", user.id)
+                .order("attendance_date")
+                .execute()
+            )
+            rows = result.data or []
+        else:
+            for month in sorted(months):
+                month_start = date.fromisoformat(f"{month}-01")
+                month_end = month_start.replace(
+                    day=calendar.monthrange(month_start.year, month_start.month)[1]
+                )
+                result = (
+                    supabase.table("teacher_attendance")
+                    .select("attendance_date,status")
+                    .eq("teacher_id", user.id)
+                    .gte("attendance_date", month_start.isoformat())
+                    .lte("attendance_date", month_end.isoformat())
+                    .order("attendance_date")
+                    .execute()
+                )
+                rows.extend(result.data or [])
     except Exception as error:
         raise HTTPException(status_code=503, detail="Ирцийг Supabase-ээс уншиж чадсангүй.") from error
     return [
         {"date": item["attendance_date"], "status": item["status"]}
-        for item in (result.data or [])
+        for item in rows
     ]
 
 def validate_teacher_class(user, grade: int, section: str, subject: str) -> None:

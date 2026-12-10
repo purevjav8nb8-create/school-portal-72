@@ -14,9 +14,9 @@ import useDashboardDataSync from '../../../lib/useDashboardDataSync';
 export default function TeacherDashboardPage() {
   useDashboardDataSync();
   const [activeCategory, setActiveCategory] = useState<DashboardCategory>('Ирц');
-  const workspace = useTeacherWorkspace(activeCategory);
   const [selectedMonth, setSelectedMonth] = useState(schoolMonth);
   const [selectedWeekStart, setSelectedWeekStart] = useState(() => schoolWeekStart());
+  const workspace = useTeacherWorkspace(activeCategory, selectedMonth, selectedWeekStart);
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');

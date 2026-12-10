@@ -47,7 +47,25 @@ function updateIfChanged<T>(setValue: (value: T | ((current: T) => T)) => void, 
   setValue((current) => JSON.stringify(current) === JSON.stringify(value) ? current : value);
 }
 
-export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
+function resourceCacheKey(resource: Resource, month: string, weekStart: string) {
+  return resource === 'attendance' ? `${resource}:${month}:${weekStart}` : resource;
+}
+
+function monthsForAttendance(month: string, weekStart: string) {
+  const months = new Set([month, weekStart.slice(0, 7)]);
+  const weekEnd = new Date(`${weekStart}T00:00:00Z`);
+  if (!Number.isNaN(weekEnd.getTime())) {
+    weekEnd.setUTCDate(weekEnd.getUTCDate() + 4);
+    months.add(weekEnd.toISOString().slice(0, 7));
+  }
+  return months;
+}
+
+export default function useTeacherWorkspace(
+  activeCategory: DashboardCategory,
+  attendanceMonth: string,
+  attendanceWeekStart: string,
+) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [trainings, setTrainings] = useState<TeacherTraining[]>([]);
@@ -61,7 +79,9 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
-  const hydrated = useRef(new Set<Resource>());
+  const hydrated = useRef(new Set<string>());
+  const activeAttendanceCacheKey = useRef(resourceCacheKey('attendance', attendanceMonth, attendanceWeekStart));
+  activeAttendanceCacheKey.current = resourceCacheKey('attendance', attendanceMonth, attendanceWeekStart);
   const ready = !loading && !!user;
   const cacheScope = user ? `teacher:${user.user_id ?? user.email.toLowerCase()}` : '';
 
@@ -92,122 +112,131 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
   }, []);
 
   const loadResource = useCallback(async (key: Resource) => {
+    const cacheResource = resourceCacheKey(key, attendanceMonth, attendanceWeekStart);
     switch (key) {
       case 'attendance': {
-        const data = (await loadTeacherResource<{ attendance: AttendanceRecord[] }>('attendance')).attendance;
-        updateIfChanged(setAttendance, data);
-        writeDashboardData(cacheScope, key, data);
+        const query = new URLSearchParams({
+          month: `${attendanceMonth}-01`,
+          week_start: attendanceWeekStart,
+        });
+        const data = (await loadTeacherResource<{ attendance: AttendanceRecord[] }>(`attendance?${query}`)).attendance;
+        if (activeAttendanceCacheKey.current === cacheResource) updateIfChanged(setAttendance, data);
+        writeDashboardData(cacheScope, cacheResource, data);
         break;
       }
       case 'schedule': {
         const data = (await loadTeacherResource<{ teaching_schedule: TeachingScheduleAssignment[] }>('schedule')).teaching_schedule;
         updateIfChanged(setTeachingSchedule, data);
-        writeDashboardData(cacheScope, key, data);
+        writeDashboardData(cacheScope, cacheResource, data);
         break;
       }
       case 'trainings': {
         const data = (await loadTeacherResource<{ trainings: TeacherTraining[] }>('trainings')).trainings;
         updateIfChanged(setTrainings, data);
-        writeDashboardData(cacheScope, key, data);
+        writeDashboardData(cacheScope, cacheResource, data);
         break;
       }
       case 'evaluations': {
         const data = (await loadTeacherResource<{ evaluations: EvaluationRecord[] }>('evaluations')).evaluations;
         updateIfChanged(setEvaluations, data);
-        writeDashboardData(cacheScope, key, data);
+        writeDashboardData(cacheScope, cacheResource, data);
         break;
       }
       case 'homeroom-evaluations': {
         const data = (await loadTeacherResource<{ homeroom_evaluations: NonNullable<TeacherWorkspace['homeroom_evaluations']> }>('homeroom-evaluations')).homeroom_evaluations;
         updateIfChanged(setHomeroomEvaluations, data);
-        writeDashboardData(cacheScope, key, data);
+        writeDashboardData(cacheScope, cacheResource, data);
         break;
       }
       case 'activities': {
         const data = (await loadTeacherResource<{ activities: TeacherActivity[] }>('activities')).activities;
         updateIfChanged(setActivities, data);
-        writeDashboardData(cacheScope, key, data);
+        writeDashboardData(cacheScope, cacheResource, data);
         break;
       }
       case 'awards': {
         const data = (await loadTeacherResource<{ awards: TeacherWorkspace['awards'] }>('awards')).awards;
         updateIfChanged(setAwards, data);
-        writeDashboardData(cacheScope, key, data);
+        writeDashboardData(cacheScope, cacheResource, data);
         break;
       }
       case 'professional-degrees': {
         const data = (await loadTeacherResource<{ professional_degrees: TeacherWorkspace['professional_degrees'] }>('professional-degrees')).professional_degrees;
         updateIfChanged(setDegrees, data);
-        writeDashboardData(cacheScope, key, data);
+        writeDashboardData(cacheScope, cacheResource, data);
         break;
       }
       case 'program-plans': {
         const data = await loadTeacherProgramPlans();
         updateIfChanged(setProgramPlans, data);
-        writeDashboardData(cacheScope, key, data);
+        writeDashboardData(cacheScope, cacheResource, data);
         break;
       }
     }
-  }, [cacheScope]);
+  }, [attendanceMonth, attendanceWeekStart, cacheScope]);
 
   const hydrateResource = useCallback((key: Resource) => {
+    const cacheResource = resourceCacheKey(key, attendanceMonth, attendanceWeekStart);
     switch (key) {
       case 'attendance': {
-        const cached = readDashboardData<AttendanceRecord[]>(cacheScope, key);
-        if (cached === null) return false;
+        const cached = readDashboardData<AttendanceRecord[]>(cacheScope, cacheResource)
+          ?? readDashboardData<AttendanceRecord[]>(cacheScope, key)?.filter((record) =>
+            monthsForAttendance(attendanceMonth, attendanceWeekStart).has(record.date.slice(0, 7)),
+          );
+        if (cached === null || cached === undefined) return false;
         updateIfChanged(setAttendance, cached);
         return true;
       }
       case 'schedule': {
-        const cached = readDashboardData<TeachingScheduleAssignment[]>(cacheScope, key);
+        const cached = readDashboardData<TeachingScheduleAssignment[]>(cacheScope, cacheResource);
         if (cached === null) return false;
         updateIfChanged(setTeachingSchedule, cached);
         return true;
       }
       case 'trainings': {
-        const cached = readDashboardData<TeacherTraining[]>(cacheScope, key);
+        const cached = readDashboardData<TeacherTraining[]>(cacheScope, cacheResource);
         if (cached === null) return false;
         updateIfChanged(setTrainings, cached);
         return true;
       }
       case 'evaluations': {
-        const cached = readDashboardData<EvaluationRecord[]>(cacheScope, key);
+        const cached = readDashboardData<EvaluationRecord[]>(cacheScope, cacheResource);
         if (cached === null) return false;
         updateIfChanged(setEvaluations, cached);
         return true;
       }
       case 'homeroom-evaluations': {
-        const cached = readDashboardData<NonNullable<TeacherWorkspace['homeroom_evaluations']>>(cacheScope, key);
+        const cached = readDashboardData<NonNullable<TeacherWorkspace['homeroom_evaluations']>>(cacheScope, cacheResource);
         if (cached === null) return false;
         updateIfChanged(setHomeroomEvaluations, cached);
         return true;
       }
       case 'activities': {
-        const cached = readDashboardData<TeacherActivity[]>(cacheScope, key);
+        const cached = readDashboardData<TeacherActivity[]>(cacheScope, cacheResource);
         if (cached === null) return false;
         updateIfChanged(setActivities, cached);
         return true;
       }
       case 'awards': {
-        const cached = readDashboardData<TeacherWorkspace['awards']>(cacheScope, key);
+        const cached = readDashboardData<TeacherWorkspace['awards']>(cacheScope, cacheResource);
         if (cached === null) return false;
         updateIfChanged(setAwards, cached);
         return true;
       }
       case 'professional-degrees': {
-        const cached = readDashboardData<TeacherWorkspace['professional_degrees']>(cacheScope, key);
+        const cached = readDashboardData<TeacherWorkspace['professional_degrees']>(cacheScope, cacheResource);
         if (cached === null) return false;
         updateIfChanged(setDegrees, cached);
         return true;
       }
       case 'program-plans': {
-        const cached = readDashboardData<ProgramPlan[]>(cacheScope, key);
+        const cached = readDashboardData<ProgramPlan[]>(cacheScope, cacheResource);
         if (cached === null) return false;
         updateIfChanged(setProgramPlans, cached);
         return true;
       }
     }
-  }, [cacheScope]);
+  }, [attendanceMonth, attendanceWeekStart, cacheScope]);
 
   useEffect(() => {
     const invalidateHydratedResources = () => hydrated.current.clear();
@@ -221,8 +250,9 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
     const resources = RESOURCES_BY_CATEGORY[activeCategory] ?? [];
     const firstLoadResources: Resource[] = [];
     resources.forEach((key) => {
-      if (!hydrated.current.has(key)) {
-        if (hydrateResource(key)) hydrated.current.add(key);
+      const cacheResource = resourceCacheKey(key, attendanceMonth, attendanceWeekStart);
+      if (!hydrated.current.has(cacheResource)) {
+        if (hydrateResource(key)) hydrated.current.add(cacheResource);
         firstLoadResources.push(key);
       }
     });
@@ -236,7 +266,9 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
       try {
         const results = await Promise.allSettled(target.map((key) => loadResource(key)));
         results.forEach((result, index) => {
-          if (result.status === 'fulfilled') hydrated.current.add(target[index]);
+          if (result.status === 'fulfilled') {
+            hydrated.current.add(resourceCacheKey(target[index], attendanceMonth, attendanceWeekStart));
+          }
         });
         const failed = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
         if (active) {
@@ -258,7 +290,7 @@ export default function useTeacherWorkspace(activeCategory: DashboardCategory) {
       active = false;
       window.removeEventListener(DASHBOARD_DATA_CHANGED_EVENT, refreshActiveResources);
     };
-  }, [activeCategory, ready, hydrateResource, loadResource]);
+  }, [activeCategory, attendanceMonth, attendanceWeekStart, ready, hydrateResource, loadResource]);
 
   return {
     user, attendance, trainings, setTrainings, evaluations, setEvaluations, programPlans, setProgramPlans,
