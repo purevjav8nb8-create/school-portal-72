@@ -166,7 +166,7 @@ export default function ExternalLoginLinks({
             alt=""
             width={24}
             height={24}
-            className={`external-login-link-logo${link.key === 'medle' ? ' external-login-link-logo-office' : ''}${link.key === 'nuudel' ? ' external-login-link-logo-nuudel' : ''}`}
+            className="external-login-link-logo"
           />}
           <span>{link.label}</span>
         </button>

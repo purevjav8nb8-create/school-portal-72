@@ -1344,20 +1344,42 @@
 }
 
 .external-login-link-logo {
+  box-sizing: border-box !important;
   flex: 0 0 23.4px !important;
   width: 23.4px !important;
   height: 23.4px !important;
+  padding: 2px !important;
+  border-radius: 4px !important;
+  background-color: #fff !important;
   object-fit: contain !important;
 }
 
-.external-login-link-logo-office {
-  object-position: center !important;
+.quick-action-report {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 36px !important;
+  padding: 5px 8px !important;
 }
 
-.external-login-link-logo-nuudel {
-  box-sizing: border-box !important;
+.quick-action-report-icon {
+  display: grid !important;
+  flex: 0 0 24px !important;
+  place-items: center !important;
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 4px !important;
   background-color: #fff !important;
-  border-radius: 2px !important;
+  color: #107c41 !important;
+}
+
+.quick-action-report-icon-pdf {
+  color: #dc2626 !important;
+}
+
+.quick-action-report-label {
+  flex: 1 1 auto !important;
+  text-align: center !important;
 }
 
 .xstyle-0f5f8bf9a8 {

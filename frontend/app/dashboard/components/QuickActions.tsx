@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { FileSpreadsheet, FileText } from 'lucide-react';
 import { backendBaseUrl, fetchWithAuth } from '../../../lib/backendApi';
 import { supabase } from '../../../lib/supabaseClient';
 import { DashboardCategory, ReportGradeBand } from '../types';
@@ -111,9 +112,21 @@ export default function QuickActions({
     <div
       className="xstyle-9af32c91f0"
     >
-      {showReports && <button className={["xstyle-e8ec85ebba", "xstyle-1e09f4d34d"].filter(Boolean).join(' ')}  onClick={() => void previewExcel()}>📊 Excel Тайлан татах</button>}
+      {showReports && <button
+        className="xstyle-e8ec85ebba xstyle-1e09f4d34d quick-action-report"
+        onClick={() => void previewExcel()}
+      >
+        <span className="quick-action-report-icon" aria-hidden="true"><FileSpreadsheet size={16} /></span>
+        <span className="quick-action-report-label">Excel Тайлан татах</span>
+      </button>}
 
-      {showReports && <button className={["xstyle-e8ec85ebba", "xstyle-b4862f538e"].filter(Boolean).join(' ')}  onClick={() => void previewPdf()}>📄 PDF Тайлан татах</button>}
+      {showReports && <button
+        className="xstyle-e8ec85ebba xstyle-b4862f538e quick-action-report"
+        onClick={() => void previewPdf()}
+      >
+        <span className="quick-action-report-icon quick-action-report-icon-pdf" aria-hidden="true"><FileText size={16} /></span>
+        <span className="quick-action-report-label">PDF Тайлан татах</span>
+      </button>}
       {showReports && errorMessage && <small role="alert" className="xstyle-e1799de988">{errorMessage}</small>}
       {showExternalLinks && <ExternalLoginLinks enableCredentialCopy={enableCredentialCopy} accountEmail={accountEmail} />}
       <ReportPreviewDialog
