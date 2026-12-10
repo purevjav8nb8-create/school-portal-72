@@ -55,7 +55,10 @@ export default function ExternalLoginLinks({
 
   const openLogin = async (provider: Provider, url?: string) => {
     const externalWindow = url
-      ? window.open(provider === 'gmail' || provider === 'medle' ? 'about:blank' : url, '_blank')
+      ? window.open(
+          enableCredentialCopy || provider === 'gmail' || provider === 'medle' ? 'about:blank' : url,
+          '_blank',
+        )
       : null;
     if (externalWindow) {
       externalWindow.opener = null;
@@ -67,8 +70,8 @@ export default function ExternalLoginLinks({
     setErrorMessage(url && !externalWindow ? 'Нэвтрэх цонх нээгдсэнгүй. Хөтчийн popup зөвшөөрлийг шалгана уу.' : '');
     setCopyMessage('');
     setVisibleFields({ username: false, password: false });
-    if ((provider === 'gmail' || provider === 'medle') && url && !externalWindow) return;
     if (!enableCredentialCopy) {
+      if (provider === 'gmail' && url && !externalWindow) return;
       if (provider === 'gmail' && url && externalWindow) {
         const expectedEmail = accountEmail?.trim();
         if (!expectedEmail) {
@@ -89,6 +92,9 @@ export default function ExternalLoginLinks({
       if (!response.ok) throw new Error(result.detail ?? 'Нэвтрэх мэдээлэл уншигдсангүй.');
       const loginCredentials = result as LoginCredential;
       setCredentials(loginCredentials);
+      if (url && !loginCredentials.username.trim()) {
+        throw new Error(`${links.find((link) => link.key === provider)?.label} хаяг бүртгэлд алга байна. Админаас хаягаа шалгуулна уу.`);
+      }
       if (provider === 'gmail' && url && externalWindow) {
         const expectedEmail = enableCredentialCopy
           ? loginCredentials.username.trim()
@@ -104,6 +110,9 @@ export default function ExternalLoginLinks({
           throw new Error('Таны Medle хаяг бүртгэлд алга байна. Админаас хаягаа шалгуулна уу.');
         }
         externalWindow.location.replace(microsoftSignInUrl(url, expectedEmail));
+      }
+      if (url && externalWindow && provider !== 'gmail' && provider !== 'medle') {
+        externalWindow.location.replace(url);
       }
     } catch (error) {
       if (externalWindow) {
