@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Copy, Eye, EyeOff } from 'lucide-react';
 import { backendBaseUrl, fetchWithAuth } from '../../../lib/backendApi';
 import { LINKS } from '../constants/links';
@@ -32,6 +32,8 @@ export default function ExternalLoginLinks({
   const [errorMessage, setErrorMessage] = useState('');
   const [copyMessage, setCopyMessage] = useState('');
   const [visibleFields, setVisibleFields] = useState({ username: false, password: false });
+  const [openedWindowCount, setOpenedWindowCount] = useState(0);
+  const openedWindows = useRef<Window[]>([]);
   const links: LoginLink[] = [
     { key: 'gmail', label: 'Gmail', url: LINKS.gmail, color: '#4055e8', logo: '/external-logos/gmail.png' },
     { key: 'medle', label: 'Medle Office', url: LINKS.medle, color: '#00796f', logo: '/external-logos/medle-office.svg' },
@@ -40,28 +42,36 @@ export default function ExternalLoginLinks({
     { key: 'moes', label: 'MOES хаяг', color: '#1d4ed8' },
   ];
 
+  const forgetOpenedWindow = (externalWindow: Window) => {
+    openedWindows.current = openedWindows.current.filter((item) => item !== externalWindow && !item.closed);
+    setOpenedWindowCount(openedWindows.current.length);
+  };
+
   const openLogin = async (provider: Provider, url?: string) => {
-    const gmailPopup = provider === 'gmail' && url ? window.open('about:blank', '_blank') : null;
-    if (provider === 'gmail' && url && !gmailPopup) {
-      setErrorMessage('Google нэвтрэх цонх нээгдсэнгүй. Popup зөвшөөрлийг шалгана уу.');
-      return;
+    const externalWindow = url
+      ? window.open(provider === 'gmail' ? 'about:blank' : url, '_blank')
+      : null;
+    if (externalWindow) {
+      externalWindow.opener = null;
+      openedWindows.current = [...openedWindows.current.filter((item) => !item.closed), externalWindow];
+      setOpenedWindowCount(openedWindows.current.length);
     }
-    if (gmailPopup) gmailPopup.opener = null;
-    if (provider !== 'gmail' && url) window.open(url, '_blank', 'noopener,noreferrer');
     setSelectedProvider(provider);
     setCredentials(undefined);
-    setErrorMessage('');
+    setErrorMessage(url && !externalWindow ? 'Нэвтрэх цонх нээгдсэнгүй. Хөтчийн popup зөвшөөрлийг шалгана уу.' : '');
     setCopyMessage('');
     setVisibleFields({ username: false, password: false });
+    if (provider === 'gmail' && url && !externalWindow) return;
     if (!enableCredentialCopy) {
-      if (provider === 'gmail' && url && gmailPopup) {
+      if (provider === 'gmail' && url && externalWindow) {
         const expectedEmail = accountEmail?.trim();
         if (!expectedEmail) {
-          gmailPopup.close();
+          externalWindow.close();
+          forgetOpenedWindow(externalWindow);
           setErrorMessage('Таны MOES хаяг бүртгэлд алга байна. Админаас хаягаа шалгуулна уу.');
           return;
         }
-        gmailPopup.location.replace(googleSignInUrl(url, expectedEmail));
+        externalWindow.location.replace(googleSignInUrl(url, expectedEmail));
       }
       return;
     }
@@ -73,17 +83,20 @@ export default function ExternalLoginLinks({
       if (!response.ok) throw new Error(result.detail ?? 'Нэвтрэх мэдээлэл уншигдсангүй.');
       const loginCredentials = result as LoginCredential;
       setCredentials(loginCredentials);
-      if (provider === 'gmail' && url && gmailPopup) {
+      if (provider === 'gmail' && url && externalWindow) {
         const expectedEmail = enableCredentialCopy
           ? loginCredentials.username.trim()
           : accountEmail?.trim();
         if (!expectedEmail) {
           throw new Error('Таны MOES хаяг бүртгэлд алга байна. Админаас хаягаа шалгуулна уу.');
         }
-        gmailPopup.location.replace(googleSignInUrl(url, expectedEmail));
+        externalWindow.location.replace(googleSignInUrl(url, expectedEmail));
       }
     } catch (error) {
-      gmailPopup?.close();
+      if (externalWindow) {
+        externalWindow.close();
+        forgetOpenedWindow(externalWindow);
+      }
       setErrorMessage(error instanceof Error ? error.message : 'Нэвтрэх мэдээлэл уншигдсангүй.');
     } finally {
       setLoading(false);
@@ -99,6 +112,14 @@ export default function ExternalLoginLinks({
     } catch {
       setErrorMessage('Clipboard-д хуулах боломжгүй байна. Хөтчийн зөвшөөрлийг шалгана уу.');
     }
+  };
+
+  const closeOpenedWindows = () => {
+    openedWindows.current.forEach((externalWindow) => {
+      if (!externalWindow.closed) externalWindow.close();
+    });
+    openedWindows.current = [];
+    setOpenedWindowCount(0);
   };
 
   const selectedCredentials = credentials;
@@ -126,6 +147,15 @@ export default function ExternalLoginLinks({
           <span>{link.label}</span>
         </button>
       ))}
+      {openedWindowCount > 0 && <button
+        type="button"
+        className="xstyle-e8ec85ebba"
+        onClick={closeOpenedWindows}
+        style={{ backgroundColor: '#475569' }}
+      >
+        Нээгдсэн цонхнуудыг хаах ({openedWindowCount})
+      </button>}
+      {!enableCredentialCopy && errorMessage && <small role="alert" className="xstyle-e1799de988">{errorMessage}</small>}
       {enableCredentialCopy && selectedProvider && (
         <div className="xstyle-0f5f8bf9a8">
           <strong className="xstyle-143318dac8">Нэвтрэх мэдээлэл · {links.find((link) => link.key === selectedProvider)?.label}</strong>
