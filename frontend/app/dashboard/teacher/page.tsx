@@ -8,17 +8,14 @@ import { useNotifications } from '../hooks/useNotifications';
 import { returnedPlanNotificationId } from '../hooks/notificationData';
 import useTeacherWorkspace from './useTeacherWorkspace';
 import useTeacherRecordActions from './useTeacherRecordActions';
-import { schoolWeekStart } from '../../../lib/schoolDate';
+import { schoolMonth, schoolWeekStart } from '../../../lib/schoolDate';
 import useDashboardDataSync from '../../../lib/useDashboardDataSync';
 
 export default function TeacherDashboardPage() {
   useDashboardDataSync();
   const [activeCategory, setActiveCategory] = useState<DashboardCategory>('Ирц');
   const workspace = useTeacherWorkspace(activeCategory);
-  const [selectedMonth, setSelectedMonth] = useState(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  });
+  const [selectedMonth, setSelectedMonth] = useState(schoolMonth);
   const [selectedWeekStart, setSelectedWeekStart] = useState(() => schoolWeekStart());
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');

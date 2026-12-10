@@ -40,6 +40,8 @@ export default function AttendanceTable({
 }: Props) {
   const [selectedTeacher, setSelectedTeacher] = useState<Teacher | null>(null);
   const [overtimeByTeacher, setOvertimeByTeacher] = useState<Record<string, OvertimeTeacher>>({});
+  const [myOvertimeLoading, setMyOvertimeLoading] = useState(readOnly);
+  const [myOvertimeError, setMyOvertimeError] = useState('');
   const today = schoolToday();
   const currentWeekStart = schoolWeekStart(today);
   const earliestEditableDate = addSchoolDays(today, -30);
@@ -53,18 +55,25 @@ export default function AttendanceTable({
     let active = true;
     setOvertimeByTeacher({});
     if (readOnly) {
+      setMyOvertimeLoading(true);
+      setMyOvertimeError('');
       void getMyOvertimeReport(selectedMonth)
         .then((report) => {
           if (!active) return;
           setOvertimeByTeacher(Object.fromEntries(
             report.teachers.map((item) => [item.teacher_id, item]),
           ));
+          setMyOvertimeLoading(false);
         })
-        .catch(() => {
-          if (active) setOvertimeByTeacher({});
+        .catch((error: unknown) => {
+          if (!active) return;
+          setOvertimeByTeacher({});
+          setMyOvertimeError(error instanceof Error ? error.message : 'Сарын илүү цагийн тайлан уншигдсангүй.');
+          setMyOvertimeLoading(false);
         });
       return () => { active = false; };
     }
+    setMyOvertimeLoading(false);
     void listAcademicYears()
       .then(async (years) => {
         const monthStart = `${selectedMonth}-01`;
@@ -111,6 +120,7 @@ export default function AttendanceTable({
           absent: absentCount,
         }}
       />
+      {readOnly && myOvertimeError && <p role="alert" className="xstyle-e1799de988">{myOvertimeError}</p>}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0' }}>
         <button
@@ -179,7 +189,8 @@ export default function AttendanceTable({
                   const weeklyHours = overtime
                     ? overtime.weekly_base_hours + overtime.weekly_even_hours + overtime.weekly_odd_hours
                     : (t.weekly_teaching_hours ?? 0);
-                  const overtimeHours = overtime?.overtime_hours ?? (t.overtime_hours ?? Math.max(0, (t.weekly_teaching_hours ?? 0) - 19));
+                  const overtimeHours = overtime?.overtime_hours
+                    ?? (readOnly ? undefined : t.overtime_hours ?? Math.max(0, (t.weekly_teaching_hours ?? 0) - 19));
                   const substituteHours = overtime?.substitute_hours ?? t.substitute_hours ?? 0;
                   const attendanceByDate = new Map((t.daily_records ?? []).map((record) => [record.date, record.status]));
                   return (
@@ -198,7 +209,7 @@ export default function AttendanceTable({
                 <td className="xstyle-baf2f168d1">{weeklyHours}</td>
                 <td className="xstyle-882ea3068d">{substituteHours}</td>
                 <td className="xstyle-55351c0bf4">
-                  {overtimeHours}
+                  {readOnly && myOvertimeLoading ? '…' : overtimeHours ?? '—'}
                 </td>
                 <td className="xstyle-baf2f168d1">
                   <span className="xstyle-dd3d09b258">
@@ -245,6 +256,11 @@ export default function AttendanceTable({
       {readOnly && selectedTeacher && <TeacherAttendanceDialog
         teacher={selectedTeacher}
         month={selectedMonth}
+        overtimeHours={selectedTeacher.auth_id
+          ? overtimeByTeacher[selectedTeacher.auth_id]?.overtime_hours
+          : undefined}
+        overtimeLoading={myOvertimeLoading}
+        overtimeError={myOvertimeError}
         onClose={() => setSelectedTeacher(null)}
       />}
     </div>

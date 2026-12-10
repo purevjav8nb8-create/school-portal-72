@@ -5,10 +5,15 @@ import styles from '../../styles/TeacherDetailModal.module.css';
 interface Props {
   teacher: Teacher;
   month: string;
+  overtimeHours?: number;
+  overtimeLoading: boolean;
+  overtimeError: string;
   onClose: () => void;
 }
 
-export default function TeacherAttendanceDialog({ teacher, month, onClose }: Props) {
+export default function TeacherAttendanceDialog({
+  teacher, month, overtimeHours, overtimeLoading, overtimeError, onClose,
+}: Props) {
   const records = (teacher.daily_records ?? [])
     .filter((record) => record.date.startsWith(month))
     .sort((left, right) => left.date.localeCompare(right.date));
@@ -30,8 +35,12 @@ export default function TeacherAttendanceDialog({ teacher, month, onClose }: Pro
             <Stat label="Ирцийн хувь" value={`${rate}%`} />
             <Stat label="Бүртгэлтэй өдөр" value={String(records.length)} />
             <Stat label="Ирсэн өдөр" value={String(present)} />
-            <Stat label="Илүү цаг" value={`${teacher.overtime_hours ?? 0} цаг`} />
+            <Stat
+              label="Илүү цаг"
+              value={overtimeLoading ? 'Тооцоолж байна...' : overtimeHours === undefined ? '—' : `${overtimeHours} цаг`}
+            />
           </div>
+          {overtimeError && <p className={styles.error} role="alert">{overtimeError}</p>}
           <section className={styles.section}>
             <div className={styles.sectionHeader}>
               <h3 className={styles.sectionTitle}>Сарын ирц</h3>

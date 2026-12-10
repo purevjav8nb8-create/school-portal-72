@@ -1,5 +1,6 @@
 import styles from '../../styles/AttendanceSummaryBar.module.css';
 import PublicHolidayManager from './PublicHolidayManager';
+import { schoolMonth } from '../../../lib/schoolDate';
 
 interface Props {
   activeUnit: string;
@@ -14,12 +15,12 @@ interface Props {
 export default function AttendanceSummaryBar({
   activeUnit, selectedMonth, setSelectedMonth, readOnly, attendanceRate, counts, canManagePublicHolidays = false,
 }: Props) {
+  const [currentYear, currentMonth] = schoolMonth().split('-').map(Number);
   const months = Array.from({ length: 12 }, (_, offset) => {
-    const date = new Date();
-    date.setDate(1);
-    date.setMonth(date.getMonth() - offset);
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    return { value: `${date.getFullYear()}-${month}`, label: `${date.getFullYear()} оны ${month}-р сар` };
+    const date = new Date(Date.UTC(currentYear, currentMonth - 1 - offset, 1));
+    const year = date.getUTCFullYear();
+    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+    return { value: `${year}-${month}`, label: `${year} оны ${month}-р сар` };
   });
 
   return (
