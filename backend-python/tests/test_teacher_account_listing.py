@@ -8,6 +8,42 @@ from services.teacher_portal_storage_profiles import list_teacher_profiles as lo
 
 
 class TeacherAccountListingTests(unittest.TestCase):
+    def test_manager_loads_only_profiles_from_assigned_units(self):
+        profile = {
+            "user_id": "teacher-1",
+            "email": "teacher@moes.edu.mn",
+            "first_name": "Test",
+            "last_name": "Teacher",
+            "unit": "БУЗАН",
+            "subject": "Математик",
+            "role": "teacher",
+        }
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_unit": "БУЗАН"})
+        query = Mock()
+        query.select.return_value = query
+        query.in_.return_value = query
+        query.gte.return_value = query
+        query.lte.return_value = query
+        query.order.return_value = query
+        client = SimpleNamespace(table=Mock(return_value=query))
+
+        with (
+            patch("services.teacher_account_listing.supabase", client),
+            patch("services.teacher_account_listing.mock_data_enabled", return_value=False),
+            patch("services.teacher_account_listing.list_teacher_profiles", return_value=[profile]) as load_profiles,
+            patch("services.teacher_account_listing.list_teacher_portal_data_by_id", return_value={}),
+            patch("services.teacher_account_listing.storage._all_rows", return_value=[]),
+            patch("services.teacher_account_listing.school_today", return_value=date(2026, 11, 15)),
+        ):
+            teachers = list_teacher_accounts(
+                manager=manager,
+                attendance_month=date(2026, 11, 1),
+            )
+
+        load_profiles.assert_called_once_with(include_external_login_ids=False, units={"БУЗАН"})
+        self.assertEqual([teacher["auth_id"] for teacher in teachers], ["teacher-1"])
+        self.assertEqual(client.table.call_args.args, ("teacher_attendance",))
+
     def test_uses_profile_table_and_attendance_table_without_auth_user_listing(self):
         profile = {
             "user_id": "teacher-1",
@@ -191,6 +227,21 @@ class TeacherAccountListingTests(unittest.TestCase):
         table_query.select.assert_called_once_with(
             "user_id,email,first_name,last_name,unit,subject,role,esis_id,medle_id,moes_id"
         )
+
+    def test_profile_query_filters_to_requested_units(self):
+        table_query = Mock()
+        table_query.select.return_value = table_query
+        table_query.in_.return_value = table_query
+        client = SimpleNamespace(table=Mock(return_value=table_query))
+
+        with (
+            patch("services.teacher_portal_storage_profiles.common._client", return_value=client),
+            patch("services.teacher_portal_storage_profiles.common._all_rows", return_value=[]),
+        ):
+            profiles = load_teacher_profiles(units={"НУЗАН", "БУЗАН"})
+
+        self.assertEqual(profiles, [])
+        table_query.in_.assert_called_once_with("unit", ["БУЗАН", "НУЗАН"])
 
 
 if __name__ == "__main__":

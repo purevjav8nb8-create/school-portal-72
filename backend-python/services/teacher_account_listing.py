@@ -24,6 +24,10 @@ def list_teacher_accounts(
         if requested_months
         else None
     )
+    is_manager = manager is not None and (manager.app_metadata or {}).get("role") == "manager"
+    allowed_units = manager_units(manager) if is_manager else None
+    if is_manager and not allowed_units:
+        return []
     if mock_data_enabled():
         accounts = []
         for index, teacher in enumerate(load_mock_school_data()["teachers"], start=1):
@@ -71,17 +75,19 @@ def list_teacher_accounts(
                     "moes_id": teacher.get("moes_id") or "",
                 } if include_external_login_ids else {}),
             })
-        allowed_units = manager_units(manager) if manager and (manager.app_metadata or {}).get("role") == "manager" else None
         return [account for account in accounts if allowed_units is None or account["unit"] in allowed_units]
     if supabase is None:
         raise HTTPException(status_code=503, detail="Supabase backend тохируулагдаагүй байна.")
-    profile_rows = (
-        list_teacher_profiles(include_external_login_ids=True)
-        if include_external_login_ids
-        else list_teacher_profiles()
-    )
+    if is_manager:
+        profile_rows = list_teacher_profiles(
+            include_external_login_ids=include_external_login_ids,
+            units=allowed_units,
+        )
+    elif include_external_login_ids:
+        profile_rows = list_teacher_profiles(include_external_login_ids=True)
+    else:
+        profile_rows = list_teacher_profiles()
     profiles = [profile for profile in profile_rows if has_teacher_identity(profile)]
-    allowed_units = manager_units(manager) if manager and (manager.app_metadata or {}).get("role") == "manager" else None
     if allowed_units is not None:
         profiles = [profile for profile in profiles if str(profile.get("unit") or "") in allowed_units]
     teacher_ids = [

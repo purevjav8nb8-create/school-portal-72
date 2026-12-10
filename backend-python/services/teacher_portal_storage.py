@@ -23,9 +23,12 @@ def _sync_dependencies() -> None:
     _common.update_mock_teacher_portal = update_mock_teacher_portal
 
 
-def list_teacher_profiles(include_external_login_ids: bool = False) -> list[dict[str, Any]]:
+def list_teacher_profiles(
+    include_external_login_ids: bool = False,
+    units: set[str] | None = None,
+) -> list[dict[str, Any]]:
     _sync_dependencies()
-    return _profiles.list_teacher_profiles(include_external_login_ids)
+    return _profiles.list_teacher_profiles(include_external_login_ids, units)
 
 
 def save_teacher_profile(user, external_credentials: dict[str, str | None] | None = None) -> None:
