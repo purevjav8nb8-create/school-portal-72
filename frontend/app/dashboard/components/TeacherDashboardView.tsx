@@ -177,7 +177,7 @@ export default function TeacherDashboardView({
             {busy && <p role="status">Хадгалж байна...</p>}
           </div>
         </section>
-        <QuickActions unit={teacher.unit} category={activeCategory} month={selectedMonth} showReports={false} enableCredentialCopy />
+        <QuickActions unit={teacher.unit} category={activeCategory} month={selectedMonth} showReports={false} enableCredentialCopy accountEmail={user.email} />
       </div>
     </main>
   );

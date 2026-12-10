@@ -18,6 +18,7 @@ interface Props {
   enableCredentialCopy?: boolean;
   gradeBand?: ReportGradeBand;
   subject?: string;
+  accountEmail?: string;
 }
 
 type PreviewData = {
@@ -37,6 +38,7 @@ export default function QuickActions({
   enableCredentialCopy = false,
   gradeBand = 'all',
   subject = '',
+  accountEmail,
 }: Props) {
   const [preview, setPreview] = useState<PreviewData>();
   const [pdfUrl, setPdfUrl] = useState<string>();
@@ -113,7 +115,7 @@ export default function QuickActions({
 
       {showReports && <button className={["xstyle-e8ec85ebba", "xstyle-b4862f538e"].filter(Boolean).join(' ')}  onClick={() => void previewPdf()}>📄 PDF Тайлан татах</button>}
       {showReports && errorMessage && <small role="alert" className="xstyle-e1799de988">{errorMessage}</small>}
-      {showExternalLinks && <ExternalLoginLinks enableCredentialCopy={enableCredentialCopy} />}
+      {showExternalLinks && <ExternalLoginLinks enableCredentialCopy={enableCredentialCopy} accountEmail={accountEmail} />}
       <ReportPreviewDialog
         report={preview}
         pdfUrl={pdfUrl}

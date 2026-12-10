@@ -11,7 +11,13 @@ type LoginLink = { key: Provider; label: string; url?: string; color: string; lo
 
 
 
-export default function ExternalLoginLinks({ enableCredentialCopy = false }: { enableCredentialCopy?: boolean }) {
+export default function ExternalLoginLinks({
+  enableCredentialCopy = false,
+  accountEmail,
+}: {
+  enableCredentialCopy?: boolean;
+  accountEmail?: string;
+}) {
   const [selectedProvider, setSelectedProvider] = useState<Provider>();
   const [credentials, setCredentials] = useState<LoginCredential>();
   const [loading, setLoading] = useState(false);
@@ -26,7 +32,21 @@ export default function ExternalLoginLinks({ enableCredentialCopy = false }: { e
   ];
 
   const openLogin = async (provider: Provider, url?: string) => {
-    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    const targetUrl = provider === 'gmail' && url
+      ? accountEmail?.trim()
+        ? (() => {
+          const gmailUrl = new URL(url);
+          gmailUrl.searchParams.set('authuser', accountEmail.trim());
+          return gmailUrl.toString();
+        })()
+        : (() => {
+          const signInUrl = new URL('https://accounts.google.com/AccountChooser');
+          signInUrl.searchParams.set('continue', url);
+          signInUrl.searchParams.set('service', 'mail');
+          return signInUrl.toString();
+        })()
+      : url;
+    if (targetUrl) window.open(targetUrl, '_blank', 'noopener,noreferrer');
     setSelectedProvider(provider);
     setCredentials(undefined);
     setErrorMessage('');
@@ -66,7 +86,9 @@ export default function ExternalLoginLinks({ enableCredentialCopy = false }: { e
           key={link.key}
           className="xstyle-e8ec85ebba external-login-link" style={{ "backgroundColor": (link.color) }}
           title={link.url
-            ? 'Нэвтрэх хуудас нээгдэнэ. Хэрэглэгчийн нэр, нууц үгийг тусад нь хуулж оруулаад өөрөө нэвтэрнэ.'
+            ? link.key === 'gmail'
+              ? `Google бүртгэлээ шалгах/нэвтрэх хуудас нээгдэнэ.${accountEmail ? ` ${accountEmail} хаягаар үргэлжлүүлнэ.` : ''}`
+              : 'Нэвтрэх хуудас нээгдэнэ. Хэрэглэгчийн нэр, нууц үгийг тусад нь хуулж оруулаад өөрөө нэвтэрнэ.'
             : 'MOES хаягийн мэдээллээ хараад хуулна.'}
           onClick={() => void openLogin(link.key, link.url)}
         >

@@ -136,7 +136,7 @@ export default function PublicHolidayManager({ initialYear, onChanged }: Props) 
   return (
     <div>
       <button type="button" className={styles.secondaryButton} onClick={() => setOpen((current) => !current)}>
-        {open ? 'Тохиргоо хаах' : 'Амралтын өдөр оруулах'}
+        {open ? 'Тохиргоо хаах' : 'Баярын амралт'}
       </button>
       {open && <section aria-label="Бүх нийтийн амралтын өдөр тохируулах" className="xstyle-b1fb157500">
         <h4 className="xstyle-f3d08fb734">{validYear ? `${year} оны бүх нийтийн амралтын өдрүүд` : 'Он сонгоно уу'}</h4>

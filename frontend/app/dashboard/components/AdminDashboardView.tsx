@@ -218,6 +218,7 @@ export default function AdminDashboardView({
           unit={activeUnit}
           category={activeCategory}
           month={selectedMonth}
+          accountEmail={user.email}
           gradeBand={reportGradeBand}
           subject={reportSubject}
           showExternalLinks
