@@ -6,7 +6,7 @@ import { Copy, Eye, EyeOff } from 'lucide-react';
 import { backendBaseUrl, fetchWithAuth } from '../../../lib/backendApi';
 import { LINKS } from '../constants/links';
 
-type Provider = 'gmail' | 'medle' | 'moes' | 'mozaik' | 'nuudel';
+type Provider = 'gmail' | 'medle' | 'mozaik' | 'nuudel';
 type LoginCredential = { username: string; password: string };
 type LoginLink = { key: Provider; label: string; url?: string; color: string; logo?: string };
 
@@ -45,7 +45,6 @@ export default function ExternalLoginLinks({
     { key: 'medle', label: 'Medle Office', url: LINKS.medle, color: '#00796f', logo: '/external-logos/medle-office.svg' },
     { key: 'mozaik', label: 'Mozaik', url: LINKS.mozaik, color: '#f4511e', logo: '/external-logos/mozaik.png' },
     { key: 'nuudel', label: 'Их Нүүдэл LMS', url: LINKS.lms, color: '#8218e8', logo: '/external-logos/ih-nuudel.png' },
-    { key: 'moes', label: 'MOES хаяг', color: '#1d4ed8' },
   ];
 
   const forgetOpenedWindow = (externalWindow: Window) => {
