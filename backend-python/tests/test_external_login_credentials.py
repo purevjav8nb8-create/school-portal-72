@@ -121,9 +121,9 @@ class ExternalLoginCredentialTests(unittest.TestCase):
 
     def test_external_login_route_is_private_and_not_cacheable(self):
         response = Response()
-        user = SimpleNamespace(id="teacher-id", email="teacher@moes.edu.mn")
+        user = SimpleNamespace(id="admin-id", email="admin@moes.edu.mn")
         with (
-            patch("routers.teachers_profile.require_teacher", return_value=user),
+            patch("routers.teachers_profile.get_authenticated_user", return_value=user),
             patch(
                 "routers.teachers_profile.get_my_external_login_credentials",
                 return_value={"username": user.email, "password": "secret"},
@@ -135,13 +135,13 @@ class ExternalLoginCredentialTests(unittest.TestCase):
         self.assertEqual(response.headers["Cache-Control"], "no-store")
         load_credentials.assert_called_once_with(user, "moes")
 
-    def test_external_login_route_rejects_non_teacher_users(self):
+    def test_external_login_route_rejects_unauthenticated_users(self):
         with (
-            patch("routers.teachers_profile.require_teacher", side_effect=HTTPException(status_code=403)),
+            patch("routers.teachers_profile.get_authenticated_user", side_effect=HTTPException(status_code=401)),
             patch("routers.teachers_profile.get_my_external_login_credentials") as load_credentials,
         ):
             with self.assertRaises(HTTPException):
-                get_my_external_logins("gmail", Response(), "Bearer admin-token")
+                get_my_external_logins("gmail", Response(), None)
         load_credentials.assert_not_called()
 
 

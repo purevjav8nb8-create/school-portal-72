@@ -18,6 +18,12 @@ function googleSignInUrl(gmailUrl: string, email: string) {
   return signInUrl.toString();
 }
 
+function microsoftSignInUrl(outlookUrl: string, email: string) {
+  const signInUrl = new URL(outlookUrl);
+  signInUrl.searchParams.set('login_hint', email);
+  signInUrl.searchParams.set('prompt', 'select_account');
+  return signInUrl.toString();
+}
 
 export default function ExternalLoginLinks({
   enableCredentialCopy = false,
@@ -49,7 +55,7 @@ export default function ExternalLoginLinks({
 
   const openLogin = async (provider: Provider, url?: string) => {
     const externalWindow = url
-      ? window.open(provider === 'gmail' ? 'about:blank' : url, '_blank')
+      ? window.open(provider === 'gmail' || provider === 'medle' ? 'about:blank' : url, '_blank')
       : null;
     if (externalWindow) {
       externalWindow.opener = null;
@@ -61,7 +67,7 @@ export default function ExternalLoginLinks({
     setErrorMessage(url && !externalWindow ? 'Нэвтрэх цонх нээгдсэнгүй. Хөтчийн popup зөвшөөрлийг шалгана уу.' : '');
     setCopyMessage('');
     setVisibleFields({ username: false, password: false });
-    if (provider === 'gmail' && url && !externalWindow) return;
+    if ((provider === 'gmail' || provider === 'medle') && url && !externalWindow) return;
     if (!enableCredentialCopy) {
       if (provider === 'gmail' && url && externalWindow) {
         const expectedEmail = accountEmail?.trim();
@@ -91,6 +97,13 @@ export default function ExternalLoginLinks({
           throw new Error('Таны MOES хаяг бүртгэлд алга байна. Админаас хаягаа шалгуулна уу.');
         }
         externalWindow.location.replace(googleSignInUrl(url, expectedEmail));
+      }
+      if (provider === 'medle' && url && externalWindow) {
+        const expectedEmail = loginCredentials.username.trim();
+        if (!expectedEmail) {
+          throw new Error('Таны Medle хаяг бүртгэлд алга байна. Админаас хаягаа шалгуулна уу.');
+        }
+        externalWindow.location.replace(microsoftSignInUrl(url, expectedEmail));
       }
     } catch (error) {
       if (externalWindow) {
@@ -133,7 +146,9 @@ export default function ExternalLoginLinks({
           title={link.url
             ? link.key === 'gmail'
               ? 'Бүртгэлтэй MOES хаягаар Google бүртгэлээ сонгох эсвэл нэвтрэх хуудас нээгдэнэ.'
-              : 'Нэвтрэх хуудас нээгдэнэ. Хэрэглэгчийн нэр, нууц үгийг тусад нь хуулж оруулаад өөрөө нэвтэрнэ.'
+              : link.key === 'medle'
+                ? 'Бүртгэлтэй Medle хаягаар Microsoft бүртгэлээ сонгох эсвэл нэвтрэх хуудас нээгдэнэ.'
+                : 'Нэвтрэх хуудас нээгдэнэ. Хэрэглэгчийн нэр, нууц үгийг тусад нь хуулж оруулаад өөрөө нэвтэрнэ.'
             : 'MOES хаягийн мэдээллээ хараад хуулна.'}
           onClick={() => void openLogin(link.key, link.url)}
         >

@@ -3,7 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, BackgroundTasks, Header, Response
 from schemas.teacher_records import ActivityCreate, AwardCreate, EvaluationCreate, ProfessionalDegreeCreate, ProgramPlanSubmit
 from schemas.teachers import HomeroomClassesUpdate, TrainingCreate
-from services.teacher_auth import require_teacher
+from services.teacher_auth import get_authenticated_user, require_teacher
 from services.teacher_portal import add_evaluation, add_my_activity, add_my_award, add_my_professional_degree, add_my_training, delete_evaluation, delete_my_program_plan, get_my_program_plan, get_my_program_plans, get_my_teacher_data, replace_my_program_plan, submit_program_plan, update_my_teaching_classes
 from services.teacher_portal_common import teacher_attendance_records
 from services.teacher_portal_profile import get_my_profile_summary, homeroom_evaluations
@@ -35,7 +35,7 @@ def get_my_external_logins(
     response: Response,
     authorization: str | None = Header(default=None),
 ):
-    user = require_teacher(authorization)
+    user = get_authenticated_user(authorization)
     response.headers["Cache-Control"] = "no-store"
     return get_my_external_login_credentials(user, provider)
 

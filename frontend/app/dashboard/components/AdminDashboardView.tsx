@@ -222,6 +222,7 @@ export default function AdminDashboardView({
           gradeBand={reportGradeBand}
           subject={reportSubject}
           showExternalLinks
+          enableCredentialCopy
         />}
       </div>
       <TeacherDetailModal
