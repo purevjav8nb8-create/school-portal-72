@@ -89,9 +89,6 @@ export default function ExternalLoginLinks({
           ? microsoftSignInUrl(url, expectedUsername)
           : url);
       }
-      if (url && externalWindow && provider !== 'gmail' && provider !== 'medle') {
-        externalWindow.location.replace(url);
-      }
     } catch (error) {
       if (externalWindow) {
         externalWindow.close();
