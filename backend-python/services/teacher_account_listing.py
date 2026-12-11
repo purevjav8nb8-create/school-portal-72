@@ -10,6 +10,50 @@ from services.mock_school_data import load_mock_school_data, mock_data_enabled
 from services.manager_access import manager_can_view_evaluation_grade, manager_units
 from services.teacher_portal_storage import list_teacher_portal_data_by_id, list_teacher_profiles
 
+
+def reconcile_teacher_profiles(profile_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    if supabase is None or not profile_rows:
+        return profile_rows
+
+    reconciled: list[dict[str, Any]] = []
+    admin_auth = getattr(getattr(supabase, "auth", None), "admin", None)
+    if admin_auth is None:
+        return profile_rows
+
+    for profile in profile_rows:
+        user_id = str(profile.get("user_id") or "")
+        if not user_id:
+            reconciled.append(profile)
+            continue
+        try:
+            auth_user = admin_auth.get_user_by_id(user_id).user
+            metadata = dict(auth_user.user_metadata or {})
+            app_metadata = dict(auth_user.app_metadata or {})
+            role = str(app_metadata.get("role") or metadata.get("role") or profile.get("role") or "")
+            values = {
+                "email": str(auth_user.email or profile.get("email") or "").strip().lower(),
+                "first_name": str(metadata.get("first_name") or profile.get("first_name") or "").strip(),
+                "last_name": str(metadata.get("last_name") or profile.get("last_name") or "").strip(),
+                "unit": str(metadata.get("unit") or profile.get("unit") or "").strip(),
+                "subject": str(metadata.get("subject") or profile.get("subject") or "").strip(),
+                "role": role,
+            }
+            changed = any(str(profile.get(key) or "") != value for key, value in values.items())
+            if changed:
+                upsert = {
+                    "user_id": user_id,
+                    **values,
+                }
+                supabase.table("teacher_profiles").upsert(upsert, on_conflict="user_id").execute()
+            reconciled.append({
+                **profile,
+                **values,
+            })
+        except Exception:
+            reconciled.append(profile)
+    return reconciled
+
+
 def list_teacher_accounts(
     include_records: bool = False,
     include_external_login_ids: bool = False,
@@ -95,6 +139,7 @@ def list_teacher_accounts(
         profile_rows = list_teacher_profiles(include_external_login_ids=True)
     else:
         profile_rows = list_teacher_profiles()
+    profile_rows = reconcile_teacher_profiles(profile_rows)
     profiles = [profile for profile in profile_rows if has_teacher_identity(profile)]
     if allowed_units is not None:
         profiles = [profile for profile in profiles if str(profile.get("unit") or "") in allowed_units]

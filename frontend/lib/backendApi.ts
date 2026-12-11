@@ -276,7 +276,12 @@ export async function fetchWithAuth(input: RequestInfo | URL, init: RequestInit 
   const url = input instanceof Request ? input.url : input.toString();
   const scope = getCacheScope(session, mockToken);
   const bypassCache = requestCache === 'no-store' || requestCache === 'reload' || requestCache === 'no-cache';
-  const cacheable = !bypassCache && !!scope && shouldCacheRequest(method, url);
+  const requestPath = new URL(url, window.location.origin).pathname;
+  const isTeacherDirectoryRequest = requestPath === '/api/teachers';
+  const cacheable = !bypassCache
+    && !isTeacherDirectoryRequest
+    && !!scope
+    && shouldCacheRequest(method, url);
   const cached = cacheable ? readCachedResponse(scope, url) : null;
 
   if (cached) {

@@ -4,11 +4,60 @@ from types import SimpleNamespace
 from unittest.mock import Mock, call, patch
 
 from routers.teachers import get_teachers
-from services.teacher_account_listing import list_teacher_accounts
+from services.teacher_account_listing import list_teacher_accounts, reconcile_teacher_profiles
 from services.teacher_portal_storage_profiles import list_teacher_profiles as load_teacher_profiles
 
 
 class TeacherAccountListingTests(unittest.TestCase):
+    def test_profile_listing_reconciles_auth_and_profile_values_before_filtering(self):
+        stale_profile = {
+            "user_id": "teacher-1",
+            "email": "anujin@moes.edu.mn",
+            "first_name": "Анужин",
+            "last_name": "Бат",
+            "unit": "НУЗАН",
+            "subject": "Тууз",
+            "role": "teacher",
+        }
+        auth_user = SimpleNamespace(
+            id="teacher-1",
+            email="anujin@moes.edu.mn",
+            app_metadata={"role": "teacher"},
+            user_metadata={
+                "first_name": "Анужин",
+                "last_name": "Бат",
+                "unit": "БУЗАН",
+                "subject": "Математик",
+                "role": "teacher",
+            },
+        )
+        upsert_query = Mock()
+        upsert_query.upsert.return_value = upsert_query
+        upsert_query.execute.return_value = SimpleNamespace(data=[])
+        client = SimpleNamespace(
+            auth=SimpleNamespace(admin=SimpleNamespace(
+                get_user_by_id=Mock(return_value=SimpleNamespace(user=auth_user)),
+            )),
+            table=Mock(return_value=upsert_query),
+        )
+
+        with patch("services.teacher_account_listing.supabase", client):
+            reconciled = reconcile_teacher_profiles([stale_profile])
+
+        self.assertEqual(reconciled[0]["unit"], "БУЗАН")
+        self.assertEqual(reconciled[0]["subject"], "Математик")
+        upsert_query.upsert.assert_called_once_with(
+            {
+                "user_id": "teacher-1",
+                "email": "anujin@moes.edu.mn",
+                "first_name": "Анужин",
+                "last_name": "Бат",
+                "unit": "БУЗАН",
+                "subject": "Математик",
+                "role": "teacher",
+            },
+            on_conflict="user_id",
+        )
     def test_manager_training_request_loads_teacher_records(self):
         manager = SimpleNamespace(app_metadata={"role": "manager", "manager_unit": "БУЗАН"})
 
