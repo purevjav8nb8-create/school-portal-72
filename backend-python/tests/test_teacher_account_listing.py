@@ -111,7 +111,7 @@ class TeacherAccountListingTests(unittest.TestCase):
                 attendance_month=date(2026, 11, 1),
             )
 
-        load_profiles.assert_called_once_with()
+        load_profiles.assert_called_once_with(include_external_login_ids=False, units={"БУЗАН"})
         self.assertEqual([teacher["auth_id"] for teacher in teachers], ["teacher-1"])
         self.assertEqual(client.table.call_args.args, ("teacher_attendance",))
 

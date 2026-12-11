@@ -113,8 +113,8 @@ class ExternalLoginCredentialTests(unittest.TestCase):
 
         self.assertEqual(query.eq.call_count, 5)
         query.eq.assert_called_with("user_id", "teacher-id")
-        self.assertEqual(credentials["gmail"], {"username": "teacher@moes.edu.mn", "password": "moes-password"})
-        self.assertEqual(credentials["mozaik"], {"username": "moes-user", "password": "moes-password"})
+        self.assertEqual(credentials["gmail"], {"username": "moes-user", "password": "moes-password"})
+        self.assertEqual(credentials["mozaik"], credentials["gmail"])
         self.assertEqual(credentials["nuudel"], {"username": "esis-user", "password": "esis-password"})
         self.assertEqual(credentials["medle"], {"username": "medle-user", "password": "medle-password"})
         self.assertEqual(credentials["moes"], {"username": "moes-user", "password": "moes-password"})

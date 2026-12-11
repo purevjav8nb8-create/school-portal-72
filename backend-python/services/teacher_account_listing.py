@@ -131,7 +131,12 @@ def list_teacher_accounts(
         return [account for account in accounts if allowed_units is None or account["unit"] in allowed_units]
     if supabase is None:
         raise HTTPException(status_code=503, detail="Supabase backend тохируулагдаагүй байна.")
-    if include_external_login_ids:
+    if is_manager:
+        profile_rows = list_teacher_profiles(
+            include_external_login_ids=include_external_login_ids,
+            units=allowed_units,
+        )
+    elif include_external_login_ids:
         profile_rows = list_teacher_profiles(include_external_login_ids=True)
     else:
         profile_rows = list_teacher_profiles()
