@@ -133,10 +133,12 @@ export default function AdminDashboardView({
             && !user.manager_unit
             && <p role="alert" className="xstyle-e1799de988">Хариуцах ЗАН тохируулаагүй байна. Админаас БУЗАН эсвэл НУЗАН-ы аль нэгийг сонгуулна уу.</p>}
           {teacherLoadError && <p role="alert" className="xstyle-2bd9f001e3">{teacherLoadError}</p>}
-          {activeCategory === 'Ирц' && user.role === 'admin' && <UnitTabs
+          {activeCategory === 'Ирц' && <UnitTabs
               activeUnit={activeUnit}
               setActiveUnit={setActiveUnit}
-              allowedUnits={['НИЙТ', 'БАЗАН', 'БУЗАН', 'НУЗАН']}
+              allowedUnits={user.role === 'manager'
+                ? ['НИЙТ', ...managerAllowedUnits]
+                : ['НИЙТ', 'БАЗАН', 'БУЗАН', 'НУЗАН']}
               totalTeachers={teachers.length}
               activeTeachers={activeTeachers}
               {...unitStats}

@@ -75,7 +75,7 @@ def decrypt_password(value: str | None, cipher: Fernet | None = None) -> str:
 def get_my_external_login_credentials(user: Any, provider: ExternalLoginProvider) -> dict[str, str]:
     email = str(getattr(user, "email", "") or "")
     provider_fields = {
-        "gmail": ("moes_pass", "moes_id"),
+        "gmail": ("moes_pass", None),
         "mozaik": ("moes_pass", "moes_id"),
         "nuudel": ("esis_pass", "esis_id"),
         "medle": ("medle_pass", "medle_id"),
