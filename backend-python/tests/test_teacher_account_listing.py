@@ -22,6 +22,7 @@ class TeacherAccountListingTests(unittest.TestCase):
         auth_user = SimpleNamespace(
             id="teacher-1",
             email="anujin@moes.edu.mn",
+            updated_at="2026-12-10T10:00:00+00:00",
             app_metadata={"role": "teacher"},
             user_metadata={
                 "first_name": "Анужин",
@@ -65,9 +66,11 @@ class TeacherAccountListingTests(unittest.TestCase):
             patch("routers.teachers.require_admin", return_value=manager),
             patch("routers.teachers.list_teacher_accounts", return_value=[{"auth_id": "teacher-1"}]) as load_accounts,
             patch("routers.teachers.school_today", return_value=date(2026, 12, 11)),
+            patch("routers.teachers.ensure_today_attendance") as ensure_attendance,
         ):
             result = get_teachers(include="records", authorization="Bearer test")
 
+        ensure_attendance.assert_called_once_with()
         load_accounts.assert_called_once_with(
             include_records=True,
             manager=manager,
@@ -317,7 +320,7 @@ class TeacherAccountListingTests(unittest.TestCase):
 
         self.assertEqual(profiles, [])
         table_query.select.assert_called_once_with(
-            "user_id,email,first_name,last_name,unit,subject,role,esis_id,medle_id,moes_id"
+            "user_id,email,first_name,last_name,unit,subject,role,updated_at,esis_id,medle_id,moes_id"
         )
 
     def test_profile_query_filters_to_requested_units(self):

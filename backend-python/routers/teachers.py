@@ -11,7 +11,7 @@ from routers.teachers_profile import router as profile_router
 from schemas.teachers import TeacherCreate
 from services.teacher_accounts import create_teacher_account, list_teacher_accounts
 from services.manager_access import require_manager_unit
-from services.attendance_automation import school_today
+from services.attendance_automation import ensure_today_attendance, school_today
 from services.teacher_auth import require_admin
 from services.teacher_directory_export import create_teacher_directory_workbook
 
@@ -67,6 +67,7 @@ def get_teachers(
     authorization: str | None = Header(default=None),
 ):
     user = require_admin(authorization)
+    ensure_today_attendance()
     return list_teacher_accounts(
         include_records=include == "records",
         manager=user,

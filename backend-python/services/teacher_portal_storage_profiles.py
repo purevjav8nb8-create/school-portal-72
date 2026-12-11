@@ -8,7 +8,7 @@ def list_teacher_profiles(
     include_external_login_ids: bool = False,
     units: set[str] | None = None,
 ) -> list[dict[str, Any]]:
-    fields = "user_id,email,first_name,last_name,unit,subject,role"
+    fields = "user_id,email,first_name,last_name,unit,subject,role,updated_at"
     if include_external_login_ids:
         fields += ",esis_id,medle_id,moes_id"
     if units is not None and not units:
