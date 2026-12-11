@@ -75,6 +75,18 @@ def update_teacher_account(user_id: str, teacher: TeacherUpdate) -> dict[str, An
             "user_metadata": updated_metadata,
         }).user
         save_teacher_profile(user, profile_metadata=updated_metadata)
+        supabase.table("teacher_profiles").upsert(
+            {
+                "user_id": str(user.id),
+                "email": str(user.email or "").strip().lower(),
+                "first_name": updated_metadata["first_name"],
+                "last_name": updated_metadata["last_name"],
+                "unit": updated_metadata["unit"],
+                "subject": updated_metadata["subject"],
+                "role": "teacher",
+            },
+            on_conflict="user_id",
+        ).execute()
     except Exception as error:
         raise HTTPException(status_code=503, detail="Багшийн мэдээллийг шинэчилж чадсангүй.") from error
     metadata = user.user_metadata or updated_metadata

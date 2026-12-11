@@ -58,7 +58,13 @@ class TeacherAccountMutationTests(unittest.TestCase):
             get_user_by_id=Mock(return_value=SimpleNamespace(user=current_user)),
             update_user_by_id=Mock(return_value=SimpleNamespace(user=updated_user)),
         )
-        client = SimpleNamespace(auth=SimpleNamespace(admin=admin))
+        profile_query = Mock()
+        profile_query.upsert.return_value = profile_query
+        profile_query.execute.return_value = SimpleNamespace(data=[])
+        client = SimpleNamespace(
+            auth=SimpleNamespace(admin=admin),
+            table=Mock(return_value=profile_query),
+        )
         update = TeacherUpdate(
             first_name="Анужин",
             last_name="Бат",
@@ -83,6 +89,18 @@ class TeacherAccountMutationTests(unittest.TestCase):
             },
         )
         admin.update_user_by_id.assert_called_once()
+        profile_query.upsert.assert_called_once_with(
+            {
+                "user_id": "teacher-id",
+                "email": "anujin@moes.edu.mn",
+                "first_name": "Анужин",
+                "last_name": "Бат",
+                "unit": "БУЗАН",
+                "subject": "Математик",
+                "role": "teacher",
+            },
+            on_conflict="user_id",
+        )
         self.assertEqual(result["subject"], "Математик")
 
 

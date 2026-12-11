@@ -1,6 +1,6 @@
 import calendar
 import os
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 from fastapi import HTTPException
 from database import supabase
@@ -38,48 +38,14 @@ def reconcile_teacher_profiles(profile_rows: list[dict[str, Any]]) -> list[dict[
                 "subject": str(metadata.get("subject") or profile.get("subject") or "").strip(),
                 "role": role,
             }
-            profile_values = {
-                "email": str(profile.get("email") or auth_values["email"]).strip().lower(),
-                "first_name": str(profile.get("first_name") or auth_values["first_name"]).strip(),
-                "last_name": str(profile.get("last_name") or auth_values["last_name"]).strip(),
-                "unit": str(profile.get("unit") or auth_values["unit"]).strip(),
-                "subject": str(profile.get("subject") or auth_values["subject"]).strip(),
-                "role": str(profile.get("role") or auth_values["role"]),
-            }
-
-            def timestamp(value: Any) -> datetime | None:
-                if not isinstance(value, str) or not value.strip():
-                    return None
-                try:
-                    return datetime.fromisoformat(value.replace("Z", "+00:00"))
-                except ValueError:
-                    return None
-
-            auth_updated = timestamp(getattr(auth_user, "updated_at", None))
-            profile_updated = timestamp(profile.get("updated_at"))
-            auth_is_newer = (
-                auth_updated is not None
-                and (profile_updated is None or auth_updated > profile_updated)
-            )
-            values = auth_values if auth_is_newer else profile_values
+            values = auth_values
             changed = any(str(profile.get(key) or "") != value for key, value in values.items())
             if changed:
-                if auth_is_newer:
-                    upsert = {
-                        "user_id": user_id,
-                        **values,
-                    }
-                    supabase.table("teacher_profiles").upsert(upsert, on_conflict="user_id").execute()
-                else:
-                    updated_metadata = {
-                        **metadata,
-                        "first_name": values["first_name"],
-                        "last_name": values["last_name"],
-                        "unit": values["unit"],
-                        "subject": values["subject"],
-                        "role": values["role"],
-                    }
-                    admin_auth.update_user_by_id(user_id, {"user_metadata": updated_metadata})
+                upsert = {
+                    "user_id": user_id,
+                    **values,
+                }
+                supabase.table("teacher_profiles").upsert(upsert, on_conflict="user_id").execute()
             reconciled.append({
                 **profile,
                 **values,
