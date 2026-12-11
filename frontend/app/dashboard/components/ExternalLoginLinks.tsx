@@ -53,8 +53,9 @@ export default function ExternalLoginLinks({
   };
 
   const openLogin = async (provider: Provider, url?: string) => {
+    const opensDirectly = provider === 'mozaik' || provider === 'nuudel';
     const externalWindow = url
-      ? window.open('about:blank', '_blank')
+      ? window.open(opensDirectly ? url : 'about:blank', '_blank')
       : null;
     if (externalWindow) {
       externalWindow.opener = null;
@@ -85,11 +86,8 @@ export default function ExternalLoginLinks({
           ? microsoftSignInUrl(url, expectedUsername)
           : url);
       }
-      if ((provider === 'mozaik' || provider === 'nuudel') && url && externalWindow) {
-        externalWindow.location.replace(url);
-      }
     } catch (error) {
-      if (url && externalWindow) externalWindow.location.replace(url);
+      if (!opensDirectly && url && externalWindow) externalWindow.location.replace(url);
       setErrorMessage(error instanceof Error ? error.message : 'Нэвтрэх мэдээлэл уншигдсангүй.');
     } finally {
       setLoading(false);
