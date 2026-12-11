@@ -1,5 +1,6 @@
 import calendar
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from typing import Any
 from fastapi import HTTPException
@@ -15,43 +16,46 @@ def reconcile_teacher_profiles(profile_rows: list[dict[str, Any]]) -> list[dict[
     if supabase is None or not profile_rows:
         return profile_rows
 
-    reconciled: list[dict[str, Any]] = []
     admin_auth = getattr(getattr(supabase, "auth", None), "admin", None)
     if admin_auth is None:
         return profile_rows
 
-    for profile in profile_rows:
+    def get_auth_user(profile: dict[str, Any]):
         user_id = str(profile.get("user_id") or "")
         if not user_id:
+            return None
+        try:
+            return admin_auth.get_user_by_id(user_id).user
+        except Exception:
+            return None
+
+    workers = min(8, len(profile_rows))
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        auth_users = list(executor.map(get_auth_user, profile_rows))
+
+    reconciled: list[dict[str, Any]] = []
+    for profile, auth_user in zip(profile_rows, auth_users):
+        if auth_user is None:
             reconciled.append(profile)
             continue
-        try:
-            auth_user = admin_auth.get_user_by_id(user_id).user
-            metadata = dict(auth_user.user_metadata or {})
-            app_metadata = dict(auth_user.app_metadata or {})
-            role = str(app_metadata.get("role") or metadata.get("role") or profile.get("role") or "")
-            auth_values = {
-                "email": str(auth_user.email or profile.get("email") or "").strip().lower(),
-                "first_name": str(metadata.get("first_name") or profile.get("first_name") or "").strip(),
-                "last_name": str(metadata.get("last_name") or profile.get("last_name") or "").strip(),
-                "unit": str(metadata.get("unit") or profile.get("unit") or "").strip(),
-                "subject": str(metadata.get("subject") or profile.get("subject") or "").strip(),
-                "role": role,
-            }
-            values = auth_values
-            changed = any(str(profile.get(key) or "") != value for key, value in values.items())
-            if changed:
-                upsert = {
-                    "user_id": user_id,
-                    **values,
-                }
-                supabase.table("teacher_profiles").upsert(upsert, on_conflict="user_id").execute()
-            reconciled.append({
-                **profile,
-                **values,
-            })
-        except Exception:
-            reconciled.append(profile)
+        user_id = str(profile["user_id"])
+        metadata = dict(auth_user.user_metadata or {})
+        app_metadata = dict(auth_user.app_metadata or {})
+        values = {
+            "email": str(auth_user.email or profile.get("email") or "").strip().lower(),
+            "first_name": str(metadata.get("first_name") or profile.get("first_name") or "").strip(),
+            "last_name": str(metadata.get("last_name") or profile.get("last_name") or "").strip(),
+            "unit": str(metadata.get("unit") or profile.get("unit") or "").strip(),
+            "subject": str(metadata.get("subject") or profile.get("subject") or "").strip(),
+            "role": str(app_metadata.get("role") or metadata.get("role") or profile.get("role") or ""),
+        }
+        changed = any(str(profile.get(key) or "") != value for key, value in values.items())
+        if changed:
+            supabase.table("teacher_profiles").upsert(
+                {"user_id": user_id, **values},
+                on_conflict="user_id",
+            ).execute()
+        reconciled.append({**profile, **values})
     return reconciled
 
 

@@ -1,5 +1,6 @@
 import unittest
 from datetime import date
+from threading import Barrier, current_thread
 from types import SimpleNamespace
 from unittest.mock import Mock, call, patch
 
@@ -9,6 +10,46 @@ from services.teacher_portal_storage_profiles import list_teacher_profiles as lo
 
 
 class TeacherAccountListingTests(unittest.TestCase):
+    def test_profile_reconciliation_checks_auth_users_concurrently(self):
+        barrier = Barrier(2)
+        threads = set()
+
+        def get_user(user_id):
+            threads.add(current_thread().ident)
+            barrier.wait(timeout=2)
+            return SimpleNamespace(user=SimpleNamespace(
+                email=f"{user_id}@moes.edu.mn",
+                user_metadata={
+                    "first_name": user_id,
+                    "last_name": "Teacher",
+                    "unit": "БАЗАН",
+                    "subject": "Математик",
+                },
+                app_metadata={"role": "teacher"},
+            ))
+
+        supabase_client = SimpleNamespace(
+            auth=SimpleNamespace(admin=SimpleNamespace(get_user_by_id=Mock(side_effect=get_user))),
+        )
+        profiles = [
+            {
+                "user_id": user_id,
+                "email": f"{user_id}@moes.edu.mn",
+                "first_name": user_id,
+                "last_name": "Teacher",
+                "unit": "БАЗАН",
+                "subject": "Математик",
+                "role": "teacher",
+            }
+            for user_id in ("teacher-1", "teacher-2")
+        ]
+
+        with patch("services.teacher_account_listing.supabase", supabase_client):
+            reconciled = reconcile_teacher_profiles(profiles)
+
+        self.assertEqual(len(reconciled), 2)
+        self.assertEqual(len(threads), 2)
+
     def test_profile_listing_reconciles_auth_and_profile_values_before_filtering(self):
         stale_profile = {
             "user_id": "teacher-1",

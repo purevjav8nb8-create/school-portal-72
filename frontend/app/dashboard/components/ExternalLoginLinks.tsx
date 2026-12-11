@@ -53,12 +53,8 @@ export default function ExternalLoginLinks({
   };
 
   const openLogin = async (provider: Provider, url?: string) => {
-    const shouldOpenImmediately = url && provider !== 'gmail' && provider !== 'medle';
     const externalWindow = url
-      ? window.open(
-          shouldOpenImmediately ? url : 'about:blank',
-          '_blank',
-        )
+      ? window.open('about:blank', '_blank')
       : null;
     if (externalWindow) {
       externalWindow.opener = null;
@@ -89,11 +85,11 @@ export default function ExternalLoginLinks({
           ? microsoftSignInUrl(url, expectedUsername)
           : url);
       }
-    } catch (error) {
-      if (externalWindow) {
-        externalWindow.close();
-        forgetOpenedWindow(externalWindow);
+      if ((provider === 'mozaik' || provider === 'nuudel') && url && externalWindow) {
+        externalWindow.location.replace(url);
       }
+    } catch (error) {
+      if (url && externalWindow) externalWindow.location.replace(url);
       setErrorMessage(error instanceof Error ? error.message : 'Нэвтрэх мэдээлэл уншигдсангүй.');
     } finally {
       setLoading(false);
