@@ -53,9 +53,10 @@ export default function ExternalLoginLinks({
   };
 
   const openLogin = async (provider: Provider, url?: string) => {
+    const shouldOpenImmediately = url && provider !== 'gmail' && provider !== 'medle';
     const externalWindow = url
       ? window.open(
-          enableCredentialCopy || provider === 'gmail' || provider === 'medle' ? 'about:blank' : url,
+          shouldOpenImmediately ? url : 'about:blank',
           '_blank',
         )
       : null;
@@ -69,21 +70,6 @@ export default function ExternalLoginLinks({
     setErrorMessage(url && !externalWindow ? 'Нэвтрэх цонх нээгдсэнгүй. Хөтчийн popup зөвшөөрлийг шалгана уу.' : '');
     setCopyMessage('');
     setVisibleFields({ username: false, password: false });
-    if (!enableCredentialCopy) {
-      if (provider === 'gmail' && url && !externalWindow) return;
-      if (provider === 'gmail' && url && externalWindow) {
-        const expectedEmail = accountEmail?.trim();
-        if (!expectedEmail) {
-          externalWindow.close();
-          forgetOpenedWindow(externalWindow);
-          setErrorMessage('Таны MOES хаяг бүртгэлд алга байна. Админаас хаягаа шалгуулна уу.');
-          return;
-        }
-        externalWindow.location.replace(googleSignInUrl(url, expectedEmail));
-      }
-      return;
-    }
-
     setLoading(true);
     try {
       const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/me/external-logins/${provider}`);
@@ -91,24 +77,17 @@ export default function ExternalLoginLinks({
       if (!response.ok) throw new Error(result.detail ?? 'Нэвтрэх мэдээлэл уншигдсангүй.');
       const loginCredentials = result as LoginCredential;
       setCredentials(loginCredentials);
-      if (url && !loginCredentials.username.trim()) {
-        throw new Error(`${links.find((link) => link.key === provider)?.label} хаяг бүртгэлд алга байна. Админаас хаягаа шалгуулна уу.`);
-      }
       if (provider === 'gmail' && url && externalWindow) {
-        const expectedEmail = enableCredentialCopy
-          ? loginCredentials.username.trim()
-          : accountEmail?.trim();
-        if (!expectedEmail) {
-          throw new Error('Таны MOES хаяг бүртгэлд алга байна. Админаас хаягаа шалгуулна уу.');
-        }
-        externalWindow.location.replace(googleSignInUrl(url, expectedEmail));
+        const expectedUsername = loginCredentials.username.trim();
+        externalWindow.location.replace(expectedUsername
+          ? googleSignInUrl(url, expectedUsername)
+          : url);
       }
       if (provider === 'medle' && url && externalWindow) {
-        const expectedEmail = loginCredentials.username.trim();
-        if (!expectedEmail) {
-          throw new Error('Таны Medle хаяг бүртгэлд алга байна. Админаас хаягаа шалгуулна уу.');
-        }
-        externalWindow.location.replace(microsoftSignInUrl(url, expectedEmail));
+        const expectedUsername = loginCredentials.username.trim();
+        externalWindow.location.replace(expectedUsername
+          ? microsoftSignInUrl(url, expectedUsername)
+          : url);
       }
       if (url && externalWindow && provider !== 'gmail' && provider !== 'medle') {
         externalWindow.location.replace(url);
