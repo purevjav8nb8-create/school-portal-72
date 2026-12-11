@@ -55,9 +55,17 @@ def list_teacher_accounts(
                     default={"status": "Бүртгэгдээгүй"},
                 ).get("status", "Бүртгэгдээгүй"),
                 "monthly_attendance_rate": 0,
-                "training_status": "Хамрагдаагүй",
-                "training_records": [],
-                "evaluation_records": [],
+                "training_status": "Хамрагдсан" if teacher.get("trainings") else "Хамрагдаагүй",
+                "training_records": teacher.get("trainings", []) if include_records else [],
+                "evaluation_records": [
+                    evaluation
+                    for evaluation in teacher.get("evaluations", [])
+                    if not is_manager
+                    or (
+                        isinstance(evaluation, dict)
+                        and manager_can_view_evaluation_grade(manager, evaluation.get("grade"))
+                    )
+                ] if include_records else [],
                 "rating": 0,
                 "monthly_login_count": 0,
                 "teaching_classes": teacher.get("teaching_classes", []),

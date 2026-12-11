@@ -22,8 +22,12 @@ def list_teacher_profiles(
     )
 
 
-def upsert_teacher_profile(user, external_credentials: dict[str, str | None] | None = None) -> None:
-    metadata = user.user_metadata or {}
+def upsert_teacher_profile(
+    user,
+    external_credentials: dict[str, str | None] | None = None,
+    profile_metadata: dict[str, Any] | None = None,
+) -> None:
+    metadata = profile_metadata if profile_metadata is not None else (user.user_metadata or {})
     app_metadata = user.app_metadata or {}
     email = (user.email or "").lower()
     role = app_metadata.get("role") or metadata.get("role")

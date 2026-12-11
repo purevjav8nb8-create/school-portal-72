@@ -74,10 +74,10 @@ def update_teacher_account(user_id: str, teacher: TeacherUpdate) -> dict[str, An
         user = supabase.auth.admin.update_user_by_id(user_id, {
             "user_metadata": updated_metadata,
         }).user
-        save_teacher_profile(user)
+        save_teacher_profile(user, profile_metadata=updated_metadata)
     except Exception as error:
         raise HTTPException(status_code=503, detail="Багшийн мэдээллийг шинэчилж чадсангүй.") from error
-    metadata = user.user_metadata or {}
+    metadata = user.user_metadata or updated_metadata
     return {
         "auth_id": user.id,
         "first_name": metadata.get("first_name", ""),

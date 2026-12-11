@@ -67,9 +67,8 @@ def get_teachers(
     authorization: str | None = Header(default=None),
 ):
     user = require_admin(authorization)
-    is_manager = (user.app_metadata or {}).get("role") == "manager"
     return list_teacher_accounts(
-        include_records=include == "records" and not is_manager,
+        include_records=include == "records",
         manager=user,
         attendance_month=month or school_today(),
         attendance_week_month=week,

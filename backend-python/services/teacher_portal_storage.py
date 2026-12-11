@@ -31,9 +31,13 @@ def list_teacher_profiles(
     return _profiles.list_teacher_profiles(include_external_login_ids, units)
 
 
-def save_teacher_profile(user, external_credentials: dict[str, str | None] | None = None) -> None:
+def save_teacher_profile(
+    user,
+    external_credentials: dict[str, str | None] | None = None,
+    profile_metadata: dict[str, Any] | None = None,
+) -> None:
     _sync_dependencies()
-    return _profiles.upsert_teacher_profile(user, external_credentials)
+    return _profiles.upsert_teacher_profile(user, external_credentials, profile_metadata)
 
 
 def get_portal_collection(user_id: str, collection: str) -> Any:

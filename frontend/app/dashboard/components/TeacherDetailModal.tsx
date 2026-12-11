@@ -37,6 +37,20 @@ export default function TeacherDetailModal({ teacher, selectedMonth, allowedTeac
   } : null);
 
   useEffect(() => {
+    if (!teacher) {
+      setForm(null);
+      setEditing(false);
+      return;
+    }
+    setForm({
+      first_name: teacher.first_name,
+      last_name: teacher.last_name,
+      unit: teacher.unit,
+      subject: teacher.subject,
+    });
+  }, [teacher?.auth_id, teacher?.first_name, teacher?.last_name, teacher?.unit, teacher?.subject]);
+
+  useEffect(() => {
     if (!teacher?.auth_id) {
       setOvertimeReport(null);
       setAcademicYear('');

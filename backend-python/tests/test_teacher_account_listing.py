@@ -3,11 +3,30 @@ from datetime import date
 from types import SimpleNamespace
 from unittest.mock import Mock, call, patch
 
+from routers.teachers import get_teachers
 from services.teacher_account_listing import list_teacher_accounts
 from services.teacher_portal_storage_profiles import list_teacher_profiles as load_teacher_profiles
 
 
 class TeacherAccountListingTests(unittest.TestCase):
+    def test_manager_training_request_loads_teacher_records(self):
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_unit": "БУЗАН"})
+
+        with (
+            patch("routers.teachers.require_admin", return_value=manager),
+            patch("routers.teachers.list_teacher_accounts", return_value=[{"auth_id": "teacher-1"}]) as load_accounts,
+            patch("routers.teachers.school_today", return_value=date(2026, 12, 11)),
+        ):
+            result = get_teachers(include="records", authorization="Bearer test")
+
+        load_accounts.assert_called_once_with(
+            include_records=True,
+            manager=manager,
+            attendance_month=date(2026, 12, 11),
+            attendance_week_month=None,
+        )
+        self.assertEqual(result, [{"auth_id": "teacher-1"}])
+
     def test_manager_loads_only_profiles_from_assigned_units(self):
         profile = {
             "user_id": "teacher-1",
@@ -172,6 +191,30 @@ class TeacherAccountListingTests(unittest.TestCase):
 
         self.assertEqual(teachers[0]["attendance"], "Бүртгэгдээгүй")
         self.assertEqual(teachers[0]["daily_records"], [])
+
+    def test_mock_listing_includes_records_for_admin_and_manager(self):
+        teacher = {
+            "auth_id": "teacher-1",
+            "first_name": "Test",
+            "last_name": "Teacher",
+            "email": "teacher@moes.edu.mn",
+            "unit": "БУЗАН",
+            "subject": "Математик",
+            "attendance": [],
+            "trainings": [{"id": "training-1", "name": "Сургалт"}],
+            "evaluations": [{"id": "evaluation-1", "grade": 7}],
+        }
+        manager = SimpleNamespace(app_metadata={"role": "manager", "manager_unit": "БУЗАН", "manager_bands": ["middle"]})
+
+        with (
+            patch("services.teacher_account_listing.mock_data_enabled", return_value=True),
+            patch("services.teacher_account_listing.load_mock_school_data", return_value={"teachers": [teacher]}),
+            patch("services.teacher_account_listing.school_today", return_value=date(2026, 11, 15)),
+        ):
+            teachers = list_teacher_accounts(include_records=True, manager=manager)
+
+        self.assertEqual(teachers[0]["training_records"], teacher["trainings"])
+        self.assertEqual(teachers[0]["evaluation_records"], teacher["evaluations"])
 
     def test_external_login_ids_are_only_loaded_for_directory_export(self):
         profile = {

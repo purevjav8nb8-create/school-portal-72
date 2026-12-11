@@ -3,7 +3,8 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from schemas.teachers import TeacherCreate
-from services.teacher_account_mutations import create_teacher_account
+from services.teacher_account_mutations import create_teacher_account, update_teacher_account
+from schemas.teachers import TeacherUpdate
 
 
 class TeacherAccountMutationTests(unittest.TestCase):
@@ -33,6 +34,56 @@ class TeacherAccountMutationTests(unittest.TestCase):
         self.assertEqual(result["auth_id"], "teacher-id")
         self.assertTrue(result["invitation_sent"])
         self.assertNotIn("password", result)
+
+    def test_update_account_persists_subject_to_profile_and_returns_it(self):
+        current_user = SimpleNamespace(
+            id="teacher-id",
+            email="anujin@moes.edu.mn",
+            user_metadata={"first_name": "Анужин", "last_name": "Бат", "unit": "БУЗАН", "subject": "Тууз", "role": "teacher"},
+            app_metadata={"role": "teacher"},
+        )
+        updated_user = SimpleNamespace(
+            id="teacher-id",
+            email="anujin@moes.edu.mn",
+            user_metadata={
+                "first_name": "Анужин",
+                "last_name": "Бат",
+                "unit": "БУЗАН",
+                "subject": "Математик",
+                "role": "teacher",
+            },
+            app_metadata={"role": "teacher"},
+        )
+        admin = SimpleNamespace(
+            get_user_by_id=Mock(return_value=SimpleNamespace(user=current_user)),
+            update_user_by_id=Mock(return_value=SimpleNamespace(user=updated_user)),
+        )
+        client = SimpleNamespace(auth=SimpleNamespace(admin=admin))
+        update = TeacherUpdate(
+            first_name="Анужин",
+            last_name="Бат",
+            unit="БУЗАН",
+            subject="Математик",
+        )
+
+        with (
+            patch("services.teacher_account_mutations.supabase", client),
+            patch("services.teacher_account_mutations.save_teacher_profile") as save_profile,
+        ):
+            result = update_teacher_account("teacher-id", update)
+
+        save_profile.assert_called_once_with(
+            updated_user,
+            profile_metadata={
+                "first_name": "Анужин",
+                "last_name": "Бат",
+                "unit": "БУЗАН",
+                "subject": "Математик",
+                "role": "teacher",
+            },
+        )
+        admin.update_user_by_id.assert_called_once()
+        self.assertEqual(result["subject"], "Математик")
 
 
 if __name__ == "__main__":
