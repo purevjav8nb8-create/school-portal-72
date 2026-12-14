@@ -4,10 +4,104 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 from schemas.teacher_records import ProgramPlanSubmit
-from services.teacher_portal_submissions import delete_my_program_plan, replace_my_program_plan, submit_program_plan
+from services.teacher_portal_submissions import (
+    _build_program_plan,
+    delete_my_program_plan,
+    replace_my_program_plan,
+    submit_program_plan,
+)
 
 
 class ProgramPlanSubmissionTests(unittest.TestCase):
+    def test_curriculum_submission_builds_objective_and_both_reference_contexts(self):
+        submission = ProgramPlanSubmit(
+            documents=[
+                {"documentUrl": "https://example.test/lesson-1.pdf", "documentName": "lesson-1.pdf"},
+                {"documentUrl": "https://example.test/lesson-2.pdf", "documentName": "lesson-2.pdf"},
+            ],
+            record_type="curriculum",
+            curriculum_type="lesson",
+            grade=7,
+            subject="Математик",
+        )
+        related_plans = [
+            {
+                "id": "plan-1",
+                "record_type": "plan",
+                "grade": 7,
+                "subject": "Математик",
+                "documents": [{"documentUrl": "https://example.test/plan.pdf", "documentName": "plan.pdf"}],
+            },
+            {
+                "id": "unit-1",
+                "record_type": "curriculum",
+                "curriculum_type": "unit",
+                "grade": 7,
+                "subject": "Математик",
+                "documents": [{"documentUrl": "https://example.test/unit.pdf", "documentName": "unit.pdf"}],
+            },
+            {
+                "id": "other-grade",
+                "record_type": "plan",
+                "grade": 8,
+                "subject": "Математик",
+                "documentUrl": "https://example.test/other.pdf",
+                "documentName": "other.pdf",
+            },
+        ]
+        with (
+            patch("services.teacher_portal_submissions.curriculum_alignment_enabled", return_value=False),
+            patch("services.teacher_portal_submissions.curriculum_ai_enabled", return_value=True),
+            patch(
+                "services.teacher_portal_submissions.list_learning_objectives",
+                return_value=[{
+                    "grade": 7,
+                    "subject": "Математик",
+                    "objective_text": "Зорилтот чадвар",
+                }],
+            ),
+            patch(
+                "services.teacher_portal_submissions.read_plan_text",
+                side_effect=["Ээлжит 1", "Ээлжит 2", "Төлөвлөгөөний текст", "Нэгжийн текст"],
+            ),
+        ):
+            _, plan_text, context = _build_program_plan(
+                SimpleNamespace(id="teacher-1"),
+                submission,
+                existing_plans=related_plans,
+            )
+
+        self.assertEqual(plan_text, "Ээлжит 1\n\nЭэлжит 2")
+        self.assertEqual(context["objective_text"], "Зорилтот чадвар")
+        self.assertEqual(
+            context["reference_materials"],
+            [
+                {"label": "Төлөвлөгөө", "text": "Төлөвлөгөөний текст"},
+                {"label": "Нэгж хөтөлбөр", "text": "Нэгжийн текст"},
+            ],
+        )
+        self.assertEqual(context["missing_materials"], [])
+
+    def test_plan_accepts_one_pdf_but_curriculum_requires_a_subtype(self):
+        with self.assertRaises(ValueError):
+            ProgramPlanSubmit(
+                documents=[
+                    {"documentUrl": "https://example.test/a.pdf", "documentName": "a.pdf"},
+                    {"documentUrl": "https://example.test/b.pdf", "documentName": "b.pdf"},
+                ],
+                grade=7,
+                subject="Математик",
+            )
+
+        with self.assertRaises(ValueError):
+            ProgramPlanSubmit(
+                documentUrl="https://example.test/unit.pdf",
+                documentName="unit.pdf",
+                record_type="curriculum",
+                grade=7,
+                subject="Математик",
+            )
+
     def test_plan_delete_uses_idempotent_targeted_storage_operation(self):
         user = SimpleNamespace(id="teacher-1")
 
@@ -56,6 +150,7 @@ class ProgramPlanSubmissionTests(unittest.TestCase):
             patch("services.teacher_portal_submissions.validate_teacher_class"),
             patch("services.teacher_portal_submissions.get_portal_collection", return_value=[]),
             patch("services.teacher_portal_submissions.curriculum_alignment_enabled", return_value=False),
+            patch("services.teacher_portal_submissions.curriculum_ai_enabled", return_value=False),
             patch("services.teacher_portal_submissions.list_learning_objectives") as list_objectives,
             patch("services.teacher_portal_submissions.read_plan_text", return_value="тэгшитгэл бодох"),
             patch("services.teacher_portal_submissions.upsert_portal_record"),

@@ -76,9 +76,32 @@ class ActivityCreate(BaseModel):
             raise ValueError("Гарчиг хоосон байж болохгүй.")
         return self
 
-class ProgramPlanSubmit(BaseModel):
+class ProgramPlanDocument(BaseModel):
     documentUrl: str = Field(min_length=1)
+    documentName: str = Field(min_length=1)
+
+    @field_validator("documentUrl", "documentName")
+    @classmethod
+    def trim_required_document_fields(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("PDF файлын мэдээлэл дутуу байна.")
+        return value
+
+    @field_validator("documentName")
+    @classmethod
+    def require_pdf_document(cls, value: str) -> str:
+        if not value.lower().endswith(".pdf"):
+            raise ValueError("Зөвхөн PDF файл оруулна уу.")
+        return value
+
+
+class ProgramPlanSubmit(BaseModel):
+    documentUrl: str | None = None
     documentName: str = ""
+    documents: list[ProgramPlanDocument] = Field(default_factory=list)
+    record_type: Literal["plan", "curriculum"] = "plan"
+    curriculum_type: Literal["unit", "lesson"] | None = None
     grade: int = Field(ge=1, le=12)
     section: str = ""
     subject: str = Field(min_length=1)
@@ -86,18 +109,15 @@ class ProgramPlanSubmit(BaseModel):
 
     @field_validator("documentUrl")
     @classmethod
-    def require_document(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("Хөтөлбөр, төлөвлөгөөний файл шаардлагатай.")
-        return value
+    def trim_document_url(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None else None
 
     @field_validator("documentName")
     @classmethod
-    def require_supported_document_name(cls, value: str) -> str:
+    def trim_document_name(cls, value: str) -> str:
         value = value.strip()
-        if not value.lower().endswith((".pdf", ".xlsx")):
-            raise ValueError("Төлөвлөгөөг PDF эсвэл XLSX файлаар оруулна уу.")
+        if value and not value.lower().endswith(".pdf"):
+            raise ValueError("Зөвхөн PDF файл оруулна уу.")
         return value
 
     @field_validator("section")
@@ -117,6 +137,31 @@ class ProgramPlanSubmit(BaseModel):
     @classmethod
     def trim_note(cls, value: str) -> str:
         return value.strip()
+
+    @model_validator(mode="after")
+    def validate_program_documents(self):
+        if not self.documents and self.documentUrl:
+            if not self.documentName:
+                raise ValueError("PDF файлын нэр шаардлагатай.")
+            self.documents = [
+                ProgramPlanDocument(documentUrl=self.documentUrl, documentName=self.documentName)
+            ]
+        if not self.documents:
+            raise ValueError("PDF файл хавсаргана уу.")
+        if len(self.documents) > 10:
+            raise ValueError("Нэг удаад хамгийн ихдээ 10 PDF файл хавсаргана.")
+        if len({item.documentUrl for item in self.documents}) != len(self.documents):
+            raise ValueError("Ижил PDF файлыг давхар хавсаргаж болохгүй.")
+        if self.record_type == "plan":
+            if len(self.documents) != 1:
+                raise ValueError("Төлөвлөгөөнд яг нэг PDF файл хавсаргана.")
+            if self.curriculum_type is not None:
+                raise ValueError("Төлөвлөгөөнд хөтөлбөрийн төрөл сонгохгүй.")
+        elif self.curriculum_type is None:
+            raise ValueError("Нэгж эсвэл ээлжит хөтөлбөрийн төрлийг сонгоно уу.")
+        self.documentUrl = self.documents[0].documentUrl
+        self.documentName = self.documents[0].documentName
+        return self
 
 
 class LearningObjectiveSubmit(BaseModel):
@@ -156,11 +201,20 @@ class GeminiAPIKeyUpdate(BaseModel):
 class ProgramPlanReview(BaseModel):
     approved: bool
     signed_document_url: str | None = None
+    signed_document_urls: list[str] = Field(default_factory=list, max_length=10)
 
-    @field_validator("signed_document_url")
+    @field_validator("signed_document_url", mode="before")
     @classmethod
     def trim_signed_document_url(cls, value: str | None) -> str | None:
-        return value.strip() if value is not None else None
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("signed_document_urls")
+    @classmethod
+    def trim_signed_document_urls(cls, value: list[str]) -> list[str]:
+        urls = [url.strip() for url in value]
+        if any(not url for url in urls):
+            raise ValueError("Гарын үсэгтэй PDF файлын холбоос дутуу байна.")
+        return urls
 
 
 class ProgramPlanReturn(BaseModel):

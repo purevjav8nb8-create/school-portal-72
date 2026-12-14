@@ -5,11 +5,20 @@ import LosslessCloudinaryUpload from '../../../../components/LosslessCloudinaryU
 import ClassFields from './ClassFields';
 import FloatingComposer from './FloatingComposer';
 import RecordFeedCard from './RecordFeedCard';
+import {
+  CurriculumType,
+  getProgramPlanDocuments,
+  ProgramPlanDocument,
+  ProgramPlanRecordType,
+} from './adminReviewTypes';
 
 export type ProgramPlan = {
   id: string;
   documentUrl: string;
   documentName?: string;
+  documents?: ProgramPlanDocument[];
+  record_type?: ProgramPlanRecordType;
+  curriculum_type?: CurriculumType;
   note: string;
   grade: number;
   section?: string;
@@ -29,8 +38,8 @@ interface Props {
   subjects: string[];
   busy: boolean;
   notificationUnread?: boolean;
-  onSubmit: (documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => Promise<void>;
-  onReplace: (planId: string, documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => Promise<void>;
+  onSubmit: (documents: ProgramPlanDocument[], recordType: ProgramPlanRecordType, curriculumType: CurriculumType | null, note: string, grade: number, section: string, subject: string) => Promise<void>;
+  onReplace: (planId: string, documents: ProgramPlanDocument[], recordType: ProgramPlanRecordType, curriculumType: CurriculumType | null, note: string, grade: number, section: string, subject: string) => Promise<void>;
   onDelete: (planId: string) => Promise<void>;
 }
 
@@ -38,8 +47,9 @@ export default function ProgramPlanPanel({
   programPlans, unit, subjects, busy: operationBusy, notificationUnread = false, onSubmit, onReplace, onDelete,
 }: Props) {
   const planSubjects = subjects.filter((item) => item !== 'Бага ангийн багш');
-  const [documentUrl, setDocumentUrl] = useState('');
-  const [documentName, setDocumentName] = useState('');
+  const [documents, setDocuments] = useState<ProgramPlanDocument[]>([]);
+  const [recordType, setRecordType] = useState<ProgramPlanRecordType>('plan');
+  const [curriculumType, setCurriculumType] = useState<CurriculumType>('unit');
   const [note, setNote] = useState('');
   const [grade, setGrade] = useState(0);
   const [section, setSection] = useState('');
@@ -50,16 +60,15 @@ export default function ProgramPlanPanel({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!documentUrl) {
-      setUploadError('PDF эсвэл XLSX файл заавал хавсаргана.');
+    if (!documents.length) {
+      setUploadError('PDF файл заавал хавсаргана.');
       return;
     }
     setUploadError('');
     setBusy(true);
     try {
-      await onSubmit(documentUrl, documentName, note, grade, section, subject);
-      setDocumentUrl('');
-      setDocumentName('');
+      await onSubmit(documents, recordType, recordType === 'curriculum' ? curriculumType : null, note, grade, section, subject);
+      setDocuments([]);
       setNote('');
       setUploadResetKey((current) => current + 1);
     } finally {
@@ -79,7 +88,9 @@ export default function ProgramPlanPanel({
           {[...programPlans].sort((a, b) => a.grade - b.grade || a.subject.localeCompare(b.subject, 'mn')).map((plan) => (
             <RecordFeedCard
               key={plan.id}
-              label="Хөтөлбөр, төлөвлөгөө"
+              label={plan.record_type === 'curriculum'
+                ? plan.curriculum_type === 'lesson' ? 'Ээлжит хөтөлбөр' : 'Нэгж хөтөлбөр'
+                : 'Төлөвлөгөө'}
               title={`${plan.grade}-р анги${plan.section ? ` ${plan.section} бүлэг` : ''} · ${plan.subject}`}
               description={[
                 plan.note,
@@ -89,12 +100,16 @@ export default function ProgramPlanPanel({
               ].filter(Boolean).join('\n')}
               date={plan.submittedAt}
               status={plan.approved ? 'Батлагдсан' : (plan.returned || plan.review_status === 'returned') ? 'Буцаагдсан' : 'Менежерээр хянагдаж байна'}
-              attachments={plan.documentUrl ? [{ name: plan.documentName || 'Хөтөлбөр, төлөвлөгөө', url: plan.documentUrl, file_type: 'document' }] : []}
+              attachments={getProgramPlanDocuments(plan).map((document) => ({
+                name: document.documentName,
+                url: document.documentUrl,
+                file_type: 'document' as const,
+              }))}
               unread={notificationUnread && (plan.returned || plan.review_status === 'returned')}
               action={<>
                 <FloatingComposer
-                  title="Засварласан төлөвлөгөө илгээх"
-                  label="Засварласан төлөвлөгөө илгээх"
+                  title="Материалаа солих"
+                  label="Материалаа солих"
                   trigger={<button
                     type="button"
                     disabled={busy || operationBusy}
@@ -110,21 +125,53 @@ export default function ProgramPlanPanel({
                   type="button"
                   disabled={busy || operationBusy}
                   onClick={async () => {
-                    if (!window.confirm(`${plan.grade}-р ангийн ${plan.subject} төлөвлөгөөг устгах уу?`)) return;
+                    if (!window.confirm(`${plan.grade}-р ангийн ${plan.subject} материалыг устгах уу?`)) return;
                     await onDelete(plan.id);
                   }}
                   className="xstyle-d24027ffbe"
                   style={{ background: busy || operationBusy ? '#cbd5e1' : '#dc2626', cursor: busy || operationBusy ? 'not-allowed' : 'pointer' }}
                 >
-                  {busy || operationBusy ? 'Устгаж байна...' : 'Төлөвлөгөө устгах'}
+                  {busy || operationBusy ? 'Устгаж байна...' : 'Материал устгах'}
                 </button>
               </>}
             />
           ))}
         </div>}
-      <FloatingComposer title="Хөтөлбөр, төлөвлөгөө оруулах" label="Хөтөлбөр, төлөвлөгөө оруулах">
-        {(close) => <form onSubmit={async (event) => { await submit(event); if (documentUrl && grade && subject) close(); }} className="xstyle-3be3d706a0">
-          <h3 className="xstyle-67b886d034">Хөтөлбөр илгээх</h3>
+      <FloatingComposer title="Төлөвлөгөө, хөтөлбөр оруулах" label="Төлөвлөгөө, хөтөлбөр оруулах">
+        {(close) => <form onSubmit={async (event) => { await submit(event); if (documents.length && grade && subject) close(); }} className="xstyle-3be3d706a0">
+          <h3 className="xstyle-67b886d034">Материалын төрөл сонгоно уу</h3>
+          <label className="xstyle-6a8bdeef80">
+            Төрөл
+            <select
+              value={recordType}
+              onChange={(event) => {
+                setRecordType(event.target.value as ProgramPlanRecordType);
+                setDocuments([]);
+                setUploadError('');
+                setUploadResetKey((current) => current + 1);
+              }}
+              className="xstyle-e69792f673"
+            >
+              <option value="plan">Төлөвлөгөө</option>
+              <option value="curriculum">Хөтөлбөр</option>
+            </select>
+          </label>
+          {recordType === 'curriculum' && <label className="xstyle-6a8bdeef80">
+            Хөтөлбөрийн төрөл
+            <select
+              value={curriculumType}
+              onChange={(event) => {
+                setCurriculumType(event.target.value as CurriculumType);
+                setDocuments([]);
+                setUploadError('');
+                setUploadResetKey((current) => current + 1);
+              }}
+              className="xstyle-e69792f673"
+            >
+              <option value="unit">Нэгж хөтөлбөр</option>
+              <option value="lesson">Ээлжит хөтөлбөр</option>
+            </select>
+          </label>}
           <ClassFields
             unit={unit}
             subjects={planSubjects}
@@ -138,17 +185,26 @@ export default function ProgramPlanPanel({
             hideSection
           />
           <LosslessCloudinaryUpload
-            label="Хөтөлбөр, төлөвлөгөөний файл (PDF эсвэл XLSX)"
-            formats={['pdf', 'xlsx']}
+            key={recordType}
+            label={recordType === 'plan' ? 'Төлөвлөгөөний PDF (1 файл)' : 'Хөтөлбөрийн PDF (1–10 файл)'}
+            formats={['pdf']}
+            multiple={recordType === 'curriculum'}
+            maxFiles={recordType === 'curriculum' ? 10 : 1}
+            showUploadedFiles
             required
             resetKey={uploadResetKey}
-            onUploaded={(file) => { setDocumentUrl(file.url); setDocumentName(file.name); setUploadError(''); }}
-            onRemoved={() => { setDocumentUrl(''); setDocumentName(''); }}
+            onUploaded={(file) => {
+              setDocuments((current) => current.some((item) => item.documentUrl === file.url)
+                ? current
+                : [...current, { documentUrl: file.url, documentName: file.name }]);
+              setUploadError('');
+            }}
+            onRemoved={(file) => setDocuments((current) => current.filter((item) => item.documentUrl !== file.url))}
           />
           {uploadError && <small role="alert" className="xstyle-e1799de988">{uploadError}</small>}
           <textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Тайлбар (заавал биш)" className="xstyle-9a23448ec5" />
           <button type="submit" disabled={busy} className="xstyle-bb7f257811" style={{ background: busy ? '#cbd5e1' : 'var(--school-teal)', cursor: busy ? 'not-allowed' : 'pointer' }}>
-            {busy ? 'Илгээж байна...' : 'Хөтөлбөр илгээх'}
+            {busy ? 'Илгээж байна...' : 'Илгээх'}
           </button>
         </form>}
       </FloatingComposer>
@@ -165,16 +221,15 @@ function ReplaceProgramPlanForm({
   onReplace: Props['onReplace'];
   onClose: () => void;
 }) {
-  const [documentUrl, setDocumentUrl] = useState('');
-  const [documentName, setDocumentName] = useState('');
+  const [documents, setDocuments] = useState<ProgramPlanDocument[]>([]);
   const [note, setNote] = useState(plan.note);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const submitReplacement = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!documentUrl) {
-      setError('Шинэ PDF эсвэл XLSX файл хавсаргана уу.');
+    if (!documents.length) {
+      setError('Шинэ PDF файл хавсаргана уу.');
       return;
     }
     setBusy(true);
@@ -182,8 +237,9 @@ function ReplaceProgramPlanForm({
     try {
       await onReplace(
         plan.id,
-        documentUrl,
-        documentName,
+        documents,
+        plan.record_type ?? 'plan',
+        plan.record_type === 'curriculum' ? plan.curriculum_type ?? 'unit' : null,
         note,
         plan.grade,
         plan.section ?? '',
@@ -200,13 +256,21 @@ function ReplaceProgramPlanForm({
   return (
     <form onSubmit={(event) => void submitReplacement(event)} className="xstyle-3be3d706a0">
       <h3 className="xstyle-67b886d034">{plan.grade}-р анги · {plan.subject}</h3>
-      <p>Шинэ файл илгээхэд одоогийн файл солигдож, менежерээр дахин хянагдана.</p>
+      <p>{plan.record_type === 'curriculum' ? plan.curriculum_type === 'lesson' ? 'Ээлжит хөтөлбөр' : 'Нэгж хөтөлбөр' : 'Төлөвлөгөө'} · Шинэ PDF файл(ууд) илгээхэд одоогийн материал солигдоно.</p>
       <LosslessCloudinaryUpload
-        label="Засварласан хөтөлбөр, төлөвлөгөө (PDF эсвэл XLSX)"
-        formats={['pdf', 'xlsx']}
+        label={plan.record_type === 'curriculum' ? 'Шинэ PDF файлууд (1–10)' : 'Шинэ төлөвлөгөөний PDF (1 файл)'}
+        formats={['pdf']}
+        multiple={plan.record_type === 'curriculum'}
+        maxFiles={plan.record_type === 'curriculum' ? 10 : 1}
+        showUploadedFiles
         required
-        onUploaded={(file) => { setDocumentUrl(file.url); setDocumentName(file.name); setError(''); }}
-        onRemoved={() => { setDocumentUrl(''); setDocumentName(''); }}
+        onUploaded={(file) => {
+          setDocuments((current) => current.some((item) => item.documentUrl === file.url)
+            ? current
+            : [...current, { documentUrl: file.url, documentName: file.name }]);
+          setError('');
+        }}
+        onRemoved={(file) => setDocuments((current) => current.filter((item) => item.documentUrl !== file.url))}
       />
       <textarea
         rows={3}

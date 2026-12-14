@@ -170,10 +170,11 @@ def get_program_plan_approval_pdf(
 def get_teacher_program_plan_approval_pdf(
     user_id: str,
     plan_id: str,
+    document_index: int = 0,
     authorization: str | None = Header(default=None),
 ):
     approver = require_admin(authorization)
-    content = create_program_plan_approval_pdf(user_id, approver, plan_id)
+    content = create_program_plan_approval_pdf(user_id, approver, plan_id, document_index)
     return Response(content=content, media_type="application/pdf")
 
 

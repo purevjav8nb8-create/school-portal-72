@@ -82,7 +82,13 @@ class ProgramPlanReviewTests(unittest.TestCase):
             patch("services.teacher_records.curriculum_ai_enabled", return_value=True),
             patch("services.teacher_records._get_teacher", return_value=teacher),
             patch("services.teacher_records.get_portal_collection", return_value=[plan]),
-            patch("services.teacher_records.queue_curriculum_document_review") as queue,
+            patch("services.teacher_records.list_learning_objectives", return_value=[{
+                "grade": 7,
+                "subject": "Математик",
+                "objective_text": "Тэгшитгэл бодох",
+            }]),
+            patch("services.teacher_records.read_plan_text", return_value="Төлөвлөгөөний текст"),
+            patch("services.teacher_records.queue_curriculum_review") as queue,
         ):
             result = queue_existing_program_plan_review(
                 "teacher-1",
@@ -97,8 +103,80 @@ class ProgramPlanReviewTests(unittest.TestCase):
             "plan-1",
             7,
             "Математик",
-            "https://example.test/plan.pdf",
-            "plan.pdf",
+            "Төлөвлөгөөний текст",
+            record_type="plan",
+            curriculum_type=None,
+            objective_text="Тэгшитгэл бодох",
+            reference_materials=[],
+            missing_materials=[],
+        )
+
+    def test_existing_lesson_recheck_uses_its_plan_and_unit_context(self):
+        teacher = SimpleNamespace(id="teacher-1")
+        plans = [
+            {
+                "id": "lesson-1",
+                "record_type": "curriculum",
+                "curriculum_type": "lesson",
+                "grade": 7,
+                "subject": "Математик",
+                "documentUrl": "https://example.test/lesson.pdf",
+                "documentName": "lesson.pdf",
+            },
+            {
+                "id": "plan-1",
+                "record_type": "plan",
+                "grade": 7,
+                "subject": "Математик",
+                "documentUrl": "https://example.test/plan.pdf",
+                "documentName": "plan.pdf",
+            },
+            {
+                "id": "unit-1",
+                "record_type": "curriculum",
+                "curriculum_type": "unit",
+                "grade": 7,
+                "subject": "Математик",
+                "documentUrl": "https://example.test/unit.pdf",
+                "documentName": "unit.pdf",
+            },
+        ]
+        background_tasks = BackgroundTasks()
+        with (
+            patch("services.teacher_records.curriculum_ai_enabled", return_value=True),
+            patch("services.teacher_records._get_teacher", return_value=teacher),
+            patch("services.teacher_records.get_portal_collection", return_value=plans),
+            patch(
+                "services.teacher_records.list_learning_objectives",
+                return_value=[{
+                    "grade": 7,
+                    "subject": "Математик",
+                    "objective_text": "Зорилтот чадвар",
+                }],
+            ),
+            patch(
+                "services.teacher_records.read_plan_text",
+                side_effect=["Ээлжит текст", "Төлөвлөгөөний текст", "Нэгжийн текст"],
+            ),
+            patch("services.teacher_records.queue_curriculum_review") as queue,
+        ):
+            queue_existing_program_plan_review("teacher-1", "lesson-1", background_tasks)
+
+        queue.assert_called_once_with(
+            background_tasks,
+            "teacher-1",
+            "lesson-1",
+            7,
+            "Математик",
+            "Ээлжит текст",
+            record_type="curriculum",
+            curriculum_type="lesson",
+            objective_text="Зорилтот чадвар",
+            reference_materials=[
+                {"label": "Төлөвлөгөө", "text": "Төлөвлөгөөний текст"},
+                {"label": "Нэгж хөтөлбөр", "text": "Нэгжийн текст"},
+            ],
+            missing_materials=[],
         )
 
     def test_return_requires_a_reason_and_saves_it_on_the_plan(self):

@@ -15,6 +15,7 @@ interface Props {
   preserveQuality?: boolean;
   multiple?: boolean;
   maxFiles?: number;
+  showUploadedFiles?: boolean;
   required?: boolean;
   highlightPicker?: boolean;
   resetKey?: string | number;
@@ -28,6 +29,7 @@ export default function LosslessCloudinaryUpload({
   preserveQuality = false,
   multiple = false,
   maxFiles = 1,
+  showUploadedFiles = false,
   required = false,
   highlightPicker = false,
   resetKey,
@@ -52,8 +54,14 @@ export default function LosslessCloudinaryUpload({
   };
 
   const handleFiles = async (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []).slice(0, maxFiles);
-    if (!files.length) return;
+    const selectedFiles = Array.from(event.target.files ?? []);
+    const remaining = multiple ? Math.max(0, maxFiles - uploadedFiles.length) : maxFiles;
+    const files = selectedFiles.slice(0, remaining);
+    if (!files.length) {
+      if (selectedFiles.length) setMessage(`Нэг удаад хамгийн ихдээ ${maxFiles} файл хавсаргана.`);
+      event.target.value = '';
+      return;
+    }
     setBusy(true);
     setMessage('');
     try {
@@ -66,6 +74,7 @@ export default function LosslessCloudinaryUpload({
           await uploadFile(file);
         }
       }));
+      if (selectedFiles.length > files.length) setMessage(`Нэг удаад хамгийн ихдээ ${maxFiles} файл хавсаргана.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Файл upload хийгдсэнгүй.');
     } finally {
@@ -111,7 +120,7 @@ export default function LosslessCloudinaryUpload({
           />
         </label>
       )}
-      {!multiple && uploadedFiles.map((file) => (
+      {(!multiple || showUploadedFiles) && uploadedFiles.map((file) => (
         <CloudinaryUploadedFile key={file.url} file={file} onRemove={removeFile} />
       ))}
       {message && <small role="alert" className="xstyle-e1799de988">{message}</small>}

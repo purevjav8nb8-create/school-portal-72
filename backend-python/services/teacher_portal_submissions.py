@@ -17,12 +17,14 @@ from services.teacher_portal_storage import (
 )
 from services.curriculum_alignment import (
     assess_plan_alignment,
+    curriculum_ai_enabled,
     curriculum_alignment_enabled,
     normalize_subject,
     read_plan_text,
 )
 from services.learning_objectives import list_learning_objectives
 from services.curriculum_gemini_review import queue_curriculum_review
+from services.program_plan_documents import program_plan_documents
 
 
 def add_my_award(user, submission: AwardCreate) -> dict[str, Any]:
@@ -92,13 +94,19 @@ def submit_program_plan(
     if any(
         plan.get("grade") == submission.grade
         and normalize_subject(plan.get("subject", "")) == normalize_subject(submission.subject)
+        and plan.get("record_type", "plan") == submission.record_type
+        and plan.get("curriculum_type") == submission.curriculum_type
         for plan in plans
     ):
         raise HTTPException(
             status_code=409,
-            detail="Энэ анги, хичээлийн төлөвлөгөө бүртгэлтэй байна. Өмнөхийг устгаад дахин оруулна уу.",
+            detail="Энэ төрөл анги, хичээлд бүртгэлтэй байна. Өмнөх материалыг сольж оруулна уу.",
         )
-    program_plan, plan_text = _build_program_plan(user, submission)
+    program_plan, plan_text, review_context = _build_program_plan(
+        user,
+        submission,
+        existing_plans=plans,
+    )
     upsert_portal_record(user, "program_plans", program_plan)
     if background_tasks is not None:
         queue_curriculum_review(
@@ -108,6 +116,7 @@ def submit_program_plan(
             submission.grade,
             submission.subject,
             plan_text,
+            **review_context,
         )
     return program_plan
 
@@ -127,13 +136,20 @@ def replace_my_program_plan(
         str(plan.get("id")) != plan_id
         and plan.get("grade") == submission.grade
         and normalize_subject(plan.get("subject", "")) == normalize_subject(submission.subject)
+        and plan.get("record_type", "plan") == submission.record_type
+        and plan.get("curriculum_type") == submission.curriculum_type
         for plan in plans
     ):
         raise HTTPException(
             status_code=409,
-            detail="Энэ анги, хичээлийн өөр төлөвлөгөө бүртгэлтэй байна.",
+            detail="Энэ төрөл анги, хичээлд өөр материал бүртгэлтэй байна.",
         )
-    program_plan, plan_text = _build_program_plan(user, submission, plan_id)
+    program_plan, plan_text, review_context = _build_program_plan(
+        user,
+        submission,
+        plan_id,
+        plans,
+    )
     upsert_portal_record(user, "program_plans", program_plan)
     if background_tasks is not None:
         queue_curriculum_review(
@@ -143,6 +159,7 @@ def replace_my_program_plan(
             submission.grade,
             submission.subject,
             plan_text,
+            **review_context,
         )
     return program_plan
 
@@ -151,10 +168,11 @@ def _build_program_plan(
     user,
     submission: ProgramPlanSubmit,
     plan_id: str | None = None,
-) -> tuple[dict[str, Any], str]:
+    existing_plans: list[dict[str, Any]] | None = None,
+) -> tuple[dict[str, Any], str, dict[str, Any]]:
     alignment_enabled = curriculum_alignment_enabled()
     objective = None
-    if alignment_enabled:
+    if alignment_enabled or curriculum_ai_enabled():
         objective = next(
             (
                 item for item in list_learning_objectives()
@@ -163,7 +181,49 @@ def _build_program_plan(
             ),
             None,
         )
-    plan_text = read_plan_text(submission.documentUrl, submission.documentName)
+    objective_text = str(objective.get("objective_text") or "") if objective else ""
+    documents = [
+        {
+            "documentUrl": item.documentUrl,
+            "documentName": item.documentName,
+        }
+        for item in submission.documents
+    ]
+    plan_text = "\n\n".join(
+        read_plan_text(item["documentUrl"], item["documentName"])
+        for item in documents
+    )
+    reference_materials = []
+    missing_materials = []
+    if curriculum_ai_enabled() and not objective_text:
+        missing_materials.append("Суралцахуйн зорилт")
+    related_plans = [
+        plan for plan in (existing_plans or [])
+        if str(plan.get("id")) != str(plan_id or "")
+        and plan.get("grade") == submission.grade
+        and normalize_subject(str(plan.get("subject", ""))) == normalize_subject(submission.subject)
+    ]
+    required_references = []
+    if submission.record_type == "curriculum":
+        required_references.append(("plan", None, "Төлөвлөгөө"))
+        if submission.curriculum_type == "lesson":
+            required_references.append(("curriculum", "unit", "Нэгж хөтөлбөр"))
+    for required_type, required_subtype, label in (
+        required_references if curriculum_ai_enabled() else []
+    ):
+        reference = next((
+            plan for plan in related_plans
+            if plan.get("record_type", "plan") == required_type
+            and plan.get("curriculum_type") == required_subtype
+        ), None)
+        if not reference:
+            missing_materials.append(label)
+            continue
+        reference_text = "\n\n".join(
+            read_plan_text(item["documentUrl"], item["documentName"])
+            for item in program_plan_documents(reference)
+        )
+        reference_materials.append({"label": label, "text": reference_text})
     alignment = assess_plan_alignment(
         plan_text,
         objective.get("objective_text") if objective else None,
@@ -172,8 +232,11 @@ def _build_program_plan(
     return (
         {
             "id": plan_id or str(uuid4()),
-            "documentUrl": submission.documentUrl,
-            "documentName": submission.documentName,
+            "documentUrl": documents[0]["documentUrl"],
+            "documentName": documents[0]["documentName"],
+            "documents": documents,
+            "record_type": submission.record_type,
+            "curriculum_type": submission.curriculum_type,
             "grade": submission.grade,
             "section": submission.section,
             "subject": submission.subject,
@@ -186,6 +249,13 @@ def _build_program_plan(
             **alignment,
         },
         plan_text,
+        {
+            "record_type": submission.record_type,
+            "curriculum_type": submission.curriculum_type,
+            "objective_text": objective_text,
+            "reference_materials": reference_materials,
+            "missing_materials": missing_materials,
+        },
     )
 
 def delete_my_program_plan(user, plan_id: str | None = None) -> None:

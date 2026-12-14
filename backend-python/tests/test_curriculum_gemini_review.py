@@ -164,7 +164,15 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
                 "secret-key",
                 7,
                 "Математик",
-                "Төлөвлөгөө",
+                "Ээлжит хичээлийн текст",
+                "curriculum",
+                "lesson",
+                "Зорилтот чадвар",
+                [
+                    {"label": "Төлөвлөгөө", "text": "Жилийн төлөвлөгөөний текст"},
+                    {"label": "Нэгж хөтөлбөр", "text": "Нэгжийн агуулга"},
+                ],
+                [],
             )
 
         self.assertEqual(result.status, "aligned")
@@ -180,12 +188,44 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
         prompt = kwargs["json"]["contents"][0]["parts"][0]["text"]
         self.assertIn("Анги: 7", prompt)
         self.assertIn("Хичээл: Математик", prompt)
-        self.assertIn("өөрийн мэдлэгээр", prompt)
+        self.assertIn("өгөгдсөн суралцахуйн зорилттой заавал харьцуул", prompt)
         self.assertIn("албан ёсны нарийн зорилтод эргэлзэж байвал", prompt.lower())
-        self.assertIn("хөтөлбөр, төлөвлөгөө эсвэл хоёул байж болно", prompt)
-        self.assertIn("байхгүй төрлийн мэдээллийг заавал шаардахгүй", prompt)
+        self.assertIn("Материалын төрөл: Ээлжит хөтөлбөр", prompt)
+        self.assertIn("Зорилтот чадвар", prompt)
+        self.assertIn("Жилийн төлөвлөгөөний текст", prompt)
+        self.assertIn("Нэгжийн агуулга", prompt)
+        self.assertIn("Ээлжит хичээлийн текст", prompt)
 
-    def test_submitted_plan_is_reviewed_without_learning_objective_lookup(self):
+    def test_missing_required_reference_prevents_an_aligned_ai_result(self):
+        response = SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: {
+                "candidates": [{
+                    "content": {
+                        "parts": [{
+                            "text": '{"status":"aligned","summary":"Бүх зүйл нийцсэн","evidence":[],"confidence":0.95}'
+                        }]
+                    }
+                }]
+            },
+        )
+        with patch("services.curriculum_gemini_review.httpx.post", return_value=response):
+            result = _request_assessment(
+                "secret-key",
+                7,
+                "Математик",
+                "Ээлжит хичээлийн текст",
+                "curriculum",
+                "lesson",
+                "Зорилтот чадвар",
+                [],
+                ["Нэгж хөтөлбөр"],
+            )
+
+        self.assertEqual(result.status, "needs_review")
+        self.assertIn("Нэгж хөтөлбөр", result.summary)
+
+    def test_submitted_plan_review_receives_objective_and_related_material_context(self):
         assessment = AlignmentAssessment(
             status="aligned",
             summary="Нийцсэн",
@@ -200,13 +240,29 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
             patch("services.curriculum_gemini_review._request_assessment", return_value=assessment) as request,
             patch("services.curriculum_gemini_review._save_review") as save,
         ):
-            review_submitted_plan("teacher-1", "plan-1", 7, "Математик", "Төлөвлөгөөний текст")
+            review_submitted_plan(
+                "teacher-1",
+                "plan-1",
+                7,
+                "Математик",
+                "Нэгжийн текст",
+                "curriculum",
+                "unit",
+                "Зорилтын текст",
+                [{"label": "Төлөвлөгөө", "text": "Төлөвлөгөөний текст"}],
+                [],
+            )
 
         request.assert_called_once_with(
             "gemini-key",
             7,
             "Математик",
-            "Төлөвлөгөөний текст",
+            "Нэгжийн текст",
+            "curriculum",
+            "unit",
+            "Зорилтын текст",
+            [{"label": "Төлөвлөгөө", "text": "Төлөвлөгөөний текст"}],
+            [],
         )
         save.assert_called_once_with(
             "teacher-1",

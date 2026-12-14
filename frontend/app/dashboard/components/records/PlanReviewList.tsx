@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import FileAttachmentActions from './FileAttachmentActions';
 import { formatTeacherName } from '../../utils/teacherName';
-import { AdminProgramPlan, SubmittedPlanRecord } from './adminReviewTypes';
+import { AdminProgramPlan, getProgramPlanDocuments, SubmittedPlanRecord } from './adminReviewTypes';
 import { reviewPlanNotificationId } from '../../hooks/notificationData';
 import ProgramPlanWorkbookPreview, { ProgramPlanWorkbookThumbnail } from './ProgramPlanWorkbookPreview';
 
@@ -61,14 +61,15 @@ export default function PlanReviewList({
         ? <p>Илгээсэн материал алга.</p>
         : <div className="xstyle-527b1a1e27">{records.map((record) => {
         const plan = record.program_plan;
+        const documents = getProgramPlanDocuments(plan);
         const busy = reviewingPlan === `${record.user_id}:${plan.id}`;
         const isUnread = unreadNotificationKeys.has(`Хянах:${reviewPlanNotificationId(record.user_id, plan.submittedAt, plan.id)}`);
         const markViewed = () => onPlanViewed?.(record.user_id, plan.submittedAt);
         return (
           <article key={`${record.user_id}:${plan.id}`} className="xstyle-e3b89043e3 plan-review-card" style={{ fontWeight: isUnread ? 600 : 400 }}>
             <div className="xstyle-e415577905 plan-review-attachment">
-              <FileAttachmentActions
-                attachment={{ name: plan.documentName || 'Хөтөлбөр, төлөвлөгөө.pdf', url: plan.documentUrl, file_type: 'document' }}
+              {documents[0] && <FileAttachmentActions
+                attachment={{ name: documents[0].documentName, url: documents[0].documentUrl, file_type: 'document' }}
                 inlinePreview
                 showName={false}
                 previewWidth={80}
@@ -79,10 +80,24 @@ export default function PlanReviewList({
                   userId: record.user_id,
                   planId: plan.id,
                 })}
-              />
+              />}
+              {documents.length > 1 && <details className="plan-review-extra-documents">
+                <summary>+{documents.length - 1} PDF файл</summary>
+                {documents.slice(1).map((document) => <div key={document.documentUrl}>
+                  <FileAttachmentActions
+                    attachment={{ name: document.documentName, url: document.documentUrl, file_type: 'document' }}
+                    onViewed={markViewed}
+                  />
+                </div>)}
+              </details>}
             </div>
             <div className="xstyle-7ea2042b69 plan-review-card-content">
               <div style={{ minWidth: 0 }}>
+                <small className="plan-review-type-label">
+                  {plan.record_type === 'curriculum'
+                    ? plan.curriculum_type === 'lesson' ? 'Ээлжит хөтөлбөр' : 'Нэгж хөтөлбөр'
+                    : 'Төлөвлөгөө'}
+                </small>
                 {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5 plan-review-grade-subject">{plan.grade}-р анги {plan.section} бүлэг · {plan.subject}</p>}
                 <h3 className="xstyle-28dfe51835 plan-review-teacher-name" style={{ fontWeight: isUnread ? 700 : 400 }}>{formatTeacherName(record.teacher.name)}</h3>
                 {plan.note && <p className="xstyle-7633d447d5">{plan.note}</p>}

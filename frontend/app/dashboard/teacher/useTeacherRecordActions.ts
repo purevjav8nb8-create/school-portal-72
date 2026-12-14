@@ -8,6 +8,7 @@ import { ActivityInput } from '../components/records/ActivityForm';
 import { TeacherActivity } from '../components/records/ActivityPanel';
 import { EvaluationRecord } from '../components/records/EvaluationPanel';
 import { ProgramPlan } from '../components/records/ProgramPlanPanel';
+import type { CurriculumType, ProgramPlanDocument, ProgramPlanRecordType } from '../components/records/adminReviewTypes';
 import { TeacherWorkspace } from './teacherWorkspaceApi';
 
 type ActionsState = {
@@ -93,16 +94,33 @@ export default function useTeacherRecordActions(state: ActionsState) {
     state.setSuccessMessage('Үнэлгээ устгагдлаа.');
   }, 'Үнэлгээ устгагдсангүй.');
 
-  const submitProgramPlan = (documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => perform(async () => {
-    const result = await saveRecord('/api/teachers/me/program-plans', { documentUrl, documentName, note, grade, section, subject });
+  const submitProgramPlan = (
+    documents: ProgramPlanDocument[],
+    record_type: ProgramPlanRecordType,
+    curriculum_type: CurriculumType | null,
+    note: string,
+    grade: number,
+    section: string,
+    subject: string,
+  ) => perform(async () => {
+    const result = await saveRecord('/api/teachers/me/program-plans', {
+      documents,
+      record_type,
+      curriculum_type,
+      note,
+      grade,
+      section,
+      subject,
+    });
     state.setProgramPlans((current) => [...current, result.program_plan as ProgramPlan]);
-    state.setSuccessMessage('Хөтөлбөр, төлөвлөгөөг админд илгээлээ.');
+    state.setSuccessMessage('Материалыг админд илгээлээ.');
   }, 'Хөтөлбөр хадгалагдсангүй.');
 
   const replaceProgramPlan = (
     planId: string,
-    documentUrl: string,
-    documentName: string,
+    documents: ProgramPlanDocument[],
+    record_type: ProgramPlanRecordType,
+    curriculum_type: CurriculumType | null,
     note: string,
     grade: number,
     section: string,
@@ -110,13 +128,13 @@ export default function useTeacherRecordActions(state: ActionsState) {
   ) => perform(async () => {
     const result = await saveRecord(
       `/api/teachers/me/program-plans/${encodeURIComponent(planId)}`,
-      { documentUrl, documentName, note, grade, section, subject },
+      { documents, record_type, curriculum_type, note, grade, section, subject },
       'PUT',
     );
     const replacedPlan = result.program_plan as ProgramPlan;
     state.setProgramPlans((current) => current.map((plan) => plan.id === planId ? replacedPlan : plan));
-    state.setSuccessMessage('Засварласан хөтөлбөр, төлөвлөгөөг админд дахин илгээлээ.');
-  }, 'Засварласан хөтөлбөр, төлөвлөгөө илгээгдсэнгүй.');
+    state.setSuccessMessage('Засварласан материалыг админд дахин илгээлээ.');
+  }, 'Засварласан материал илгээгдсэнгүй.');
 
   const deleteProgramPlan = (planId: string) => perform(async () => {
     await saveRecord(`/api/teachers/me/program-plans/${planId}`, {}, 'DELETE');

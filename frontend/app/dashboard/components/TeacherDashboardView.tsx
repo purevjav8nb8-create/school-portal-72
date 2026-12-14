@@ -14,6 +14,7 @@ import ProfessionalProfilePanel from './records/ProfessionalProfilePanel';
 import FloatingComposer from './records/FloatingComposer';
 import RecordFeedCard from './records/RecordFeedCard';
 import ProgramPlanPanel, { ProgramPlan } from './records/ProgramPlanPanel';
+import type { CurriculumType, ProgramPlanDocument, ProgramPlanRecordType } from './records/adminReviewTypes';
 import EvaluationPanel, { EvaluationRecord } from './records/EvaluationPanel';
 import TeachingClassesPanel from './TeachingClassesPanel';
 import TeachingSchedulePanel from './TeachingSchedulePanel';
@@ -55,8 +56,8 @@ interface Props {
   onCategoryChange: (category: DashboardCategory) => void;
   onLogout: () => void;
   onTraining: (training: Omit<TeacherTraining, 'id' | 'createdAt'>) => Promise<void>;
-  onProgramPlan: (documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => Promise<void>;
-  onReplaceProgramPlan: (planId: string, documentUrl: string, documentName: string, note: string, grade: number, section: string, subject: string) => Promise<void>;
+  onProgramPlan: (documents: ProgramPlanDocument[], recordType: ProgramPlanRecordType, curriculumType: CurriculumType | null, note: string, grade: number, section: string, subject: string) => Promise<void>;
+  onReplaceProgramPlan: (planId: string, documents: ProgramPlanDocument[], recordType: ProgramPlanRecordType, curriculumType: CurriculumType | null, note: string, grade: number, section: string, subject: string) => Promise<void>;
   onDeleteProgramPlan: (planId: string) => Promise<void>;
   onActivity: (activity: ActivityInput) => Promise<void>;
   onEvaluation: (evaluation: Omit<EvaluationRecord, 'id' | 'createdAt'>) => Promise<void>;

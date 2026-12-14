@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { uploadCloudinaryFile } from '../../../../components/LosslessCloudinaryUpload';
 import { isValidEvaluationRecord } from '../../hooks/notificationData';
 import { adminReviewFetch, adminReviewRequest, adminReviewResponseError, invalidateAdminReviewCache } from './adminReviewApi';
-import { AdminProgramPlan, ApprovalAssets, GradeBand, ManagerApprovalAsset, SubmittedPlanRecord, TeacherRecords } from './adminReviewTypes';
+import { AdminProgramPlan, ApprovalAssets, getProgramPlanDocuments, GradeBand, ManagerApprovalAsset, SubmittedPlanRecord, TeacherRecords } from './adminReviewTypes';
 import { DASHBOARD_DATA_CHANGED_EVENT } from '../../../../lib/dashboardDataCache';
 
 interface Options {
@@ -140,26 +140,30 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
       setErrorMessage('Хөтөлбөр, төлөвлөгөө олдсонгүй.');
       return;
     }
-    const isPdf = (plan.documentName ?? '').toLowerCase().endsWith('.pdf');
+    const planDocuments = getProgramPlanDocuments(plan);
+    const isPdf = planDocuments.length > 0
+      && planDocuments.every((document) => document.documentName.toLowerCase().endsWith('.pdf'));
     if (approved && isPdf && (!approvalAssets.signature_url || !approvalAssets.stamp_url || !approvalAssets.composite_url)) {
       setErrorMessage('PDF батлахын өмнө гарын үсэг, тамгаа оруулаад “Хадгалах” товчийг дарна уу.');
       return;
     }
     setReviewingPlan(`${userId}:${planId}`);
     try {
-      let signedDocumentUrl: string | undefined;
+      const signedDocumentUrls: string[] = [];
       if (approved && isPdf) {
-        const response = await adminReviewFetch(`/api/teachers/review/${userId}/program-plans/${planId}/approved-pdf`, {
-          method: 'POST',
-        });
-        if (!response.ok) throw await adminReviewResponseError(response, 'PDF-д гарын үсэг, тамга нэгтгэсэнгүй.');
-        const documentName = plan.documentName || 'Хөтөлбөр, төлөвлөгөө.pdf';
-        const pdf = new File([await response.blob()], documentName, { type: 'application/pdf' });
-        signedDocumentUrl = (await uploadCloudinaryFile(pdf, ['pdf'], { preserveQuality: true })).url;
+        for (const [documentIndex, document] of planDocuments.entries()) {
+          const response = await adminReviewFetch(
+            `/api/teachers/review/${userId}/program-plans/${planId}/approved-pdf?document_index=${documentIndex}`,
+            { method: 'POST' },
+          );
+          if (!response.ok) throw await adminReviewResponseError(response, 'PDF-д гарын үсэг, тамга нэгтгэсэнгүй.');
+          const pdf = new File([await response.blob()], document.documentName, { type: 'application/pdf' });
+          signedDocumentUrls.push((await uploadCloudinaryFile(pdf, ['pdf'], { preserveQuality: true })).url);
+        }
       }
       await adminReviewRequest(`/api/teachers/review/${userId}/program-plans/${planId}`, 'PATCH', {
         approved,
-        ...(signedDocumentUrl ? { signed_document_url: signedDocumentUrl } : {}),
+        ...(signedDocumentUrls.length ? { signed_document_urls: signedDocumentUrls } : {}),
       });
       await loadRecords();
     } catch (error) {

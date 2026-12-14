@@ -14,6 +14,21 @@ export type Activity = {
 };
 
 export type GradeBand = 'all' | 'primary' | 'middle' | 'high';
+export type ProgramPlanDocument = { documentUrl: string; documentName: string };
+export type ProgramPlanRecordType = 'plan' | 'curriculum';
+export type CurriculumType = 'unit' | 'lesson';
+
+export function getProgramPlanDocuments(plan: {
+  documents?: ProgramPlanDocument[];
+  documentUrl?: string;
+  documentName?: string;
+}): ProgramPlanDocument[] {
+  if (plan.documents?.length) return plan.documents;
+  return plan.documentUrl
+    ? [{ documentUrl: plan.documentUrl, documentName: plan.documentName || 'Төлөвлөгөө.pdf' }]
+    : [];
+}
+
 export type ApprovalAssets = { signature_url: string; stamp_url: string; composite_url: string };
 export type ManagerApprovalAsset = {
   user_id: string;
@@ -26,6 +41,9 @@ export type AdminProgramPlan = {
   id: string;
   documentUrl: string;
   documentName?: string;
+  documents?: ProgramPlanDocument[];
+  record_type?: ProgramPlanRecordType;
+  curriculum_type?: CurriculumType;
   note: string;
   grade?: number;
   section?: string;

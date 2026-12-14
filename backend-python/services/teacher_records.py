@@ -13,12 +13,12 @@ from services.curriculum_alignment import (
     curriculum_ai_enabled,
     curriculum_alignment_enabled,
     normalize_subject,
+    read_plan_text,
     read_xlsx,
 )
 from services.learning_objectives import list_learning_objectives
 from services.curriculum_gemini_review import (
     list_curriculum_reviews,
-    queue_curriculum_document_review,
     queue_curriculum_review,
 )
 from services.manager_access import (
@@ -29,6 +29,7 @@ from services.manager_access import (
     require_manager_plan,
     require_manager_unit,
 )
+from services.program_plan_documents import program_plan_documents
 from services.mock_school_data import get_mock_teacher_by_id, load_mock_school_data, mock_data_enabled
 from services.teacher_portal_storage import (
     delete_program_plan as delete_stored_program_plan,
@@ -267,6 +268,55 @@ def _selected_plan(plans: list[dict[str, Any]], plan_id: str | None) -> dict[str
     return plan
 
 
+def _program_plan_ai_context(
+    program_plan: dict[str, Any],
+    plans: list[dict[str, Any]],
+) -> dict[str, Any]:
+    grade = program_plan.get("grade")
+    subject = normalize_subject(str(program_plan.get("subject", "")))
+    related_plans = [
+        plan for plan in plans
+        if str(plan.get("id")) != str(program_plan.get("id"))
+        and plan.get("grade") == grade
+        and normalize_subject(str(plan.get("subject", ""))) == subject
+    ]
+    required_references = []
+    if program_plan.get("record_type") == "curriculum":
+        required_references.append(("plan", None, "Төлөвлөгөө"))
+        if program_plan.get("curriculum_type") == "lesson":
+            required_references.append(("curriculum", "unit", "Нэгж хөтөлбөр"))
+    reference_materials = []
+    missing_materials = []
+    for required_type, required_subtype, label in required_references:
+        reference = next((
+            item for item in related_plans
+            if item.get("record_type", "plan") == required_type
+            and item.get("curriculum_type") == required_subtype
+        ), None)
+        if not reference:
+            missing_materials.append(label)
+            continue
+        text = "\n\n".join(
+            read_plan_text(document["documentUrl"], document["documentName"])
+            for document in program_plan_documents(reference)
+        )
+        reference_materials.append({"label": label, "text": text})
+    objective = next((
+        item for item in list_learning_objectives()
+        if item.get("grade") == grade
+        and normalize_subject(str(item.get("subject", ""))) == subject
+    ), None)
+    if not objective:
+        missing_materials.insert(0, "Суралцахуйн зорилт")
+    return {
+        "record_type": program_plan.get("record_type", "plan"),
+        "curriculum_type": program_plan.get("curriculum_type"),
+        "objective_text": str(objective.get("objective_text") or "") if objective else "",
+        "reference_materials": reference_materials,
+        "missing_materials": missing_materials,
+    }
+
+
 def preview_program_plan_workbook(
     user_id: str,
     plan_id: str,
@@ -321,11 +371,26 @@ def review_program_plan(
     _require_manager_plan_access(reviewer, user, program_plan)
     if not program_plan:
         raise HTTPException(status_code=404, detail="Хөтөлбөр, төлөвлөгөө ирээгүй байна.")
-    is_pdf = str(program_plan.get("documentName", "")).lower().endswith(".pdf")
-    if review.approved and is_pdf and not review.signed_document_url:
+    documents = program_plan_documents(program_plan)
+    is_pdf = bool(documents) and all(
+        item["documentName"].lower().endswith(".pdf")
+        for item in documents
+    )
+    signed_urls = review.signed_document_urls or (
+        [review.signed_document_url]
+        if review.signed_document_url and len(documents) == 1
+        else []
+    )
+    if review.approved and is_pdf and len(signed_urls) != len(documents):
         raise HTTPException(status_code=422, detail="Гарын үсэг, тамгатай PDF шаардлагатай.")
-    if review.approved and review.signed_document_url:
-        program_plan["documentUrl"] = review.signed_document_url
+    if review.approved and is_pdf:
+        signed_documents = [
+            {**document, "documentUrl": signed_url}
+            for document, signed_url in zip(documents, signed_urls)
+        ]
+        program_plan["documents"] = signed_documents
+        program_plan["documentUrl"] = signed_documents[0]["documentUrl"]
+        program_plan["documentName"] = signed_documents[0]["documentName"]
     program_plan.pop("originalDocumentUrl", None)
     program_plan.update({
         "approved": review.approved,
@@ -382,29 +447,44 @@ def queue_existing_program_plan_review(
     plans = get_portal_collection(str(user.id), "program_plans") or []
     program_plan = _selected_plan(plans, plan_id)
     _require_manager_plan_access(reviewer, user, program_plan)
-    queue_curriculum_document_review(
+    documents = program_plan_documents(program_plan)
+    plan_text = "\n\n".join(
+        read_plan_text(item["documentUrl"], item["documentName"])
+        for item in documents
+    )
+    review_context = _program_plan_ai_context(program_plan, plans)
+    queue_curriculum_review(
         background_tasks,
         str(user.id),
         plan_id,
         int(program_plan.get("grade") or 0),
         str(program_plan.get("subject") or ""),
-        str(program_plan.get("documentUrl", "")),
-        str(program_plan.get("documentName", "")),
+        plan_text,
+        **review_context,
     )
     return {"status": "pending"}
 
 
-def create_program_plan_approval_pdf(user_id: str, approver: Any, plan_id: str | None = None) -> bytes:
+def create_program_plan_approval_pdf(
+    user_id: str,
+    approver: Any,
+    plan_id: str | None = None,
+    document_index: int = 0,
+) -> bytes:
     user = _get_teacher(user_id)
     plans = get_portal_collection(str(user.id), "program_plans") or []
     program_plan = _selected_plan(plans, plan_id)
     _require_manager_plan_access(approver, user, program_plan)
-    if not str(program_plan.get("documentName", "")).lower().endswith(".pdf"):
-        raise HTTPException(status_code=422, detail="XLSX төлөвлөгөөнд PDF гарын үсэг нэгтгэх боломжгүй.")
+    documents = program_plan_documents(program_plan)
+    if document_index < 0 or document_index >= len(documents):
+        raise HTTPException(status_code=404, detail="PDF файл олдсонгүй.")
+    document = documents[document_index]
+    if not document["documentName"].lower().endswith(".pdf"):
+        raise HTTPException(status_code=422, detail="XLSX файлд PDF гарын үсэг нэгтгэх боломжгүй.")
     assets = get_approval_assets(approver)
     if not assets["signature_url"] or not assets["stamp_url"] or not assets["composite_url"]:
         raise HTTPException(status_code=422, detail="Батлахын өмнө гарын үсэг, тамгаа оруулж нийлмэл зургийг хадгална уу.")
-    return create_approved_pdf(program_plan["documentUrl"], assets["composite_url"])
+    return create_approved_pdf(document["documentUrl"], assets["composite_url"])
 
 
 def review_activity(

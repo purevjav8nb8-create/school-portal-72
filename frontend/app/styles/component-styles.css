@@ -2553,6 +2553,23 @@
   overflow: hidden !important;
 }
 
+.plan-review-extra-documents {
+  margin-top: 4px !important;
+  font-size: 10px !important;
+}
+
+.plan-review-extra-documents summary {
+  cursor: pointer !important;
+  color: #334155 !important;
+}
+
+.plan-review-type-label {
+  display: block !important;
+  margin-bottom: 2px !important;
+  color: #047857 !important;
+  font-size: 11px !important;
+}
+
 .plan-review-workbook-thumbnail {
   width: 100% !important;
   height: 100% !important;
