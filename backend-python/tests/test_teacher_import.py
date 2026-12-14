@@ -9,6 +9,22 @@ from services.teacher_import import import_teacher_file
 
 
 class TeacherImportTests(unittest.TestCase):
+    def test_bulk_import_processes_rows_in_bounded_workers(self):
+        content = (
+            "first_name,last_name,email,unit,subject\n"
+            + "\n".join(
+                f"Test,Teacher,teacher{index}@moes.edu.mn,БАЗАН,Математик"
+                for index in range(1, 31)
+            )
+        ).encode("utf-8")
+        upload = UploadFile(filename="teachers.csv", file=BytesIO(content))
+
+        with patch("services.teacher_import.create_teacher_account", side_effect=lambda teacher: {"email": teacher.email}):
+            result = import_teacher_file(upload)
+
+        self.assertEqual(len(result["created"]), 30)
+        self.assertEqual(result["failed"], [])
+
     def test_import_passes_external_credentials_to_teacher_creation(self):
         content = (
             "first_name,last_name,email,unit,subject,password,esis_id,esis_pass,medle_id,medle_pass,moes_id,moes_pass\n"

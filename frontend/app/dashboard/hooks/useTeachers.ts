@@ -79,7 +79,7 @@ export function useTeachers(
       }
       refreshing = false;
     };
-    void loadTeachers();
+    if (!cachedTeachers) void loadTeachers();
     const refreshAfterChange = () => {
       if (document.visibilityState === 'visible') void loadTeachers();
     };

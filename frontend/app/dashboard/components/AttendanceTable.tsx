@@ -123,24 +123,26 @@ export default function AttendanceTable({
       {readOnly && myOvertimeError && <p role="alert" className="xstyle-e1799de988">{myOvertimeError}</p>}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '16px 0' }}>
-        <button
-          type="button"
-          className="xstyle-e242fc731f"
-          disabled={!canGoPrevious}
-          onClick={() => setSelectedWeekStart(previousWeekStart)}
-        >
-          Өмнөх 7 хоног
-        </button>
-        <strong style={{ flex: 1, textAlign: 'center' }}>
+        <strong>
           7 хоногийн ирц: {selectedWeekStart} – {addSchoolDays(selectedWeekStart, 4)}
         </strong>
-        {selectedWeekStart !== currentWeekStart && <button
-          type="button"
-          className="xstyle-e242fc731f"
-          onClick={() => setSelectedWeekStart(currentWeekStart)}
-        >
-          Энэ 7 хоног
-        </button>}
+        <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
+          <button
+            type="button"
+            className="xstyle-e242fc731f"
+            disabled={!canGoPrevious}
+            onClick={() => setSelectedWeekStart(previousWeekStart)}
+          >
+            Өмнөх 7 хоног
+          </button>
+          {selectedWeekStart !== currentWeekStart && <button
+            type="button"
+            className="xstyle-e242fc731f"
+            onClick={() => setSelectedWeekStart(currentWeekStart)}
+          >
+            Энэ 7 хоног
+          </button>}
+        </div>
       </div>
 
       {/* Хүснэгт */}

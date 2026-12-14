@@ -57,7 +57,15 @@ export default function LosslessCloudinaryUpload({
     setBusy(true);
     setMessage('');
     try {
-      for (const file of files) await uploadFile(file);
+      const concurrency = Math.min(3, files.length);
+      let nextIndex = 0;
+      await Promise.all(Array.from({ length: concurrency }, async () => {
+        while (nextIndex < files.length) {
+          const file = files[nextIndex];
+          nextIndex += 1;
+          await uploadFile(file);
+        }
+      }));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Файл upload хийгдсэнгүй.');
     } finally {

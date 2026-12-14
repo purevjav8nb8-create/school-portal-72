@@ -42,6 +42,7 @@ export type TeacherAttendanceStatus = AttendanceStatus | 'Бүртгэгдээг
 export interface Teacher {
   id: number;
   auth_id?: string;
+  role?: 'admin' | 'manager' | 'teacher';
   last_name: string;
   first_name: string;
   email: string;

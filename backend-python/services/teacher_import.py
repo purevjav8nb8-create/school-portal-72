@@ -1,4 +1,5 @@
 from typing import Any
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import pandas as pd
 from fastapi import HTTPException, UploadFile
@@ -24,6 +25,8 @@ COLUMN_ALIASES = {
     "subject": ("мэргэжил", "заах хичээл"),
 }
 OPTIONAL_COLUMNS = ("password", "esis_id", "esis_pass", "medle_id", "medle_pass", "moes_id", "moes_pass")
+IMPORT_BATCH_SIZE = 25
+IMPORT_MAX_WORKERS = 8
 
 
 def _normalize_columns(frame: pd.DataFrame) -> pd.DataFrame:
@@ -56,9 +59,12 @@ def import_teacher_file(file: UploadFile, manager: Any = None) -> dict[str, list
         missing = ", ".join(sorted(REQUIRED_COLUMNS - set(frame.columns)))
         raise HTTPException(status_code=422, detail=f"Дутуу багана: {missing}")
 
-    created = []
-    failed = []
-    for row_number, row in enumerate(frame.to_dict(orient="records"), start=2):
+    rows = [
+        (row_number, row)
+        for row_number, row in enumerate(frame.to_dict(orient="records"), start=2)
+    ]
+
+    def process_row(row_number: int, row: dict[str, Any]) -> tuple[str, dict[str, Any] | None, dict[str, Any] | None]:
         try:
             values = {
                 key: "" if pd.isna(row.get(key)) else str(row.get(key)).strip()
@@ -69,8 +75,31 @@ def import_teacher_file(file: UploadFile, manager: Any = None) -> dict[str, list
                 if value is not None and not pd.isna(value) and str(value).strip():
                     values[key] = str(value).strip()
             require_manager_unit(manager, values["unit"])
-            created.append(create_teacher_account(TeacherCreate(**values)))
+            return "created", create_teacher_account(TeacherCreate(**values)), None
         except Exception as error:
             detail = error.detail if isinstance(error, HTTPException) else "Мөрийн мэдээлэл хүчинтэй биш."
-            failed.append({"row": row_number, "detail": detail})
+            return "failed", None, {"row": row_number, "detail": detail}
+
+    created: list[dict[str, Any]] = []
+    failed: list[dict[str, Any]] = []
+    for batch_start in range(0, len(rows), IMPORT_BATCH_SIZE):
+        batch = rows[batch_start:batch_start + IMPORT_BATCH_SIZE]
+        workers = min(IMPORT_MAX_WORKERS, len(batch))
+        if not workers:
+            break
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            futures = {
+                executor.submit(process_row, row_number, row): row_number
+                for row_number, row in batch
+            }
+            results: dict[int, tuple[str, dict[str, Any] | None, dict[str, Any] | None]] = {}
+            for future in as_completed(futures):
+                row_number = futures[future]
+                results[row_number] = future.result()
+        for row_number, _ in batch:
+            outcome, created_item, failed_item = results[row_number]
+            if outcome == "created" and created_item is not None:
+                created.append(created_item)
+            elif failed_item is not None:
+                failed.append(failed_item)
     return {"created": created, "failed": failed}

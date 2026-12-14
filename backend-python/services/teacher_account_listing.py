@@ -93,6 +93,7 @@ def list_teacher_accounts(
             accounts.append({
                 "id": index,
                 "auth_id": teacher["auth_id"],
+                "role": "teacher",
                 "last_name": teacher["last_name"],
                 "first_name": teacher["first_name"],
                 "email": teacher["email"],
@@ -151,7 +152,10 @@ def list_teacher_accounts(
     teacher_ids = [
         str(profile["user_id"])
         for profile in profiles
-        if profile.get("role") == "teacher"
+        if (
+            profile.get("role") == "teacher"
+            or (not is_manager and profile.get("role") == "manager")
+        )
     ]
     portal_by_teacher = list_teacher_portal_data_by_id(
         ("trainings", "evaluations", "teaching_classes")
@@ -206,9 +210,12 @@ def list_teacher_accounts(
     for profile in profiles:
         user_id = str(profile["user_id"])
         email = str(profile.get("email", "")).lower()
-        if profile.get("role") in {"admin", "manager"} or email == admin_email:
+        role = str(profile.get("role") or "")
+        if role == "admin" or email == admin_email:
             continue
-        if profile.get("role") != "teacher":
+        if role not in {"teacher", "manager"}:
+            continue
+        if is_manager and role != "teacher":
             continue
         portal = portal_by_teacher.get(user_id, {})
         attendance_records = attendance_by_teacher.get(user_id, [])
@@ -230,6 +237,7 @@ def list_teacher_accounts(
         teachers.append({
             "id": len(teachers) + 1,
             "auth_id": user_id,
+            "role": role,
             "last_name": profile.get("last_name", ""),
             "first_name": profile.get("first_name", ""),
             "email": profile.get("email", ""),

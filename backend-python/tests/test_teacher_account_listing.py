@@ -10,6 +10,59 @@ from services.teacher_portal_storage_profiles import list_teacher_profiles as lo
 
 
 class TeacherAccountListingTests(unittest.TestCase):
+    def test_admin_listing_includes_managers_but_not_admin_users(self):
+        profiles = [
+            {
+                "user_id": "teacher-1",
+                "email": "teacher@moes.edu.mn",
+                "first_name": "Test",
+                "last_name": "Teacher",
+                "unit": "БУЗАН",
+                "subject": "Математик",
+                "role": "teacher",
+            },
+            {
+                "user_id": "manager-1",
+                "email": "manager@moes.edu.mn",
+                "first_name": "Test",
+                "last_name": "Manager",
+                "unit": "НУЗАН",
+                "subject": "Менежмент",
+                "role": "manager",
+            },
+            {
+                "user_id": "admin-1",
+                "email": "admin@moes.edu.mn",
+                "first_name": "System",
+                "last_name": "Admin",
+                "unit": "БАЗАН",
+                "subject": "Администратор",
+                "role": "admin",
+            },
+        ]
+        query = Mock()
+        query.select.return_value = query
+        query.in_.return_value = query
+        query.gte.return_value = query
+        query.lte.return_value = query
+        query.order.return_value = query
+        client = SimpleNamespace(table=Mock(return_value=query))
+
+        with (
+            patch("services.teacher_account_listing.supabase", client),
+            patch("services.teacher_account_listing.mock_data_enabled", return_value=False),
+            patch("services.teacher_account_listing.list_teacher_profiles", return_value=profiles),
+            patch("services.teacher_account_listing.list_teacher_portal_data_by_id", return_value={}),
+            patch("services.teacher_account_listing.storage._all_rows", return_value=[]),
+            patch("services.teacher_account_listing.school_today", return_value=date(2026, 11, 15)),
+        ):
+            accounts = list_teacher_accounts(attendance_month=date(2026, 11, 1))
+
+        self.assertEqual(
+            [(account["auth_id"], account["role"]) for account in accounts],
+            [("teacher-1", "teacher"), ("manager-1", "manager")],
+        )
+
     def test_profile_reconciliation_checks_auth_users_concurrently(self):
         barrier = Barrier(2)
         threads = set()
