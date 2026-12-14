@@ -98,6 +98,8 @@ export default function useTeacherRecordActions(state: ActionsState) {
     documents: ProgramPlanDocument[],
     record_type: ProgramPlanRecordType,
     curriculum_type: CurriculumType | null,
+    curriculum_name: string,
+    unit_plan_id: string | null,
     note: string,
     grade: number,
     section: string,
@@ -107,12 +109,17 @@ export default function useTeacherRecordActions(state: ActionsState) {
       documents,
       record_type,
       curriculum_type,
+      curriculum_name,
+      unit_plan_id,
       note,
       grade,
       section,
       subject,
     });
-    state.setProgramPlans((current) => [...current, result.program_plan as ProgramPlan]);
+    const savedPlan = result.program_plan as ProgramPlan;
+    state.setProgramPlans((current) => current.some((plan) => plan.id === savedPlan.id)
+      ? current.map((plan) => plan.id === savedPlan.id ? savedPlan : plan)
+      : [...current, savedPlan]);
     state.setSuccessMessage('Материалыг админд илгээлээ.');
   }, 'Хөтөлбөр хадгалагдсангүй.');
 
@@ -121,6 +128,8 @@ export default function useTeacherRecordActions(state: ActionsState) {
     documents: ProgramPlanDocument[],
     record_type: ProgramPlanRecordType,
     curriculum_type: CurriculumType | null,
+    curriculum_name: string,
+    unit_plan_id: string | null,
     note: string,
     grade: number,
     section: string,
@@ -128,7 +137,7 @@ export default function useTeacherRecordActions(state: ActionsState) {
   ) => perform(async () => {
     const result = await saveRecord(
       `/api/teachers/me/program-plans/${encodeURIComponent(planId)}`,
-      { documents, record_type, curriculum_type, note, grade, section, subject },
+      { documents, record_type, curriculum_type, curriculum_name, unit_plan_id, note, grade, section, subject },
       'PUT',
     );
     const replacedPlan = result.program_plan as ProgramPlan;

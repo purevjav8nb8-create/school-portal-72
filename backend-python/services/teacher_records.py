@@ -29,7 +29,7 @@ from services.manager_access import (
     require_manager_plan,
     require_manager_unit,
 )
-from services.program_plan_documents import program_plan_documents
+from services.program_plan_documents import program_plan_source_documents
 from services.mock_school_data import get_mock_teacher_by_id, load_mock_school_data, mock_data_enabled
 from services.teacher_portal_storage import (
     delete_program_plan as delete_stored_program_plan,
@@ -292,13 +292,17 @@ def _program_plan_ai_context(
             item for item in related_plans
             if item.get("record_type", "plan") == required_type
             and item.get("curriculum_type") == required_subtype
+            and (
+                required_subtype != "unit"
+                or str(item.get("id") or "") == str(program_plan.get("unit_plan_id") or "")
+            )
         ), None)
         if not reference:
             missing_materials.append(label)
             continue
         text = "\n\n".join(
             read_plan_text(document["documentUrl"], document["documentName"])
-            for document in program_plan_documents(reference)
+            for document in program_plan_source_documents(reference)
         )
         reference_materials.append({"label": label, "text": text})
     objective = next((
@@ -371,7 +375,7 @@ def review_program_plan(
     _require_manager_plan_access(reviewer, user, program_plan)
     if not program_plan:
         raise HTTPException(status_code=404, detail="Хөтөлбөр, төлөвлөгөө ирээгүй байна.")
-    documents = program_plan_documents(program_plan)
+    documents = program_plan_source_documents(program_plan)
     is_pdf = bool(documents) and all(
         item["documentName"].lower().endswith(".pdf")
         for item in documents
@@ -388,6 +392,7 @@ def review_program_plan(
             {**document, "documentUrl": signed_url}
             for document, signed_url in zip(documents, signed_urls)
         ]
+        program_plan["original_documents"] = documents
         program_plan["documents"] = signed_documents
         program_plan["documentUrl"] = signed_documents[0]["documentUrl"]
         program_plan["documentName"] = signed_documents[0]["documentName"]
@@ -447,7 +452,7 @@ def queue_existing_program_plan_review(
     plans = get_portal_collection(str(user.id), "program_plans") or []
     program_plan = _selected_plan(plans, plan_id)
     _require_manager_plan_access(reviewer, user, program_plan)
-    documents = program_plan_documents(program_plan)
+    documents = program_plan_source_documents(program_plan)
     plan_text = "\n\n".join(
         read_plan_text(item["documentUrl"], item["documentName"])
         for item in documents
@@ -475,7 +480,7 @@ def create_program_plan_approval_pdf(
     plans = get_portal_collection(str(user.id), "program_plans") or []
     program_plan = _selected_plan(plans, plan_id)
     _require_manager_plan_access(approver, user, program_plan)
-    documents = program_plan_documents(program_plan)
+    documents = program_plan_source_documents(program_plan)
     if document_index < 0 or document_index >= len(documents):
         raise HTTPException(status_code=404, detail="PDF файл олдсонгүй.")
     document = documents[document_index]

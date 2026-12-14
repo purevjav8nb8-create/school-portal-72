@@ -102,6 +102,8 @@ class ProgramPlanSubmit(BaseModel):
     documents: list[ProgramPlanDocument] = Field(default_factory=list)
     record_type: Literal["plan", "curriculum"] = "plan"
     curriculum_type: Literal["unit", "lesson"] | None = None
+    curriculum_name: str = ""
+    unit_plan_id: str | None = None
     grade: int = Field(ge=1, le=12)
     section: str = ""
     subject: str = Field(min_length=1)
@@ -124,6 +126,17 @@ class ProgramPlanSubmit(BaseModel):
     @classmethod
     def trim_section(cls, value: str) -> str:
         return value.strip()
+
+    @field_validator("curriculum_name")
+    @classmethod
+    def trim_curriculum_name(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("unit_plan_id")
+    @classmethod
+    def trim_unit_plan_id(cls, value: str | None) -> str | None:
+        value = value.strip() if value is not None else None
+        return value or None
 
     @field_validator("subject")
     @classmethod
@@ -155,10 +168,15 @@ class ProgramPlanSubmit(BaseModel):
         if self.record_type == "plan":
             if len(self.documents) != 1:
                 raise ValueError("Төлөвлөгөөнд яг нэг PDF файл хавсаргана.")
-            if self.curriculum_type is not None:
-                raise ValueError("Төлөвлөгөөнд хөтөлбөрийн төрөл сонгохгүй.")
-        elif self.curriculum_type is None:
-            raise ValueError("Нэгж эсвэл ээлжит хөтөлбөрийн төрлийг сонгоно уу.")
+            if self.curriculum_type is not None or self.curriculum_name or self.unit_plan_id:
+                raise ValueError("Төлөвлөгөөнд хөтөлбөрийн мэдээлэл оруулахгүй.")
+        else:
+            if self.curriculum_type is None:
+                raise ValueError("Нэгж эсвэл ээлжит хөтөлбөрийн төрлийг сонгоно уу.")
+            if not self.curriculum_name:
+                raise ValueError("Нэгж эсвэл ээлжит хөтөлбөрийн нэр оруулна уу.")
+            if self.curriculum_type == "lesson" and not self.unit_plan_id:
+                raise ValueError("Ээлжит хөтөлбөрт нэгж сонгоно уу.")
         self.documentUrl = self.documents[0].documentUrl
         self.documentName = self.documents[0].documentName
         return self
@@ -201,7 +219,7 @@ class GeminiAPIKeyUpdate(BaseModel):
 class ProgramPlanReview(BaseModel):
     approved: bool
     signed_document_url: str | None = None
-    signed_document_urls: list[str] = Field(default_factory=list, max_length=10)
+    signed_document_urls: list[str] = Field(default_factory=list)
 
     @field_validator("signed_document_url", mode="before")
     @classmethod

@@ -21,6 +21,8 @@ class ProgramPlanSubmissionTests(unittest.TestCase):
             ],
             record_type="curriculum",
             curriculum_type="lesson",
+            curriculum_name="1-р хичээл",
+            unit_plan_id="unit-1",
             grade=7,
             subject="Математик",
         )
@@ -36,6 +38,7 @@ class ProgramPlanSubmissionTests(unittest.TestCase):
                 "id": "unit-1",
                 "record_type": "curriculum",
                 "curriculum_type": "unit",
+                "curriculum_name": "1-р нэгж",
                 "grade": 7,
                 "subject": "Математик",
                 "documents": [{"documentUrl": "https://example.test/unit.pdf", "documentName": "unit.pdf"}],
@@ -101,6 +104,109 @@ class ProgramPlanSubmissionTests(unittest.TestCase):
                 grade=7,
                 subject="Математик",
             )
+
+    def test_lesson_program_requires_a_parent_unit(self):
+        with self.assertRaises(ValueError):
+            ProgramPlanSubmit(
+                documentUrl="https://example.test/lesson.pdf",
+                documentName="lesson.pdf",
+                record_type="curriculum",
+                curriculum_type="lesson",
+                curriculum_name="1-р хичээл",
+                grade=7,
+                subject="Математик",
+            )
+
+    def test_lesson_upload_rejects_a_unit_from_another_grade(self):
+        submission = ProgramPlanSubmit(
+            documentUrl="https://example.test/lesson.pdf",
+            documentName="lesson.pdf",
+            record_type="curriculum",
+            curriculum_type="lesson",
+            curriculum_name="1-р хичээл",
+            unit_plan_id="unit-8",
+            grade=7,
+            subject="Математик",
+        )
+        user = SimpleNamespace(id="teacher-1")
+
+        with (
+            patch("services.teacher_portal_submissions.validate_teacher_class"),
+            patch(
+                "services.teacher_portal_submissions.get_portal_collection",
+                return_value=[{
+                    "id": "unit-8",
+                    "record_type": "curriculum",
+                    "curriculum_type": "unit",
+                    "curriculum_name": "8-р ангийн нэгж",
+                    "grade": 8,
+                    "subject": "Математик",
+                }],
+            ),
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                submit_program_plan(user, submission)
+
+        self.assertEqual(raised.exception.status_code, 422)
+
+    def test_curriculum_submission_appends_an_unlimited_batch_to_existing_record(self):
+        submission = ProgramPlanSubmit(
+            documentUrl="https://example.test/next.pdf",
+            documentName="next.pdf",
+            record_type="curriculum",
+            curriculum_type="unit",
+            curriculum_name="1-р нэгж",
+            grade=7,
+            subject="Математик",
+        )
+        existing_plan = {
+            "id": "unit-1",
+            "record_type": "curriculum",
+            "curriculum_type": "unit",
+            "curriculum_name": "1-р нэгж",
+            "grade": 7,
+            "subject": "Математик",
+            "documents": [
+                {
+                    "documentUrl": f"https://example.test/signed-{index}.pdf",
+                    "documentName": f"previous-{index}.pdf",
+                }
+                for index in range(11)
+            ],
+            "original_documents": [
+                {
+                    "documentUrl": f"https://example.test/source-{index}.pdf",
+                    "documentName": f"previous-{index}.pdf",
+                }
+                for index in range(11)
+            ],
+            "approved": True,
+            "returned": True,
+            "review_status": "approved",
+        }
+        user = SimpleNamespace(id="teacher-1")
+
+        with (
+            patch("services.teacher_portal_submissions.validate_teacher_class"),
+            patch("services.teacher_portal_submissions.get_portal_collection", return_value=[existing_plan]),
+            patch("services.teacher_portal_submissions.curriculum_alignment_enabled", return_value=False),
+            patch("services.teacher_portal_submissions.curriculum_ai_enabled", return_value=False),
+            patch("services.teacher_portal_submissions.read_plan_text", side_effect=lambda _url, name: name),
+            patch("services.teacher_portal_submissions.upsert_portal_record") as save,
+            patch("services.teacher_portal_submissions.queue_curriculum_review") as queue_review,
+        ):
+            result = submit_program_plan(user, submission, background_tasks=object())
+
+        self.assertEqual(result["id"], "unit-1")
+        self.assertEqual(len(result["documents"]), 12)
+        self.assertEqual(result["documents"][0]["documentUrl"], "https://example.test/source-0.pdf")
+        self.assertEqual(result["documents"][-1]["documentUrl"], "https://example.test/next.pdf")
+        self.assertFalse(result["approved"])
+        self.assertFalse(result["returned"])
+        self.assertEqual(result["review_status"], "pending")
+        save.assert_called_once_with(user, "program_plans", result)
+        self.assertIn("previous-0.pdf", queue_review.call_args.args[5])
+        self.assertIn("next.pdf", queue_review.call_args.args[5])
 
     def test_plan_delete_uses_idempotent_targeted_storage_operation(self):
         user = SimpleNamespace(id="teacher-1")

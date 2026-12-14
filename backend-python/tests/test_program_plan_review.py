@@ -6,6 +6,7 @@ from fastapi import BackgroundTasks, HTTPException
 from schemas.teacher_records import ActivityReview, ProgramPlanReturn, ProgramPlanReview
 from services.teacher_records import (
     list_teacher_records,
+    create_program_plan_approval_pdf,
     preview_program_plan_workbook,
     queue_existing_program_plan_review,
     return_program_plan,
@@ -118,6 +119,8 @@ class ProgramPlanReviewTests(unittest.TestCase):
                 "id": "lesson-1",
                 "record_type": "curriculum",
                 "curriculum_type": "lesson",
+                "curriculum_name": "1-р хичээл",
+                "unit_plan_id": "unit-1",
                 "grade": 7,
                 "subject": "Математик",
                 "documentUrl": "https://example.test/lesson.pdf",
@@ -263,6 +266,91 @@ class ProgramPlanReviewTests(unittest.TestCase):
         self.assertEqual(result["documentUrl"], plan["documentUrl"])
         self.assertTrue(result["approved"])
         replace.assert_called_once_with(user, "program_plans", plan)
+
+    def test_approval_keeps_original_pdf_urls_for_future_review(self):
+        source_document = {
+            "documentUrl": "https://example.test/source.pdf",
+            "documentName": "plan.pdf",
+        }
+        plan = {
+            "id": "plan-1",
+            "documents": [source_document],
+            "documentUrl": source_document["documentUrl"],
+            "documentName": source_document["documentName"],
+            "approved": False,
+        }
+        user = SimpleNamespace(id="teacher-1")
+
+        with (
+            patch("services.teacher_records._get_teacher", return_value=user),
+            patch("services.teacher_records.get_portal_collection", return_value=[plan]),
+            patch("services.teacher_records.upsert_portal_record", side_effect=lambda _user, _key, value: value),
+        ):
+            result = review_program_plan(
+                "teacher-1",
+                ProgramPlanReview(
+                    approved=True,
+                    signed_document_urls=["https://example.test/signed.pdf"],
+                ),
+                "plan-1",
+            )
+
+        self.assertEqual(result["documents"][0]["documentUrl"], "https://example.test/signed.pdf")
+        self.assertEqual(result["original_documents"], [source_document])
+
+    def test_review_accepts_more_than_ten_total_signed_documents(self):
+        documents = [
+            {
+                "documentUrl": f"https://example.test/source-{index}.pdf",
+                "documentName": f"plan-{index}.pdf",
+            }
+            for index in range(11)
+        ]
+        plan = {"id": "plan-1", "documents": documents}
+        user = SimpleNamespace(id="teacher-1")
+        signed_urls = [f"https://example.test/signed-{index}.pdf" for index in range(11)]
+
+        with (
+            patch("services.teacher_records._get_teacher", return_value=user),
+            patch("services.teacher_records.get_portal_collection", return_value=[plan]),
+            patch("services.teacher_records.upsert_portal_record", side_effect=lambda _user, _key, value: value),
+        ):
+            result = review_program_plan(
+                "teacher-1",
+                ProgramPlanReview(approved=True, signed_document_urls=signed_urls),
+                "plan-1",
+            )
+
+        self.assertEqual(len(result["documents"]), 11)
+        self.assertEqual(result["documents"][-1]["documentUrl"], signed_urls[-1])
+
+    def test_reapproval_uses_original_pdf_instead_of_signed_copy(self):
+        user = SimpleNamespace(id="teacher-1")
+        plan = {
+            "id": "plan-1",
+            "documents": [{
+                "documentUrl": "https://example.test/signed.pdf",
+                "documentName": "plan.pdf",
+            }],
+            "original_documents": [{
+                "documentUrl": "https://example.test/source.pdf",
+                "documentName": "plan.pdf",
+            }],
+        }
+        with (
+            patch("services.teacher_records._get_teacher", return_value=user),
+            patch("services.teacher_records.get_portal_collection", return_value=[plan]),
+            patch("services.teacher_records.get_approval_assets", return_value={
+                "signature_url": "signature",
+                "stamp_url": "stamp",
+                "composite_url": "composite",
+            }),
+            patch("services.teacher_records.create_approved_pdf", return_value=b"signed") as create_pdf,
+        ):
+            result = create_program_plan_approval_pdf("teacher-1", None, "plan-1")
+
+        self.assertEqual(result, b"signed")
+        create_pdf.assert_called_once_with("https://example.test/source.pdf", "composite")
 
     def test_manager_plan_list_loads_only_scoped_teacher_plans_and_grades(self):
         manager = SimpleNamespace(app_metadata={"role": "manager", "manager_bands": ["middle"], "manager_unit": "БУЗАН"})

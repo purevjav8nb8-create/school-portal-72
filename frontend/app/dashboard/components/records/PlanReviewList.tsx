@@ -30,11 +30,25 @@ export default function PlanReviewList({
   unreadNotificationKeys = new Set(),
   onPlanViewed,
 }: Props) {
+  const [activeTab, setActiveTab] = useState<'plans' | 'curriculum'>('plans');
   const [returnTarget, setReturnTarget] = useState<{ userId: string; planId: string; title: string } | null>(null);
   const [returnReason, setReturnReason] = useState('');
   const [returnError, setReturnError] = useState('');
   const [submittingReturn, setSubmittingReturn] = useState(false);
   const [workbookPreview, setWorkbookPreview] = useState<{ userId: string; planId: string } | null>(null);
+  const sortRecords = (items: SubmittedPlanRecord[]) => [...items].sort((left, right) =>
+    (left.program_plan.grade ?? 0) - (right.program_plan.grade ?? 0)
+    || (left.program_plan.subject ?? '').localeCompare(right.program_plan.subject ?? '', 'mn')
+    || (left.program_plan.curriculum_name ?? '').localeCompare(right.program_plan.curriculum_name ?? '', 'mn')
+    || left.teacher.name.localeCompare(right.teacher.name, 'mn'),
+  );
+  const planRecords = sortRecords(records.filter(({ program_plan }) => program_plan.record_type !== 'curriculum'));
+  const curriculumRecords = sortRecords(records.filter(({ program_plan }) => program_plan.record_type === 'curriculum'));
+  const unitRecords = curriculumRecords.filter(({ program_plan }) => program_plan.curriculum_type === 'unit');
+  const lessonRecords = curriculumRecords.filter(({ program_plan }) => program_plan.curriculum_type === 'lesson');
+  const orphanLessons = lessonRecords.filter((lesson) => !unitRecords.some((unit) =>
+    unit.user_id === lesson.user_id && unit.program_plan.id === lesson.program_plan.unit_plan_id,
+  ));
 
   const submitReturn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -55,85 +69,116 @@ export default function PlanReviewList({
     }
   };
 
-  return (
-    <>
-      {!records.length
-        ? <p>Илгээсэн материал алга.</p>
-        : <div className="xstyle-527b1a1e27">{records.map((record) => {
-        const plan = record.program_plan;
-        const documents = getProgramPlanDocuments(plan);
-        const busy = reviewingPlan === `${record.user_id}:${plan.id}`;
-        const isUnread = unreadNotificationKeys.has(`Хянах:${reviewPlanNotificationId(record.user_id, plan.submittedAt, plan.id)}`);
-        const markViewed = () => onPlanViewed?.(record.user_id, plan.submittedAt);
-        return (
-          <article key={`${record.user_id}:${plan.id}`} className="xstyle-e3b89043e3 plan-review-card" style={{ fontWeight: isUnread ? 600 : 400 }}>
-            <div className="xstyle-e415577905 plan-review-attachment">
-              {documents[0] && <FileAttachmentActions
-                attachment={{ name: documents[0].documentName, url: documents[0].documentUrl, file_type: 'document' }}
-                inlinePreview
-                showName={false}
-                previewWidth={80}
-                previewHeight={56}
-                inlinePreviewContent={<ProgramPlanWorkbookThumbnail userId={record.user_id} planId={plan.id} />}
+  const renderPlan = (record: SubmittedPlanRecord, showCurriculumName = true) => {
+    const plan = record.program_plan;
+    const documents = getProgramPlanDocuments(plan);
+    const busy = reviewingPlan === `${record.user_id}:${plan.id}`;
+    const isUnread = unreadNotificationKeys.has(`Хянах:${reviewPlanNotificationId(record.user_id, plan.submittedAt, plan.id)}`);
+    const markViewed = () => onPlanViewed?.(record.user_id, plan.submittedAt);
+    return (
+      <article key={`${record.user_id}:${plan.id}`} className="xstyle-e3b89043e3 plan-review-card" style={{ fontWeight: isUnread ? 600 : 400 }}>
+        <div className="xstyle-e415577905 plan-review-attachment">
+          {documents[0] && <FileAttachmentActions
+            attachment={{ name: documents[0].documentName, url: documents[0].documentUrl, file_type: 'document' }}
+            inlinePreview
+            showName={false}
+            previewWidth={80}
+            previewHeight={56}
+            inlinePreviewContent={<ProgramPlanWorkbookThumbnail userId={record.user_id} planId={plan.id} />}
+            onViewed={markViewed}
+            onExcelPreview={() => setWorkbookPreview({ userId: record.user_id, planId: plan.id })}
+          />}
+          {documents.length > 1 && <details className="plan-review-extra-documents">
+            <summary>+{documents.length - 1} PDF файл</summary>
+            {documents.slice(1).map((document) => <div key={document.documentUrl}>
+              <FileAttachmentActions
+                attachment={{ name: document.documentName, url: document.documentUrl, file_type: 'document' }}
                 onViewed={markViewed}
-                onExcelPreview={() => setWorkbookPreview({
+              />
+            </div>)}
+          </details>}
+        </div>
+        <div className="xstyle-7ea2042b69 plan-review-card-content">
+          <div style={{ minWidth: 0 }}>
+            <small className="plan-review-type-label">
+              {plan.record_type === 'curriculum'
+                ? plan.curriculum_type === 'lesson' ? 'Ээлжит хөтөлбөр' : 'Нэгж хөтөлбөр'
+                : 'Төлөвлөгөө'}
+            </small>
+            {showCurriculumName && plan.curriculum_name && <h4 className="plan-review-curriculum-name">{plan.curriculum_name}</h4>}
+            {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5 plan-review-grade-subject">{plan.grade}-р анги {plan.section} бүлэг · {plan.subject}</p>}
+            <h3 className="xstyle-28dfe51835 plan-review-teacher-name" style={{ fontWeight: isUnread ? 700 : 400 }}>{formatTeacherName(record.teacher.name)}</h3>
+            {plan.note && <p className="xstyle-7633d447d5">{plan.note}</p>}
+            {plan.returned || plan.review_status === 'returned' ? <strong className="xstyle-e1799de988">Засуулахаар буцаасан</strong> : null}
+            <PlanActions
+              approved={plan.approved}
+              returned={!!plan.returned}
+              busy={busy}
+              allowDelete={allowDelete}
+              onReview={() => { markViewed(); onReview(record.user_id, plan.id, !plan.approved); }}
+              onReturn={() => {
+                markViewed();
+                setReturnReason('');
+                setReturnError('');
+                setReturnTarget({
                   userId: record.user_id,
                   planId: plan.id,
-                })}
-              />}
-              {documents.length > 1 && <details className="plan-review-extra-documents">
-                <summary>+{documents.length - 1} PDF файл</summary>
-                {documents.slice(1).map((document) => <div key={document.documentUrl}>
-                  <FileAttachmentActions
-                    attachment={{ name: document.documentName, url: document.documentUrl, file_type: 'document' }}
-                    onViewed={markViewed}
-                  />
-                </div>)}
-              </details>}
-            </div>
-            <div className="xstyle-7ea2042b69 plan-review-card-content">
-              <div style={{ minWidth: 0 }}>
-                <small className="plan-review-type-label">
-                  {plan.record_type === 'curriculum'
-                    ? plan.curriculum_type === 'lesson' ? 'Ээлжит хөтөлбөр' : 'Нэгж хөтөлбөр'
-                    : 'Төлөвлөгөө'}
-                </small>
-                {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5 plan-review-grade-subject">{plan.grade}-р анги {plan.section} бүлэг · {plan.subject}</p>}
-                <h3 className="xstyle-28dfe51835 plan-review-teacher-name" style={{ fontWeight: isUnread ? 700 : 400 }}>{formatTeacherName(record.teacher.name)}</h3>
-                {plan.note && <p className="xstyle-7633d447d5">{plan.note}</p>}
-                {plan.returned || plan.review_status === 'returned' ? <strong className="xstyle-e1799de988">Засуулахаар буцаасан</strong> : null}
-                <PlanActions
-                  approved={plan.approved}
-                  returned={!!plan.returned}
-                  busy={busy}
-                  allowDelete={allowDelete}
-                  onReview={() => { markViewed(); onReview(record.user_id, plan.id, !plan.approved); }}
-                  onReturn={() => {
-                    markViewed();
-                    setReturnReason('');
-                    setReturnError('');
-                    setReturnTarget({
-                      userId: record.user_id,
-                      planId: plan.id,
-                      title: `${plan.grade}-р анги · ${plan.subject}`,
-                    });
-                  }}
-                  onDelete={() => { markViewed(); onDelete(record.user_id, plan.id); }}
-                />
-                <SubmittedCredentials record={record} onViewed={markViewed} />
-              </div>
-              <div className="plan-review-ai-panel">
-                <AlignmentStatus plan={plan} />
-                <GeminiReviewStatus
-                  plan={plan}
-                  busy={busy}
-                  onRecheck={() => { markViewed(); onGeminiReview(record.user_id, plan.id); }}
-                />
-              </div>
-            </div>
-          </article>
-        );
-      })}</div>}
+                  title: `${plan.curriculum_name ? `${plan.curriculum_name} · ` : ''}${plan.grade}-р анги · ${plan.subject}`,
+                });
+              }}
+              onDelete={() => { markViewed(); onDelete(record.user_id, plan.id); }}
+            />
+            <SubmittedCredentials record={record} onViewed={markViewed} />
+          </div>
+          <div className="plan-review-ai-panel">
+            <AlignmentStatus plan={plan} />
+            <GeminiReviewStatus
+              plan={plan}
+              busy={busy}
+              onRecheck={() => { markViewed(); onGeminiReview(record.user_id, plan.id); }}
+            />
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <>
+      <div className="program-plan-review-tabs" role="tablist" aria-label="Материалын төрөл">
+        <button type="button" role="tab" aria-selected={activeTab === 'plans'} onClick={() => setActiveTab('plans')}>
+          Төлөвлөгөө <span>{planRecords.length}</span>
+        </button>
+        <button type="button" role="tab" aria-selected={activeTab === 'curriculum'} onClick={() => setActiveTab('curriculum')}>
+          Хөтөлбөр <span>{curriculumRecords.length}</span>
+        </button>
+      </div>
+      {activeTab === 'plans'
+        ? planRecords.length
+          ? <div className="xstyle-527b1a1e27">{planRecords.map((record) => renderPlan(record))}</div>
+          : <p>Төлөвлөгөө ирээгүй байна.</p>
+        : unitRecords.length || orphanLessons.length
+          ? <div className="program-plan-curriculum-tree">
+            {unitRecords.map((unit) => {
+              const unitKey = `${unit.user_id}:${unit.program_plan.id}`;
+              const children = lessonRecords.filter((lesson) =>
+                lesson.user_id === unit.user_id && lesson.program_plan.unit_plan_id === unit.program_plan.id,
+              );
+              return <section key={unitKey} className="program-plan-unit-group">
+                <div className="program-plan-unit-heading">
+                  <strong>{unit.program_plan.curriculum_name || 'Нэргүй нэгж'}</strong>
+                  <span>{children.length} ээлжит</span>
+                </div>
+                {renderPlan(unit, false)}
+                {!!children.length && <div className="program-plan-unit-lessons">{children.map((record) => renderPlan(record))}</div>}
+              </section>;
+            })}
+            {!!orphanLessons.length && <section className="program-plan-unit-group">
+              <div className="program-plan-unit-heading"><strong>Нэгж сонгоогүй хуучин ээлжитүүд</strong></div>
+              <div className="program-plan-unit-lessons">{orphanLessons.map((record) => renderPlan(record))}</div>
+            </section>}
+          </div>
+          : <p>Хөтөлбөр ирээгүй байна.</p>}
       {workbookPreview && <ProgramPlanWorkbookPreview
         userId={workbookPreview.userId}
         planId={workbookPreview.planId}

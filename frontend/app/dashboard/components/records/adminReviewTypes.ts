@@ -44,6 +44,8 @@ export type AdminProgramPlan = {
   documents?: ProgramPlanDocument[];
   record_type?: ProgramPlanRecordType;
   curriculum_type?: CurriculumType;
+  curriculum_name?: string;
+  unit_plan_id?: string;
   note: string;
   grade?: number;
   section?: string;
