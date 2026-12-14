@@ -17,7 +17,7 @@ from services.teacher_accounts import (
     update_teacher_account,
 )
 from services.teacher_auth import require_admin, require_primary_admin
-from services.teacher_import import import_teacher_file
+from services.teacher_import import import_teacher_file, preview_teacher_import_file
 from services.teacher_portal import update_teacher_attendance
 
 router = APIRouter()
@@ -103,3 +103,12 @@ def bulk_add_teachers(
 ):
     user = require_admin(authorization)
     return import_teacher_file(file, manager=user)
+
+
+@router.post("/bulk-upload/preview")
+def preview_bulk_teacher_upload(
+    file: UploadFile = File(...),
+    authorization: str | None = Header(default=None),
+):
+    require_admin(authorization)
+    return preview_teacher_import_file(file)

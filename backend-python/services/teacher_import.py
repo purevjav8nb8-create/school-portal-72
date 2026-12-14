@@ -40,6 +40,30 @@ def _normalize_columns(frame: pd.DataFrame) -> pd.DataFrame:
     return frame
 
 
+def preview_teacher_import_file(file: UploadFile) -> dict[str, Any]:
+    suffix = (file.filename or "").lower().rsplit(".", 1)[-1]
+    if suffix != "xlsx":
+        raise HTTPException(status_code=415, detail="Урьдчилан харахдаа XLSX файл сонгоно уу.")
+    try:
+        frame = pd.read_excel(file.file)
+    except Exception as error:
+        raise HTTPException(status_code=400, detail="XLSX файлыг уншиж чадсангүй.") from error
+
+    frame = _normalize_columns(frame)
+    if not REQUIRED_COLUMNS.issubset(frame.columns):
+        missing = ", ".join(sorted(REQUIRED_COLUMNS - set(frame.columns)))
+        raise HTTPException(status_code=422, detail=f"Дутуу багана: {missing}")
+
+    preview_fields = ("first_name", "last_name", "email", "unit", "subject")
+    rows = []
+    for row in frame.head(10).to_dict(orient="records"):
+        rows.append({
+            field: "" if pd.isna(row.get(field)) else str(row.get(field)).strip()
+            for field in preview_fields
+        })
+    return {"total_rows": len(frame), "rows": rows}
+
+
 def import_teacher_file(file: UploadFile, manager: Any = None) -> dict[str, list[dict[str, Any]]]:
     suffix = (file.filename or "").lower().rsplit(".", 1)[-1]
     try:

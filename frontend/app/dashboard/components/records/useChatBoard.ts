@@ -5,6 +5,7 @@ import { ChatConversation, ChatMessage, ChatUser } from './chatTypes';
 import { chatRequest } from './chatApi';
 import useChatGroupComposer from './useChatGroupComposer';
 import { DASHBOARD_DATA_CHANGED_EVENT } from '../../../../lib/dashboardDataCache';
+import type { AnnouncementAttachment } from './attachmentTypes';
 
 interface Options {
   onConversationViewed?: (ids: string[]) => void;
@@ -19,11 +20,22 @@ export default function useChatBoard({ onConversationViewed }: Options) {
   const [selectedUser, setSelectedUser] = useState<ChatUser | null>(null);
   const [searching, setSearching] = useState(false);
   const [draft, setDraft] = useState('');
+  const [attachments, setAttachments] = useState<AnnouncementAttachment[]>([]);
+  const [attachmentUploadResetKey, setAttachmentUploadResetKey] = useState(0);
   const [targetUnits, setTargetUnits] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [deletingConversation, setDeletingConversation] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  const clearAttachments = useCallback(() => {
+    setAttachments([]);
+    setAttachmentUploadResetKey((current) => current + 1);
+  }, []);
+
+  useEffect(() => {
+    clearAttachments();
+  }, [clearAttachments, selectedId]);
 
   const loadConversations = useCallback(async () => {
     const result = await chatRequest<ChatConversation[]>('/api/teachers/chat/conversations');
@@ -145,9 +157,11 @@ export default function useChatBoard({ onConversationViewed }: Options) {
           conversation_id: selectedId,
           body: draft,
           target_units: selectedId === 'broadcast' ? targetUnits : [],
+          attachments,
         }),
       });
       setDraft('');
+      clearAttachments();
       setSelectedUser(null);
       if (selectedId === 'broadcast') setTargetUnits([]);
       await loadConversations();
@@ -196,9 +210,9 @@ export default function useChatBoard({ onConversationViewed }: Options) {
   };
 
   return {
-    conversations, selectedId, messages, userQuery, searchResults, searching, draft, targetUnits,
+    conversations, selectedId, messages, userQuery, searchResults, searching, draft, attachments, attachmentUploadResetKey, targetUnits,
     loading, sending, deletingConversation, errorMessage, setUserQuery, setDraft, setTargetUnits,
-    setSelectedUser, setSelectedId, setMessages, selectedConversation, send, deleteConversation,
+    setAttachments, setSelectedUser, setSelectedId, setMessages, selectedConversation, send, deleteConversation,
     groupComposer,
   };
 }

@@ -4,18 +4,20 @@ import { Dispatch, FormEvent, SetStateAction } from 'react';
 import FloatingComposer from './FloatingComposer';
 import { SurveyQuestion, SurveyQuestionType } from './surveyTypes';
 import UnitTargetSelector from './UnitTargetSelector';
+import LosslessCloudinaryUpload from '../../../../components/LosslessCloudinaryUpload';
 
 
 
 export default function SurveyComposer({
   title, description, questions, targetUnits, startsAt, endsAt,
-  allowedUnits, setTitle, setDescription, setQuestions, setTargetUnits, setStartsAt, setEndsAt, onSubmit,
+  allowedUnits, uploadResetKey, setTitle, setDescription, setQuestions, setTargetUnits, setStartsAt, setEndsAt, onSubmit,
 }: {
   title: string;
   description: string;
   questions: SurveyQuestion[];
   targetUnits: string[];
   allowedUnits?: string[];
+  uploadResetKey?: number;
   startsAt: string;
   endsAt: string;
   setTitle: Dispatch<SetStateAction<string>>;
@@ -38,6 +40,14 @@ export default function SurveyComposer({
     {questions.map((question, questionIndex) => <fieldset key={`question-${questionIndex}`} className="xstyle-9efb96142e">
       <legend>Асуулт {questionIndex + 1}</legend>
       <label className="xstyle-52939dd7b9">Асуулт<input required value={question.text} onChange={(event) => setQuestions((current) => current.map((item, index) => index === questionIndex ? { ...item, text: event.target.value } : item))} placeholder={`Асуулт ${questionIndex + 1}`} className="xstyle-f0e3fe7b63" /></label>
+      <LosslessCloudinaryUpload
+        label="Асуултын зураг (заавал биш)"
+        formats={['png', 'jpg', 'jpeg', 'webp']}
+        resetKey={`${uploadResetKey ?? 0}-${questionIndex}`}
+        onUploaded={(file) => setQuestions((current) => current.map((item, index) => index === questionIndex ? { ...item, image_url: file.url } : item))}
+        onRemoved={() => setQuestions((current) => current.map((item, index) => index === questionIndex ? { ...item, image_url: undefined } : item))}
+      />
+      {question.image_url && <img src={question.image_url} alt={`${question.text} асуултын зураг`} style={{ display: 'block', maxWidth: '100%', maxHeight: 180, objectFit: 'contain', borderRadius: 8 }} />}
       <select value={question.type} onChange={(event) => setQuestions((current) => current.map((item, index) => index === questionIndex ? { ...item, type: event.target.value as SurveyQuestionType, options: ['single_choice', 'multiple_choice'].includes(event.target.value) ? (item.options.length ? item.options : ['', '']) : [] } : item))} className="xstyle-f0e3fe7b63">
         <option value="single_choice">Нэг сонголт</option><option value="multiple_choice">Олон сонголт</option><option value="short_text">Богино текст</option><option value="rating">0–10 үнэлгээ</option>
       </select>

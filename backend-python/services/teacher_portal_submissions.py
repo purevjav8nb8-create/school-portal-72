@@ -70,6 +70,7 @@ def add_my_training(user, training: TrainingCreate) -> dict[str, Any]:
         "trainingType": training.trainingType,
         "certificateUrl": training.certificateUrl,
         "imageUrl": training.imageUrl,
+        "attachments": [attachment.model_dump() for attachment in training.attachments],
         "createdAt": school_today().isoformat(),
     }
     if mock_data_enabled():

@@ -1,3 +1,5 @@
+import type { AnnouncementAttachment } from './attachmentTypes';
+
 export type ChatConversation = {
   conversation_id: string;
   kind: 'private' | 'group' | 'broadcast';
@@ -18,6 +20,7 @@ export type ChatMessage = {
   created_at: string;
   is_mine: boolean;
   is_read: boolean;
+  attachments?: AnnouncementAttachment[];
 };
 
 export type ChatUser = {

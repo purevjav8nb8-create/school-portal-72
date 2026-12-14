@@ -5,18 +5,24 @@ import { X } from 'lucide-react';
 import UnitTargetSelector from './UnitTargetSelector';
 import { formatTeacherName } from '../../utils/teacherName';
 import { ChatConversation, ChatMessage } from './chatTypes';
+import AnnouncementAttachments from './AnnouncementAttachments';
+import FileAttachmentActions from './FileAttachmentActions';
+import type { AnnouncementAttachment } from './attachmentTypes';
 
 interface Props {
   conversation?: ChatConversation;
   messages: ChatMessage[];
   canSendBroadcast: boolean;
   draft: string;
+  attachments: AnnouncementAttachment[];
+  attachmentUploadResetKey: number;
   targetUnits: string[];
   allowedUnits?: string[];
   sending: boolean;
   canDeleteConversation: boolean;
   deletingConversation: boolean;
   onDraftChange: (draft: string) => void;
+  onAttachmentsChange: Dispatch<SetStateAction<AnnouncementAttachment[]>>;
   onTargetUnitsChange: Dispatch<SetStateAction<string[]>>;
   onSend: (event: FormEvent<HTMLFormElement>) => void;
   onDeleteConversation: () => void;
@@ -27,12 +33,15 @@ export default function ChatMessagesPane({
   messages,
   canSendBroadcast,
   draft,
+  attachments,
+  attachmentUploadResetKey,
   targetUnits,
   allowedUnits,
   sending,
   canDeleteConversation,
   deletingConversation,
   onDraftChange,
+  onAttachmentsChange,
   onTargetUnitsChange,
   onSend,
   onDeleteConversation,
@@ -61,6 +70,7 @@ export default function ChatMessagesPane({
           <article key={message.id} className="xstyle-817c3aac2f" style={{ "alignSelf": (message.is_mine ? 'flex-end' : 'flex-start'), "background": (message.is_mine ? 'var(--school-primary-light)' : '#f1f5f9') }}>
             <small className="xstyle-75d6e6cea0">{formatTeacherName(message.sender_name)} · {new Date(message.created_at).toLocaleString()}</small>
             <span className="xstyle-17f2a48e5a">{message.body}</span>
+            {message.attachments?.map((attachment) => <FileAttachmentActions key={attachment.url} attachment={attachment} />)}
           </article>
         ))}
         {messages.length === 0 && <p className="xstyle-4f605294b0">Мессеж байхгүй байна.</p>}
@@ -74,6 +84,11 @@ export default function ChatMessagesPane({
             allowedUnits={allowedUnits}
             compact
           />}
+          <AnnouncementAttachments
+            attachments={attachments}
+            onChange={onAttachmentsChange}
+            resetKey={attachmentUploadResetKey}
+          />
           <label className="xstyle-52939dd7b9">Мессеж
             <textarea required maxLength={5000} rows={2} value={draft} onChange={(event) => onDraftChange(event.target.value)} placeholder="Мессеж бичих..." className="xstyle-6e8431a56b" />
           </label>

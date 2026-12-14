@@ -13,9 +13,9 @@ interface Props {
 
 export default function ChatBoard({ canSendBroadcast = false, allowedUnits, showUnreadCount = false, onConversationViewed }: Props) {
   const {
-    conversations, selectedId, messages, userQuery, searchResults, searching, draft, targetUnits, groupComposer,
+    conversations, selectedId, messages, userQuery, searchResults, searching, draft, attachments, attachmentUploadResetKey, targetUnits, groupComposer,
     loading, sending, deletingConversation, errorMessage, setUserQuery, setDraft, setTargetUnits,
-    setSelectedUser, setSelectedId, setMessages, selectedConversation, send, deleteConversation,
+    setAttachments, setSelectedUser, setSelectedId, setMessages, selectedConversation, send, deleteConversation,
   } = useChatBoard({ onConversationViewed });
 
   return (
@@ -51,12 +51,15 @@ export default function ChatBoard({ canSendBroadcast = false, allowedUnits, show
             messages={messages}
             canSendBroadcast={canSendBroadcast}
             draft={draft}
+            attachments={attachments}
+            attachmentUploadResetKey={attachmentUploadResetKey}
             targetUnits={targetUnits}
             allowedUnits={allowedUnits}
             sending={sending}
             canDeleteConversation={selectedConversation?.kind === 'private' && conversations.some((conversation) => conversation.conversation_id === selectedId)}
             deletingConversation={deletingConversation}
             onDraftChange={setDraft}
+            onAttachmentsChange={setAttachments}
             onTargetUnitsChange={setTargetUnits}
             onSend={(event) => void send(event)}
             onDeleteConversation={() => void deleteConversation()}

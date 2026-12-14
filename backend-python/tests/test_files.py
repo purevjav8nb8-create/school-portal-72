@@ -16,6 +16,8 @@ from routers.files import (
     _compress_office_file,
     _compress_pdf,
     get_cloudinary_upload_signature,
+    preview_docx,
+    preview_xlsx,
 )
 
 
@@ -109,6 +111,76 @@ class FileCompressionTests(unittest.TestCase):
         self.assertLess(len(compressed), len(original.getvalue()))
         with ZipFile(BytesIO(compressed)) as archive:
             self.assertEqual(archive.read("word/document.xml"), content)
+
+
+class XlsxPreviewTests(unittest.TestCase):
+    def test_returns_selected_sheet_page(self):
+        sheets = [{
+            "name": "Sheet1",
+            "rows": [["header"], ["first"], ["second"]],
+            "column_widths": [12],
+            "row_heights": [None, 18, 18],
+            "row_numbers": [1, 2, 3],
+            "cell_style_ids": [[0], [1], [1]],
+            "styles": {"0": {}, "1": {}},
+            "merged_cells": [],
+        }]
+        with (
+            patch("routers.files.get_authenticated_user"),
+            patch("routers.files.read_xlsx", return_value=(sheets, "")),
+        ):
+            result = preview_xlsx(
+                url="https://res.cloudinary.com/test/raw/upload/example.xlsx",
+                sheet=0,
+                offset=1,
+                limit=1,
+                authorization="Bearer token",
+            )
+
+        self.assertEqual(result["document_name"], "example.xlsx")
+        self.assertEqual(result["rows"], [["first"]])
+        self.assertEqual(result["sheets"][0]["row_count"], 3)
+        self.assertEqual(result["sheets"][0]["cell_style_ids"], [[1]])
+
+    def test_rejects_non_xlsx(self):
+        with (
+            patch("routers.files.get_authenticated_user"),
+            patch("routers.files.read_xlsx") as read_workbook,
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                preview_xlsx(
+                    url="https://res.cloudinary.com/test/raw/upload/example.pdf",
+                    authorization="Bearer token",
+                )
+
+        self.assertEqual(raised.exception.status_code, 422)
+        read_workbook.assert_not_called()
+
+
+class DocxPreviewTests(unittest.TestCase):
+    def test_serves_cloudinary_docx_for_local_preview(self):
+        url = "https://res.cloudinary.com/test/raw/upload/example.docx"
+        with patch("routers.files.get_authenticated_user"):
+            with patch("routers.files._download_cloudinary_asset", return_value=b"docx") as download:
+                response = preview_docx(url=url, authorization="Bearer token")
+
+        self.assertEqual(response.media_type, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        self.assertIn("example.docx", response.headers["content-disposition"])
+        download.assert_called_once_with(url, "docx")
+
+    def test_rejects_legacy_doc_for_preview(self):
+        with (
+            patch("routers.files.get_authenticated_user"),
+            patch("routers.files._download_cloudinary_asset") as download,
+        ):
+            with self.assertRaises(HTTPException) as raised:
+                preview_docx(
+                    url="https://res.cloudinary.com/test/raw/upload/example.doc",
+                    authorization="Bearer token",
+                )
+
+        self.assertEqual(raised.exception.status_code, 422)
+        download.assert_not_called()
 
 
 if __name__ == "__main__":

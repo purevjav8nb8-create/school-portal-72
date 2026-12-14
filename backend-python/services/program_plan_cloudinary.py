@@ -15,8 +15,8 @@ def _download_cloudinary_asset(url: str, expected_kind: str) -> bytes:
         raise HTTPException(status_code=422, detail="Гарын үсэг, тамга зураг хэлбэртэй байх шаардлагатай.")
     if expected_kind == "pdf" and "/image/upload/" not in parsed.path:
         raise HTTPException(status_code=422, detail="Хөтөлбөрийн эх файл Cloudinary PDF байх шаардлагатай.")
-    if expected_kind == "xlsx" and "/raw/upload/" not in parsed.path:
-        raise HTTPException(status_code=422, detail="XLSX файл Cloudinary raw файл байх шаардлагатай.")
+    if expected_kind in {"xlsx", "docx"} and "/raw/upload/" not in parsed.path:
+        raise HTTPException(status_code=422, detail="Office файл Cloudinary raw файл байх шаардлагатай.")
     if expected_kind == "image":
         parsed = parsed._replace(path=parsed.path.replace("/image/upload/", "/image/upload/f_png/", 1))
         url = urlunparse(parsed)

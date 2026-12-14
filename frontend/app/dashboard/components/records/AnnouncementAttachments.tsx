@@ -1,25 +1,21 @@
 'use client';
 
 import LosslessCloudinaryUpload, { UploadedFile } from '../../../../components/LosslessCloudinaryUpload';
+import FileAttachmentActions from './FileAttachmentActions';
+import type { AnnouncementAttachment } from './attachmentTypes';
 
-export type AnnouncementAttachment = {
-  name: string;
-  url: string;
-  file_type: 'image' | 'document';
-};
-
-export function isPdfAttachment(attachment: Pick<AnnouncementAttachment, 'name' | 'url'>) {
-  return /\.pdf(?:$|[?#])/i.test(attachment.name) || /\.pdf(?:$|[?#])/i.test(attachment.url);
-}
+export { isPdfAttachment } from './attachmentTypes';
+export type { AnnouncementAttachment } from './attachmentTypes';
 
 interface Props {
   attachments: AnnouncementAttachment[];
   onChange: React.Dispatch<React.SetStateAction<AnnouncementAttachment[]>>;
+  resetKey?: string | number;
 }
 
 const allowedFormats = ['png', 'jpg', 'jpeg', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'];
 
-export default function AnnouncementAttachments({ attachments, onChange }: Props) {
+export default function AnnouncementAttachments({ attachments, onChange, resetKey }: Props) {
   return (
     <div className="xstyle-527b1a1e27">
       <LosslessCloudinaryUpload
@@ -27,11 +23,12 @@ export default function AnnouncementAttachments({ attachments, onChange }: Props
         formats={allowedFormats}
         multiple
         maxFiles={10}
+        resetKey={resetKey}
         onUploaded={(attachment: UploadedFile) => onChange((current) => [...current, attachment])}
       />
       {attachments.map((attachment, index) => (
         <div key={attachment.url} className="xstyle-cb97f57098">
-          <a href={attachment.url} target="_blank" rel="noreferrer">{attachment.name}</a>
+          <FileAttachmentActions attachment={attachment} />
           <button type="button" onClick={() => onChange((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Хасах</button>
         </div>
       ))}

@@ -1,10 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Download, Eye, FileText, X } from 'lucide-react';
-import { AnnouncementAttachment, isPdfAttachment } from './AnnouncementAttachments';
+import { isPdfAttachment } from './attachmentTypes';
+import type { AnnouncementAttachment } from './attachmentTypes';
 import { cloudinaryDownloadUrl, cloudinaryPdfPreview, normalizeCloudinaryUrl } from './cloudinaryUrls';
+import { getAttachmentWorkbookPreview } from './adminReviewApi';
+import WorkbookPreviewDialog from './WorkbookPreviewDialog';
+import type { WorkbookPreviewLoader } from './WorkbookPreviewDialog';
+import DocxPreviewDialog from './DocxPreviewDialog';
 
 interface Props {
   attachment: AnnouncementAttachment;
@@ -64,17 +69,27 @@ export default function FileAttachmentActions({
   inlinePreviewContent,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const [openWorkbookPreview, setOpenWorkbookPreview] = useState(false);
+  const [openDocxPreview, setOpenDocxPreview] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
   const isExcel = /\.xlsx?(?:$|[?#])/i.test(attachment.name) || /\.xlsx?(?:$|[?#])/i.test(attachment.url);
-  const isPdf = !isExcel && (isPdfAttachment(attachment) || attachment.file_type === 'document');
+  const isXlsx = /\.xlsx(?:$|[?#])/i.test(attachment.name) || /\.xlsx(?:$|[?#])/i.test(attachment.url);
+  const isWord = /\.docx?(?:$|[?#])/i.test(attachment.name) || /\.docx?(?:$|[?#])/i.test(attachment.url);
+  const isOtherOfficeFile = /\.(?:docx?|pptx?)(?:$|[?#])/i.test(attachment.name) || /\.(?:docx?|pptx?)(?:$|[?#])/i.test(attachment.url);
+  const isPdf = !isExcel && !isOtherOfficeFile && (isPdfAttachment(attachment) || attachment.file_type === 'document');
   const isImage = attachment.file_type === 'image' && !isPdf;
   const canPreview = isImage || isPdf;
-  const canPreviewExcel = isExcel && !!onExcelPreview;
+  const canPreviewExcel = (isExcel && !!onExcelPreview) || isXlsx;
+  const canPreviewDocx = isWord;
   const originalPreviewUrl = normalizeCloudinaryUrl(attachment.url);
   const cloudinaryPreviewUrl = isPdf ? cloudinaryPdfPreview(originalPreviewUrl) : originalPreviewUrl;
   const previewUrl = isPdf && previewFailed ? originalPreviewUrl : cloudinaryPreviewUrl;
   const downloadUrl = cloudinaryDownloadUrl(attachment.url, attachment.name);
   const isPdfPreviewImage = isPdf && !previewFailed && cloudinaryPreviewUrl.includes('/pg_1,f_jpg/');
+  const loadWorkbookPreview = useCallback<WorkbookPreviewLoader>(
+    (sheet, offset) => getAttachmentWorkbookPreview(attachment.url, sheet, offset),
+    [attachment.url],
+  );
   const previewDialog = open && canPreview && <AttachmentPreviewDialog
     attachment={attachment}
     previewUrl={previewUrl}
@@ -92,10 +107,16 @@ export default function FileAttachmentActions({
           <button type="button" onClick={(event) => {
             event.stopPropagation();
             onViewed?.();
-            onExcelPreview?.();
+            if (onExcelPreview) onExcelPreview();
+            else if (isXlsx) setOpenWorkbookPreview(true);
           }} aria-label={`${attachment.name} харах`} title="Файлыг харах" className="xstyle-70c6c589cf"><Eye size={14} /></button>
           <a href={downloadUrl} onClick={(event) => { event.stopPropagation(); onViewed?.(); }} aria-label={`${attachment.name} татах`} title="Файл татах" className="xstyle-70c6c589cf"><Download size={14} /></a>
         </div>
+        {openWorkbookPreview && <WorkbookPreviewDialog
+          title={attachment.name}
+          onClose={() => setOpenWorkbookPreview(false)}
+          loadPreview={loadWorkbookPreview}
+        />}
       </div>
     );
   }
@@ -128,10 +149,12 @@ export default function FileAttachmentActions({
     <>
       <div className="xstyle-ea33a49f6a">
         {showName && <span>{attachment.name}</span>}
-        {(canPreview || canPreviewExcel) && (
+        {(canPreview || canPreviewExcel || canPreviewDocx) && (
           <button type="button" title="Файлыг харах" aria-label={`${attachment.name} харах`} onClick={() => {
             onViewed?.();
             if (isExcel && onExcelPreview) onExcelPreview();
+            else if (isXlsx) setOpenWorkbookPreview(true);
+            else if (isWord) setOpenDocxPreview(true);
             else setOpen(true);
           }} className="xstyle-70c6c589cf">
             <Eye size={16} />
@@ -142,6 +165,16 @@ export default function FileAttachmentActions({
         </a>
       </div>
       {previewDialog}
+      {openWorkbookPreview && <WorkbookPreviewDialog
+        title={attachment.name}
+        onClose={() => setOpenWorkbookPreview(false)}
+        loadPreview={loadWorkbookPreview}
+      />}
+      {openDocxPreview && <DocxPreviewDialog
+        name={attachment.name}
+        url={attachment.url}
+        onClose={() => setOpenDocxPreview(false)}
+      />}
     </>
   );
 }

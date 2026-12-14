@@ -22,6 +22,7 @@ import { DashboardCategory, Teacher, UserProfile } from '../types';
 import { NotificationCounts } from '../hooks/useNotifications';
 import { returnedPlanNotificationId } from '../hooks/notificationData';
 import type { TeachingScheduleAssignment } from '../types';
+import type { AnnouncementAttachment } from './records/attachmentTypes';
 
 export type TeacherTraining = {
   id: string;
@@ -31,6 +32,7 @@ export type TeacherTraining = {
   trainingType: 'Үндсэн' | 'Төрөлжсөн' | 'Сонголтот' | 'Ажлын байран дээрх сургалт' | 'Бусад';
   certificateUrl: string;
   imageUrl?: string;
+  attachments?: AnnouncementAttachment[];
   createdAt: string;
 };
 
@@ -137,6 +139,7 @@ export default function TeacherDashboardView({
                       attachments={[
                         { name: 'Сертификат', url: item.certificateUrl, file_type: item.certificateUrl.toLowerCase().includes('.pdf') ? 'document' : 'image' },
                         ...(item.imageUrl ? [{ name: 'Сургалтын зураг', url: item.imageUrl, file_type: 'image' as const }] : []),
+                        ...(item.attachments ?? []),
                       ]}
                     />)}
                   </div>}

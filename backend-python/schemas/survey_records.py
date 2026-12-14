@@ -1,11 +1,13 @@
 from datetime import datetime
 from typing import Literal
+from urllib.parse import urlparse
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 class SurveyQuestion(BaseModel):
     text: str = Field(min_length=1)
     type: Literal["single_choice", "multiple_choice", "short_text", "rating"] = "single_choice"
     options: list[str] = Field(default_factory=list)
+    image_url: str | None = Field(default=None, max_length=2048)
 
     @field_validator("text")
     @classmethod
@@ -16,6 +18,19 @@ class SurveyQuestion(BaseModel):
     @classmethod
     def trim_options(cls, value: list[str]) -> list[str]:
         return [item.strip() for item in value if item.strip()]
+
+    @field_validator("image_url")
+    @classmethod
+    def validate_question_image(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            return None
+        parsed = urlparse(value)
+        if parsed.scheme != "https" or parsed.hostname != "res.cloudinary.com" or "/image/upload/" not in parsed.path:
+            raise ValueError("Асуултын зураг Cloudinary зураг хэлбэртэй байх шаардлагатай.")
+        return value
 
     @model_validator(mode="after")
     def validate_question_options(self):

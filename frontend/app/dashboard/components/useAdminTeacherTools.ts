@@ -114,6 +114,24 @@ export default function useAdminTeacherTools(
     }, 'Файл боловсруулахад алдаа гарлаа.');
   };
 
+  const previewTeacherImport = async (file: File) => {
+    let preview: { total_rows: number; rows: Array<Record<string, string>> } | undefined;
+    const success = await run(async () => {
+      const formData = new FormData();
+      formData.append('file', file);
+      const token = await accessToken();
+      const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/bulk-upload/preview`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail ?? 'XLSX файлыг уншиж чадсангүй.');
+      preview = result as { total_rows: number; rows: Array<Record<string, string>> };
+    }, 'XLSX файлыг уншиж чадсангүй.');
+    return success ? preview : undefined;
+  };
+
   const deleteTeacher = (close: () => void) => run(async () => {
     await requestAdminJson(`/api/teachers/${selectedTeacherId}`, { method: 'DELETE' });
     onTeacherRemoved(selectedTeacherId);
@@ -177,6 +195,6 @@ export default function useAdminTeacherTools(
   return {
     busy, message, teacher, setTeacher, isManager, setIsManager, managerBands, setManagerBands, managerUnit, setManagerUnit, selectedTeacherId, setSelectedTeacherId,
     targetPassword, setTargetPassword, managedUsers, confirmDelete, setConfirmDelete,
-    addTeacher, importTeachers, deleteTeacher, resetTeacherPassword, updateManagerUnit, downloadTemplate, downloadTeacherDirectory, loadUsers,
+    addTeacher, importTeachers, previewTeacherImport, deleteTeacher, resetTeacherPassword, updateManagerUnit, downloadTemplate, downloadTeacherDirectory, loadUsers,
   };
 }

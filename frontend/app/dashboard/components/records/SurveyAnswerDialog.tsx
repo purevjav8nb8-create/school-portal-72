@@ -43,6 +43,7 @@ export default function SurveyAnswerDialog({
         const alreadyAnswered = savedAnswer !== undefined;
         return <fieldset key={`${survey.id}-modal-${index}`} className="xstyle-394861eca4">
           <legend className="xstyle-80fb5c3a2f">{question.text} <span aria-label="Заавал хариулна" className="xstyle-90514cb3aa">*</span></legend>
+          {question.image_url && <img src={question.image_url} alt={`${question.text} асуултын зураг`} style={{ display: 'block', maxWidth: '100%', maxHeight: 360, objectFit: 'contain', margin: '8px 0 16px', borderRadius: 8 }} />}
           {question.type === 'single_choice' && question.options.map((option) => <label key={option} className="xstyle-78c159488b">
             <input type="radio" name={`modal-${survey.id}-${index}`} checked={answer === option} disabled={alreadyAnswered} onChange={() => setDrafts((current) => ({ ...current, [key]: option }))} /> {option}
           </label>)}

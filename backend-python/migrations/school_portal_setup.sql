@@ -11,6 +11,8 @@ create table if not exists public.school_chat_messages (
     recipient_id text,
     target_units text[] not null default '{}',
     body text not null check (char_length(btrim(body)) between 1 and 5000),
+    attachments jsonb not null default '[]'::jsonb
+        check (case when jsonb_typeof(attachments) = 'array' then jsonb_array_length(attachments) <= 10 else false end),
     created_at timestamptz not null default now(),
     constraint school_chat_private_recipient check (
         (conversation_type = 'private' and recipient_id is not null and cardinality(target_units) = 0)

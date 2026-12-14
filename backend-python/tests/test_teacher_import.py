@@ -4,8 +4,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi import UploadFile
+from openpyxl import Workbook
 
-from services.teacher_import import import_teacher_file
+from services.teacher_import import import_teacher_file, preview_teacher_import_file
 
 
 class TeacherImportTests(unittest.TestCase):
@@ -61,6 +62,27 @@ class TeacherImportTests(unittest.TestCase):
         self.assertEqual(len(result["failed"]), 1)
         self.assertIn("Энэ нэгжийн багшид хандах эрхгүй", result["failed"][0]["detail"])
         create.assert_called_once()
+
+    def test_xlsx_preview_shows_only_non_credential_columns(self):
+        content = BytesIO()
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.append(["first_name", "last_name", "email", "unit", "subject", "password"])
+        sheet.append(["Test", "Teacher", "teacher@moes.edu.mn", "БАЗАН", "Математик", "secret"])
+        workbook.save(content)
+        content.seek(0)
+        upload = UploadFile(filename="teachers.xlsx", file=content)
+
+        result = preview_teacher_import_file(upload)
+
+        self.assertEqual(result["total_rows"], 1)
+        self.assertEqual(result["rows"], [{
+            "first_name": "Test",
+            "last_name": "Teacher",
+            "email": "teacher@moes.edu.mn",
+            "unit": "БАЗАН",
+            "subject": "Математик",
+        }])
 
 
 if __name__ == "__main__":

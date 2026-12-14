@@ -59,6 +59,29 @@ class SchoolChatScopeTests(unittest.TestCase):
         self.assertEqual(raised.exception.status_code, 403)
         require_database.assert_not_called()
 
+    def test_chat_message_persists_file_attachments(self):
+        attachments = [{
+            "name": "schedule.xlsx",
+            "url": "https://res.cloudinary.com/test/raw/upload/schedule.xlsx",
+            "file_type": "document",
+        }]
+        submission = ChatMessageCreate(
+            conversation_id="broadcast",
+            body="See attached",
+            target_units=["БУЗАН"],
+            attachments=attachments,
+        )
+        table = SimpleNamespace(
+            insert=lambda item: SimpleNamespace(execute=lambda: SimpleNamespace(data=[item])),
+        )
+        with (
+            patch("services.school_chat_messages._require_database"),
+            patch("services.school_chat_messages.supabase", SimpleNamespace(table=lambda _name: table)),
+        ):
+            result = create_chat_message(self.manager, submission)
+
+        self.assertEqual(result["attachments"], attachments)
+
     def test_manager_cannot_create_group_with_unassigned_unit_member(self):
         directory = [
             self.manager,

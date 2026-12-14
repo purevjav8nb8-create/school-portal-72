@@ -66,6 +66,8 @@ def create_chat_message(user, submission: ChatMessageCreate) -> dict[str, Any]:
         "body": body,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
+    if submission.attachments:
+        message["attachments"] = [attachment.model_dump() for attachment in submission.attachments]
     _require_database()
     try:
         result = supabase.table(_CHAT_TABLE).insert(message).execute()

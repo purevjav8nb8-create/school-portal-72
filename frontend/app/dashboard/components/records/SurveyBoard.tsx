@@ -40,6 +40,7 @@ export default function SurveyBoard({
   const [savingSurvey, setSavingSurvey] = useState(false);
   const [downloadingSurveyId, setDownloadingSurveyId] = useState<string>();
   const [deletingSurveyId, setDeletingSurveyId] = useState<string>();
+  const [surveyUploadResetKey, setSurveyUploadResetKey] = useState(0);
 
   const request = async (path: string, method = 'GET', body?: object) => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -82,6 +83,7 @@ export default function SurveyBoard({
       setTitle('');
       setDescription('');
       setQuestions([{ text: '', type: 'single_choice', options: ['', ''] }]);
+      setSurveyUploadResetKey((current) => current + 1);
       setTargetUnits([]);
       setStartsAt(localDateTime(new Date()));
       const end = new Date();
@@ -164,7 +166,7 @@ export default function SurveyBoard({
     <h2 className="xstyle-0a3bd04ed3">Судалгаа</h2>
     <SurveyComposer
       title={title} description={description} questions={questions} targetUnits={targetUnits} allowedUnits={allowedUnits}
-      startsAt={startsAt} endsAt={endsAt} setTitle={setTitle} setDescription={setDescription}
+      startsAt={startsAt} endsAt={endsAt} uploadResetKey={surveyUploadResetKey} setTitle={setTitle} setDescription={setDescription}
       setQuestions={setQuestions} setTargetUnits={setTargetUnits} setStartsAt={setStartsAt}
       setEndsAt={setEndsAt} onSubmit={create}
     />

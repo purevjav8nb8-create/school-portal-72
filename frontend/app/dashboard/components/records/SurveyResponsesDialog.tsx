@@ -35,6 +35,7 @@ export default function SurveyResponsesDialog({
           const max = Math.max(1, ...values.map((value) => counts[value] ?? 0));
           return <div key={`${survey.id}-summary-${index}`} className="xstyle-df0ab2d7a6">
             <strong>{normalized.text}</strong>
+            {normalized.image_url && <img src={normalized.image_url} alt={`${normalized.text} асуултын зураг`} style={{ display: 'block', maxWidth: '100%', maxHeight: 240, objectFit: 'contain', marginTop: 8, borderRadius: 8 }} />}
             {values.length === 0 ? <p className="xstyle-cc2d59c8e9">Одоогоор хариулт алга.</p> : values.map((value) => <div key={value} className="xstyle-80d0a88fcf">
               <span className="xstyle-d4fd66dea8">{value}</span>
               <div role="img" aria-label={`${value}: ${counts[value] ?? 0}`} className="xstyle-6eb8fc98ca"><div className="xstyle-eb7802d5b0" style={{ "width": (`${((counts[value] ?? 0) / max) * 100}%`) }} /></div>

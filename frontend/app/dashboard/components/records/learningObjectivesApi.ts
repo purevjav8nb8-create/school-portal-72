@@ -1,4 +1,5 @@
 import { adminReviewRequest } from './adminReviewApi';
+import type { WorkbookPreviewData } from './workbookPreviewTypes';
 
 export type LearningObjective = {
   id: string;
@@ -9,14 +10,7 @@ export type LearningObjective = {
   uploaded_at: string;
 };
 
-export type WorkbookPreview = {
-  document_name: string;
-  sheets: { name: string; row_count: number; column_count: number }[];
-  sheet_index: number;
-  offset: number;
-  limit: number;
-  rows: string[][];
-};
+export type WorkbookPreview = WorkbookPreviewData;
 
 const endpoint = '/api/teachers/review/learning-objectives';
 

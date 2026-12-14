@@ -1,10 +1,13 @@
 import unittest
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi import HTTPException
 
+from schemas.teachers import TrainingCreate
 from services.teacher_portal_profile import get_my_program_plan
+from services.teacher_portal_submissions import add_my_training
 
 
 class TeacherPortalProfileTests(unittest.TestCase):
@@ -62,6 +65,32 @@ class TeacherPortalProfileTests(unittest.TestCase):
                 get_my_program_plan(user)
 
         self.assertEqual(raised.exception.status_code, 404)
+
+    def test_training_submission_persists_uploaded_attachments(self):
+        attachments = [{
+            "name": "agenda.xlsx",
+            "url": "https://res.cloudinary.com/test/raw/upload/agenda.xlsx",
+            "file_type": "document",
+        }]
+        training = TrainingCreate(
+            name="Сургалт",
+            startDate=date(2026, 1, 1),
+            endDate=date(2026, 1, 2),
+            certificateUrl="https://res.cloudinary.com/test/image/upload/certificate.jpg",
+            attachments=attachments,
+        )
+        user = SimpleNamespace(id="teacher-1")
+
+        with (
+            patch("services.teacher_portal_submissions.mock_data_enabled", return_value=False),
+            patch(
+                "services.teacher_portal_submissions.upsert_portal_record",
+                side_effect=lambda _user, _collection, record: record,
+            ),
+        ):
+            result = add_my_training(user, training)
+
+        self.assertEqual(result["attachments"], attachments)
 
 
 if __name__ == "__main__":

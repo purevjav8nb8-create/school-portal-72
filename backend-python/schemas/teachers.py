@@ -2,6 +2,7 @@ from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
+from schemas.teacher_records import AnnouncementAttachment
 from schemas.teacher_schedule import (
     AcademicTerm,
     AcademicYearUpdate,
@@ -138,6 +139,7 @@ class TrainingCreate(BaseModel):
     trainingType: str = Field(default="Бусад", min_length=1)
     certificateUrl: str = Field(min_length=1)
     imageUrl: str | None = None
+    attachments: list[AnnouncementAttachment] = Field(default_factory=list, max_length=10)
 
     @field_validator("name", "certificateUrl", "trainingType")
     @classmethod

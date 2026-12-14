@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import CertificateUpload from '../../../../components/CertificateUpload';
 import FloatingComposer from '../records/FloatingComposer';
+import AnnouncementAttachments from '../records/AnnouncementAttachments';
+import type { AnnouncementAttachment } from '../records/attachmentTypes';
 
 interface Props {
   onAddTraining: (training: {
@@ -12,6 +14,7 @@ interface Props {
     trainingType: 'Үндсэн' | 'Төрөлжсөн' | 'Сонголтот' | 'Ажлын байран дээрх сургалт' | 'Бусад';
     certificateUrl: string;
     imageUrl?: string;
+    attachments: AnnouncementAttachment[];
   }) => void;
 }
 
@@ -22,6 +25,7 @@ export default function TrainingForm({ onAddTraining }: Props) {
   const [trainingType, setTrainingType] = useState<'' | 'Үндсэн' | 'Төрөлжсөн' | 'Сонголтот' | 'Ажлын байран дээрх сургалт' | 'Бусад'>('');
   const [certificateUrl, setCertificateUrl] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [attachments, setAttachments] = useState<AnnouncementAttachment[]>([]);
   const [errorMessage, setErrorMessage] = useState('');
   const [uploadResetKey, setUploadResetKey] = useState(0);
 
@@ -40,6 +44,7 @@ export default function TrainingForm({ onAddTraining }: Props) {
       trainingType,
       certificateUrl,
       imageUrl: imageUrl || undefined,
+      attachments,
     });
 
     setName('');
@@ -48,6 +53,7 @@ export default function TrainingForm({ onAddTraining }: Props) {
     setTrainingType('');
     setCertificateUrl('');
     setImageUrl('');
+    setAttachments([]);
     setUploadResetKey((current) => current + 1);
   };
 
@@ -101,6 +107,7 @@ export default function TrainingForm({ onAddTraining }: Props) {
         <CertificateUpload required resetKey={uploadResetKey} onUploadSuccess={(url) => setCertificateUrl(url)} onRemove={() => setCertificateUrl('')} />
         <CertificateUpload label="Зургийн файл" onUploadSuccess={(url) => setImageUrl(url)} onRemove={() => setImageUrl('')} />
       </div>
+      <AnnouncementAttachments attachments={attachments} onChange={setAttachments} resetKey={uploadResetKey} />
 
       {errorMessage && <p role="alert" className="xstyle-c38bf8b3de">{errorMessage}</p>}
       <button 

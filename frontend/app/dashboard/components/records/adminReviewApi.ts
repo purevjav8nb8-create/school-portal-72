@@ -1,48 +1,12 @@
 import { backendBaseUrl, fetchWithAuth } from '../../../../lib/backendApi';
 import { supabase } from '../../../../lib/supabaseClient';
 import { DASHBOARD_DATA_CHANGED_EVENT } from '../../../../lib/dashboardDataCache';
+import type { WorkbookCellStyle, WorkbookPreviewData } from './workbookPreviewTypes';
 
 const responseCache = new Map<string, Map<string, string>>();
 
-export type WorkbookPreview = {
-  document_name: string;
-  sheets: {
-    name: string;
-    row_count: number;
-    column_count: number;
-    column_widths: number[];
-    row_heights?: (number | null)[];
-    row_numbers?: number[];
-    cell_style_ids?: number[][];
-    styles?: Record<string, WorkbookCellStyle>;
-    merged_cells: { min_row: number; max_row: number; min_col: number; max_col: number }[];
-  }[];
-  sheet_index: number;
-  offset: number;
-  limit: number;
-  rows: string[][];
-};
-
-export type WorkbookCellStyle = {
-  font?: {
-    name?: string | null;
-    size?: number | null;
-    bold?: boolean;
-    italic?: boolean;
-    underline?: string | null;
-    color?: string | null;
-  };
-  fill?: string | null;
-  alignment?: {
-    horizontal?: string | null;
-    vertical?: string | null;
-    wrap_text?: boolean;
-    text_rotation?: number;
-    shrink_to_fit?: boolean;
-    indent?: number;
-  };
-  border?: Record<string, { style: string; color: string | null }>;
-};
+export type WorkbookPreview = WorkbookPreviewData;
+export type { WorkbookCellStyle };
 
 function cacheForUser(userId: string) {
   let cache = responseCache.get(userId);
@@ -69,6 +33,23 @@ export function getProgramPlanWorkbookPreview(
   return adminReviewRequest<WorkbookPreview>(
     `/api/teachers/review/${encodeURIComponent(userId)}/program-plans/${encodeURIComponent(planId)}/preview?${query}`,
   );
+}
+
+export function getAttachmentWorkbookPreview(
+  url: string,
+  sheet: number,
+  offset: number,
+  limit = 100,
+) {
+  const query = new URLSearchParams({ url, sheet: String(sheet), offset: String(offset), limit: String(limit) });
+  return adminReviewRequest<WorkbookPreview>(`/api/files/xlsx-preview?${query}`);
+}
+
+export async function getAttachmentDocxPreview(url: string) {
+  const query = new URLSearchParams({ url });
+  const response = await authenticatedFetch(`/api/files/docx-preview?${query}`);
+  if (!response.ok) throw await adminReviewResponseError(response, 'DOCX файлыг нээж чадсангүй.');
+  return response.blob();
 }
 
 if (typeof window !== 'undefined') {

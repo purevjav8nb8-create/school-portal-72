@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import FileAttachmentActions from './records/FileAttachmentActions';
+import type { AnnouncementAttachment } from './records/attachmentTypes';
 import { cloudinaryPdfPreview } from './records/cloudinaryUrls';
 import { Teacher } from '../types';
 import { formatTeacherName } from '../utils/teacherName';
@@ -14,6 +15,7 @@ type Training = {
   trainingType?: string;
   certificateUrl: string;
   imageUrl?: string | null;
+  attachments?: AnnouncementAttachment[];
 };
 
 interface Props {
@@ -91,10 +93,17 @@ export default function AdminTrainingPanel({ teachers, unreadNotificationKeys, o
                 </td>
                 <td className="xstyle-583728b4eb">{training.trainingType || 'Бусад'}</td>
                 <td className="xstyle-583728b4eb">{training.startDate} – {training.endDate}</td>
-                <td className="xstyle-583728b4eb"><FileAttachmentActions
-                  attachment={{ name: 'Сертификат', url: training.certificateUrl, file_type: training.certificateUrl.toLowerCase().includes('.pdf') ? 'document' : 'image' }}
-                  onViewed={() => onTrainingViewed(notificationId)}
-                /></td>
+                <td className="xstyle-583728b4eb">
+                  <FileAttachmentActions
+                    attachment={{ name: 'Сертификат', url: training.certificateUrl, file_type: training.certificateUrl.toLowerCase().includes('.pdf') ? 'document' : 'image' }}
+                    onViewed={() => onTrainingViewed(notificationId)}
+                  />
+                  {training.attachments?.map((attachment) => <FileAttachmentActions
+                    key={attachment.url}
+                    attachment={attachment}
+                    onViewed={() => onTrainingViewed(notificationId)}
+                  />)}
+                </td>
               </tr>
               );
             })}</tbody>
@@ -132,6 +141,13 @@ export default function AdminTrainingPanel({ teachers, unreadNotificationKeys, o
                   />
                 </div>
               )}
+              {selected.training.attachments?.map((attachment) => <div key={attachment.url} className="xstyle-8c81274d17">
+                <strong>{attachment.name}</strong>
+                <FileAttachmentActions
+                  attachment={attachment}
+                  onViewed={() => onTrainingViewed(`${selected.teacher.auth_id}:${selected.training.id}`)}
+                />
+              </div>)}
             </div>
           </section>
         </div>
