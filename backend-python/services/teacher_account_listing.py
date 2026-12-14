@@ -8,7 +8,7 @@ from database import supabase
 from services import teacher_portal_storage_common as storage
 from services.attendance_automation import has_teacher_identity, school_today
 from services.mock_school_data import load_mock_school_data, mock_data_enabled
-from services.manager_access import manager_can_view_evaluation_grade, manager_units
+from services.manager_access import manager_can_view_evaluation_grade, manager_display_subject, manager_units
 from services.teacher_portal_storage import list_teacher_portal_data_by_id, list_teacher_profiles
 
 
@@ -41,13 +41,19 @@ def reconcile_teacher_profiles(profile_rows: list[dict[str, Any]]) -> list[dict[
         user_id = str(profile["user_id"])
         metadata = dict(auth_user.user_metadata or {})
         app_metadata = dict(auth_user.app_metadata or {})
+        role = str(app_metadata.get("role") or metadata.get("role") or profile.get("role") or "")
+        subject = str(metadata.get("subject") or profile.get("subject") or "").strip()
+        if role == "manager":
+            subject = manager_display_subject(
+                app_metadata.get("manager_bands") or metadata.get("manager_bands")
+            ) or subject
         values = {
             "email": str(auth_user.email or profile.get("email") or "").strip().lower(),
             "first_name": str(metadata.get("first_name") or profile.get("first_name") or "").strip(),
             "last_name": str(metadata.get("last_name") or profile.get("last_name") or "").strip(),
             "unit": str(metadata.get("unit") or profile.get("unit") or "").strip(),
-            "subject": str(metadata.get("subject") or profile.get("subject") or "").strip(),
-            "role": str(app_metadata.get("role") or metadata.get("role") or profile.get("role") or ""),
+            "subject": subject,
+            "role": role,
         }
         changed = any(str(profile.get(key) or "") != value for key, value in values.items())
         if changed:

@@ -2,7 +2,7 @@ from typing import Any
 from fastapi import HTTPException
 from database import supabase
 from schemas.teachers import ManagerCreate, ManagerUnitUpdate, PasswordUpdate
-from services.manager_access import manager_units, require_manager_unit
+from services.manager_access import manager_display_subject, manager_units, require_manager_unit
 from services.mock_school_data import get_mock_teacher_by_id, load_mock_school_data, mock_data_enabled
 from services.teacher_portal_storage import list_teacher_profiles, save_teacher_profile
 
@@ -16,6 +16,7 @@ def create_manager_account(manager: ManagerCreate) -> dict[str, Any]:
         "first_name": manager.first_name.strip(),
         "last_name": manager.last_name.strip(),
         "role": "manager",
+        "subject": manager_display_subject(manager.manager_bands),
         "manager_bands": manager.manager_bands,
         "manager_unit": manager.manager_unit,
         "unit": manager.manager_unit or "БАЗАН",
@@ -62,6 +63,10 @@ def update_manager_unit(user_id: str, update: ManagerUnitUpdate) -> dict[str, st
         if isinstance(bands, list) and not any(band in {"middle", "high"} for band in bands):
             raise HTTPException(status_code=422, detail="ЗАН-ийг зөвхөн дунд, ахлах ангийн менежерт тохируулна.")
         user_metadata = dict(target.user_metadata or {})
+        user_metadata["subject"] = (
+            manager_display_subject(app_metadata.get("manager_bands"))
+            or str(user_metadata.get("subject") or "")
+        )
         app_metadata["manager_unit"] = update.manager_unit
         user_metadata["manager_unit"] = update.manager_unit
         user_metadata["unit"] = update.manager_unit

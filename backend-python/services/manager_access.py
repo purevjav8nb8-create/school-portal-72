@@ -9,6 +9,17 @@ _BAND_GRADES = {
     "middle": range(6, 10),
     "high": range(10, 13),
 }
+_BAND_SUBJECTS = {
+    "primary": "Бага ангийн менежер",
+    "middle": "Дунд ангийн менежер",
+    "high": "Ахлах ангийн менежер",
+}
+
+
+def manager_display_subject(bands: Any) -> str:
+    if not isinstance(bands, list):
+        return ""
+    return ", ".join(_BAND_SUBJECTS[band] for band in ("primary", "middle", "high") if band in bands)
 
 
 def manager_bands(user: Any) -> set[str]:

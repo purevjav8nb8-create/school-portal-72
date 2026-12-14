@@ -50,14 +50,15 @@ def has_teacher_identity(user: Any) -> bool:
 
 def _is_teacher(user: Any, admin_email: str) -> bool:
     if isinstance(user, dict):
-        return user.get("role") == "teacher"
+        return user.get("role") in {"teacher", "manager"}
     metadata = user.user_metadata or {}
     app_metadata = user.app_metadata or {}
     email = (user.email or "").lower()
+    role = app_metadata.get("role") or metadata.get("role")
     return (
-        app_metadata.get("role") not in {"admin", "manager"}
+        role != "admin"
         and email != admin_email
-        and (metadata.get("role") == "teacher" or email.endswith("@moes.edu.mn"))
+        and (role in {"teacher", "manager"} or email.endswith("@moes.edu.mn"))
     )
 
 

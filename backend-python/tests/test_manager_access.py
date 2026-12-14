@@ -180,7 +180,12 @@ class ManagerAccessTests(unittest.TestCase):
         self.assertEqual(result["manager_unit"], "НУЗАН")
         admin.update_user_by_id.assert_called_once_with("manager-1", {
             "app_metadata": {"role": "manager", "manager_bands": ["middle"], "manager_unit": "НУЗАН"},
-            "user_metadata": {"first_name": "Менежер", "manager_unit": "НУЗАН", "unit": "НУЗАН"},
+            "user_metadata": {
+                "first_name": "Менежер",
+                "subject": "Дунд ангийн менежер",
+                "manager_unit": "НУЗАН",
+                "unit": "НУЗАН",
+            },
         })
         save_profile.assert_called_once_with(updated_manager)
 
@@ -212,6 +217,7 @@ class ManagerAccessTests(unittest.TestCase):
                 "first_name": "Менежер",
                 "last_name": "Багш",
                 "role": "manager",
+                "subject": "Дунд ангийн менежер",
                 "manager_bands": ["middle"],
                 "manager_unit": "БУЗАН",
                 "unit": "БУЗАН",

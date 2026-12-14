@@ -76,6 +76,7 @@ class AttendanceAutomationTests(unittest.TestCase):
         teachers = [
             {"user_id": "teacher-1", "role": "teacher", "email": "one@moes.edu.mn"},
             {"user_id": "teacher-2", "role": "teacher", "email": "two@moes.edu.mn"},
+            {"user_id": "manager-1", "role": "manager", "email": "manager@moes.edu.mn"},
         ]
         holiday_query = Mock()
         attendance_query = Mock()
@@ -93,6 +94,7 @@ class AttendanceAutomationTests(unittest.TestCase):
             patch("services.attendance_automation.supabase") as client,
             patch("services.attendance_automation.storage._all_rows", return_value=[
                 {"teacher_id": "teacher-1", "attendance_date": today.isoformat(), "status": "Өвчтэй"},
+                {"teacher_id": "teacher-2", "attendance_date": today.isoformat(), "status": "Ирсэн"},
             ]) as load_existing,
             patch("services.attendance_automation.school_today", return_value=today),
         ):
@@ -105,12 +107,21 @@ class AttendanceAutomationTests(unittest.TestCase):
         attendance_query.gte.assert_not_called()
         attendance_query.upsert.assert_called_once_with(
             [{
-                "teacher_id": "teacher-2",
+                "teacher_id": "manager-1",
                 "attendance_date": today.isoformat(),
                 "status": "Ирсэн",
             }],
             on_conflict="teacher_id,attendance_date",
             ignore_duplicates=True,
+        )
+
+    def test_manager_profession_uses_assigned_grade_band(self):
+        from services.manager_access import manager_display_subject
+
+        self.assertEqual(manager_display_subject(["middle"]), "Дунд ангийн менежер")
+        self.assertEqual(
+            manager_display_subject(["high", "primary"]),
+            "Бага ангийн менежер, Ахлах ангийн менежер",
         )
 
     def test_mock_auto_fills_only_today(self):
