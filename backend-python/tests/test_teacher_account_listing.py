@@ -47,7 +47,6 @@ class TeacherAccountListingTests(unittest.TestCase):
         query.lte.return_value = query
         query.order.return_value = query
         client = SimpleNamespace(table=Mock(return_value=query))
-
         with (
             patch("services.teacher_account_listing.supabase", client),
             patch("services.teacher_account_listing.mock_data_enabled", return_value=False),
@@ -191,6 +190,8 @@ class TeacherAccountListingTests(unittest.TestCase):
         query.lte.return_value = query
         query.order.return_value = query
         client = SimpleNamespace(table=Mock(return_value=query))
+        auth_user_lookup = Mock(side_effect=AssertionError("Manager listings should not make per-user Auth requests."))
+        client.auth = SimpleNamespace(admin=SimpleNamespace(get_user_by_id=auth_user_lookup))
 
         with (
             patch("services.teacher_account_listing.supabase", client),
@@ -206,6 +207,7 @@ class TeacherAccountListingTests(unittest.TestCase):
             )
 
         load_profiles.assert_called_once_with(include_external_login_ids=False, units={"БУЗАН"})
+        auth_user_lookup.assert_not_called()
         self.assertEqual([teacher["auth_id"] for teacher in teachers], ["teacher-1"])
         self.assertEqual(client.table.call_args.args, ("teacher_attendance",))
 

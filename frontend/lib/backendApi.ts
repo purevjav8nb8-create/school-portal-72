@@ -11,7 +11,7 @@ export const backendBaseUrl = configuredBackendUrl && !(process.env.NODE_ENV ===
   ? configuredBackendUrl
   : defaultBackendUrl;
 
-const API_CACHE_PREFIX = 'school-portal-api-cache:v1:';
+const API_CACHE_PREFIX = 'school-portal-api-cache:v2:';
 const API_CACHE_MAX_LENGTH = 500_000;
 const cacheGenerations = new Map<string, number>();
 

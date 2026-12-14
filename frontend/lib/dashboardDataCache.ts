@@ -1,4 +1,4 @@
-const CACHE_PREFIX = 'school-portal-dashboard-data:v1:';
+const CACHE_PREFIX = 'school-portal-dashboard-data:v2:';
 export const DASHBOARD_DATA_CHANGED_EVENT = 'school-portal:dashboard-data-changed';
 
 function cacheKey(scope: string, resource: string) {

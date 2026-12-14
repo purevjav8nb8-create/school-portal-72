@@ -145,7 +145,8 @@ def list_teacher_accounts(
         profile_rows = list_teacher_profiles(include_external_login_ids=True)
     else:
         profile_rows = list_teacher_profiles()
-    profile_rows = reconcile_teacher_profiles(profile_rows)
+    if not is_manager:
+        profile_rows = reconcile_teacher_profiles(profile_rows)
     profiles = [profile for profile in profile_rows if has_teacher_identity(profile)]
     if allowed_units is not None:
         profiles = [profile for profile in profiles if str(profile.get("unit") or "") in allowed_units]
