@@ -92,6 +92,11 @@ export default function PlanReviewList({
     const busy = reviewingPlan === `${record.user_id}:${plan.id}`;
     const isUnread = unreadNotificationKeys.has(`Хянах:${reviewPlanNotificationId(record.user_id, plan.submittedAt, plan.id)}`);
     const markViewed = () => onPlanViewed?.(record.user_id, plan.submittedAt);
+    const geminiReviewStatus = <GeminiReviewStatus
+      plan={plan}
+      busy={busy}
+      onRecheck={() => { markViewed(); onGeminiReview(record.user_id, plan.id); }}
+    />;
     return (
       <article key={`${record.user_id}:${plan.id}`} className={`xstyle-e3b89043e3 plan-review-card${plan.approved ? ' plan-review-card--approved' : ''}`} style={{ fontWeight: isUnread ? 600 : 400 }}>
         <div className="xstyle-e415577905 plan-review-attachment">
@@ -125,6 +130,7 @@ export default function PlanReviewList({
             {showCurriculumName && plan.curriculum_name && <h4 className="plan-review-curriculum-name">{plan.curriculum_name}</h4>}
             {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5 plan-review-grade-subject">{plan.grade}-р анги {plan.section} бүлэг · {plan.subject}</p>}
             <h3 className="xstyle-28dfe51835 plan-review-teacher-name" style={{ fontWeight: isUnread ? 700 : 400 }}>{formatTeacherName(record.teacher.name)}</h3>
+            {plan.approved && <div className="plan-review-ai-panel plan-review-ai-panel--compact">{geminiReviewStatus}</div>}
             {plan.note && <p className="xstyle-7633d447d5">{plan.note}</p>}
             {plan.returned || plan.review_status === 'returned' ? <strong className="xstyle-e1799de988">Засуулахаар буцаасан</strong> : null}
             <PlanActions
@@ -147,13 +153,7 @@ export default function PlanReviewList({
             />
             <SubmittedCredentials record={record} onViewed={markViewed} />
           </div>
-          <div className="plan-review-ai-panel">
-            <GeminiReviewStatus
-              plan={plan}
-              busy={busy}
-              onRecheck={() => { markViewed(); onGeminiReview(record.user_id, plan.id); }}
-            />
-          </div>
+          {!plan.approved && <div className="plan-review-ai-panel">{geminiReviewStatus}</div>}
         </div>
       </article>
     );
