@@ -88,7 +88,11 @@ def remove_teacher(
 ):
     user = require_admin(authorization)
     require_manageable_teacher(user, user_id)
-    delete_teacher_account(user_id)
+    is_primary_admin = (
+        (user.app_metadata or {}).get("role") == "admin"
+        or (user.email or "").lower() == "admin@moes.edu.mn"
+    )
+    delete_teacher_account(user_id, allow_manager=is_primary_admin)
     return {"deleted": True}
 
 

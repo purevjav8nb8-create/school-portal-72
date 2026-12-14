@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch
 
 from fastapi import HTTPException
 
+from routers.teachers_admin_accounts import remove_teacher
 from schemas.teachers import ManagerCreate, ManagerUnitUpdate
 from services.manager_access import (
     manager_can_review_grade,
@@ -17,10 +18,48 @@ from services.teacher_account_admin import (
     list_manageable_accounts,
     update_manager_unit,
 )
+from services.teacher_account_mutations import delete_teacher_account
 from services.teacher_accounts import require_manageable_teacher
 
 
 class ManagerAccessTests(unittest.TestCase):
+    def test_primary_admin_can_delete_manager_from_admin_route(self):
+        admin = SimpleNamespace(
+            id="admin-1",
+            email="admin@moes.edu.mn",
+            app_metadata={"role": "admin"},
+        )
+        with (
+            patch("routers.teachers_admin_accounts.require_admin", return_value=admin),
+            patch("routers.teachers_admin_accounts.require_manageable_teacher"),
+            patch("routers.teachers_admin_accounts.delete_teacher_account") as delete_account,
+        ):
+            result = remove_teacher("manager-1", authorization="Bearer admin-token")
+
+        self.assertEqual(result, {"deleted": True})
+        delete_account.assert_called_once_with("manager-1", allow_manager=True)
+
+    def test_manager_account_deletion_requires_admin_override(self):
+        manager_user = SimpleNamespace(
+            app_metadata={"role": "manager"},
+            user_metadata={"role": "manager"},
+        )
+        admin_api = SimpleNamespace(
+            get_user_by_id=Mock(return_value=SimpleNamespace(user=manager_user)),
+            delete_user=Mock(),
+        )
+        client = SimpleNamespace(auth=SimpleNamespace(admin=admin_api))
+
+        with patch("services.teacher_account_mutations.supabase", client):
+            with self.assertRaises(HTTPException) as error:
+                delete_teacher_account("manager-1")
+
+            self.assertEqual(error.exception.status_code, 403)
+            admin_api.delete_user.assert_not_called()
+            delete_teacher_account("manager-1", allow_manager=True)
+
+        admin_api.delete_user.assert_called_once_with("manager-1")
+
     def test_manager_bands_map_to_teacher_units_and_grade_ranges(self):
         manager = SimpleNamespace(app_metadata={
             "role": "manager",

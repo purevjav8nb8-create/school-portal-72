@@ -99,13 +99,14 @@ def update_teacher_account(user_id: str, teacher: TeacherUpdate) -> dict[str, An
         "subject": metadata.get("subject", ""),
     }
 
-def delete_teacher_account(user_id: str) -> None:
+def delete_teacher_account(user_id: str, allow_manager: bool = False) -> None:
     if supabase is None:
         raise HTTPException(status_code=503, detail="Supabase backend тохируулагдаагүй байна.")
     try:
         user = supabase.auth.admin.get_user_by_id(user_id).user
-        if (user.app_metadata or {}).get("role") in {"admin", "manager"}:
-            raise HTTPException(status_code=403, detail="Админ болон менежер хэрэглэгчийг энэ хэсгээс устгах боломжгүй.")
+        role = (user.app_metadata or {}).get("role") or (user.user_metadata or {}).get("role")
+        if role == "admin" or (role == "manager" and not allow_manager):
+            raise HTTPException(status_code=403, detail="Энэ хэрэглэгчийг устгах эрхгүй байна.")
         supabase.auth.admin.delete_user(user_id)
     except HTTPException:
         raise
