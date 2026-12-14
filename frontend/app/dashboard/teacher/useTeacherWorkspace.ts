@@ -13,6 +13,7 @@ import {
 import { DashboardCategory, UserProfile } from '../types';
 import type { TeachingScheduleAssignment } from '../types';
 import { AttendanceRecord } from '../utils/attendance';
+import { clearMockSessionToken } from '../../../lib/authSession';
 import {
   loadTeacherProgramPlans,
   loadTeacherResource,
@@ -89,7 +90,7 @@ export default function useTeacherWorkspace(
     let active = true;
     void loadTeacherWorkspace().then((result) => {
       if (!active) return;
-      if (result.clearMockToken) window.localStorage.removeItem('school-portal-mock-token');
+      if (result.clearMockToken) clearMockSessionToken();
       if (result.redirect) {
         window.location.href = result.redirect;
         return;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { getMockSessionToken } from '../../../lib/authSession';
 import { backendBaseUrl, fetchWithAuth } from '../../../lib/backendApi';
 import { Teacher } from '../types';
 import { gradesForUnit, romanGrade } from './records/ClassFields';
@@ -25,7 +26,7 @@ export default function TeachingClassesPanel({ unit, initialClasses }: Props) {
 
   const persistClasses = async (nextClasses: TeachingClass[]) => {
     const { data: { session } } = await supabase.auth.getSession();
-    const mockToken = window.localStorage.getItem('school-portal-mock-token');
+    const mockToken = getMockSessionToken();
     const token = mockToken ?? session?.access_token;
     if (!token) throw new Error('Нэвтрэх эрх дууссан байна.');
     const response = await fetchWithAuth(`${backendBaseUrl}/api/teachers/me/homeroom-classes`, {

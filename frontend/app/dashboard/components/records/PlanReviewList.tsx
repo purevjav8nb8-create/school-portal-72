@@ -299,10 +299,8 @@ function GeminiReviewStatus({
         </div>
         {failureMessage && <small role="status" style={{ display: 'block', color: '#b91c1c', marginBottom: 6 }}>{failureMessage}</small>}
         {review?.error_detail && <small role="status" style={{ display: 'block', color: '#64748b', marginBottom: 6 }}>Gemini-н хариу: {review.error_detail}</small>}
-        {review?.summary && <p className="plan-review-ai-summary">{review.summary}</p>}
-        {(hasDetails || typeof review?.confidence === 'number') && <div className="plan-review-ai-footer">
-          {hasDetails && <button type="button" onClick={() => setDetailsOpen(true)} style={{ color: '#1d4ed8', textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>Дэлгэрэнгүй...</button>}
-          {typeof review?.confidence === 'number' && <small>AI үнэлгээ: {Math.round(review.confidence * 100)}% · Зөвлөмжийг менежер нягтална.</small>}
+        {hasDetails && <div className="plan-review-ai-footer">
+          <button type="button" onClick={() => setDetailsOpen(true)} style={{ color: '#1d4ed8', textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>Дэлгэрэнгүй...</button>
         </div>}
         {canRecheck && <button
           type="button"

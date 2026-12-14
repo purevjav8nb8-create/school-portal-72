@@ -1,6 +1,7 @@
 'use client';
 
 import { Dispatch, SetStateAction } from 'react';
+import { clearMockSessionToken, getMockSessionToken } from '../../../lib/authSession';
 import { backendBaseUrl, fetchWithAuth } from '../../../lib/backendApi';
 import { supabase } from '../../../lib/supabaseClient';
 import { TeacherTraining } from '../components/TeacherDashboardView';
@@ -26,7 +27,7 @@ type ActionsState = {
 export default function useTeacherRecordActions(state: ActionsState) {
   const saveRecord = async (path: string, payload: object, method = 'POST') => {
     const { data: { session } } = await supabase.auth.getSession();
-    const mockToken = window.localStorage.getItem('school-portal-mock-token');
+    const mockToken = getMockSessionToken();
     const accessToken = session?.access_token ?? mockToken;
     if (!accessToken) throw new Error('Дахин нэвтэрнэ үү.');
     const response = await fetchWithAuth(`${backendBaseUrl}${path}`, {
@@ -152,7 +153,7 @@ export default function useTeacherRecordActions(state: ActionsState) {
   }, 'Хөтөлбөр, төлөвлөгөө устгагдсангүй.');
 
   const handleLogout = async () => {
-    window.localStorage.removeItem('school-portal-mock-token');
+    clearMockSessionToken();
     await supabase.auth.signOut();
     window.location.href = '/';
   };

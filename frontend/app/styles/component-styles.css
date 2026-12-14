@@ -1435,8 +1435,8 @@
 }
 
 .plan-review-card--approved .plan-review-card-content {
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 6px !important;
+  grid-template-columns: fit-content(320px) minmax(0, 1fr) !important;
+  gap: 12px !important;
 }
 
 .plan-review-card--approved .plan-review-curriculum-name {
@@ -1451,9 +1451,9 @@
 }
 
 .plan-review-card--approved .plan-review-ai-panel {
-  padding: 6px 0 0 !important;
+  padding: 0 0 0 12px !important;
   border: 0 !important;
-  border-top: 1px solid #bbf7d0 !important;
+  border-left: 1px solid #bbf7d0 !important;
 }
 
 .program-plan-unit-group--approved {

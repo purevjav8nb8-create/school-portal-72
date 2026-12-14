@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { clearMockSessionToken, getMockSessionToken } from './authSession';
 import { clearDashboardDataCache, DASHBOARD_DATA_CHANGED_EVENT } from './dashboardDataCache';
 
 const configuredBackendUrl = process.env.NEXT_PUBLIC_BACKEND_URL?.trim().replace(/\/+$/, '');
@@ -158,7 +159,7 @@ function invalidateDashboardCacheForScope(scope: string) {
 export async function invalidateDashboardCache() {
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error) throw new Error('Нэвтрэх эрхийг шалгаж чадсангүй.');
-  const mockToken = typeof window === 'undefined' ? null : window.localStorage.getItem('school-portal-mock-token');
+  const mockToken = getMockSessionToken();
   invalidateDashboardCacheForScope(getCacheScope(session, mockToken));
 }
 
@@ -217,7 +218,7 @@ async function handleUnauthorizedResponse(response: Response): Promise<Response>
   if (response.status !== 401 || typeof window === 'undefined') return response;
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
-  window.localStorage.removeItem('school-portal-mock-token');
+  clearMockSessionToken();
   window.location.assign('/');
   return response;
 }
@@ -266,7 +267,7 @@ async function sendWithAuth(
 export async function fetchWithAuth(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error) throw new Error('Нэвтрэх эрхийг шалгаж чадсангүй. Дахин нэвтэрнэ үү.');
-  const mockToken = typeof window === 'undefined' ? null : window.localStorage.getItem('school-portal-mock-token');
+  const mockToken = getMockSessionToken();
   const accessToken = session?.access_token ?? mockToken;
   if (!accessToken) throw new Error('Нэвтрэх эрх дууссан байна. Дахин нэвтэрнэ үү.');
 

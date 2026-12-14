@@ -1,4 +1,5 @@
 import { backendBaseUrl, fetchWithAuth } from '../../../lib/backendApi';
+import { clearMockSessionToken, getMockSessionToken } from '../../../lib/authSession';
 import { supabase } from '../../../lib/supabaseClient';
 import type { Session } from '@supabase/supabase-js';
 import { TeacherTraining } from '../components/TeacherDashboardView';
@@ -50,7 +51,7 @@ async function readJson<T>(response: Response): Promise<T> {
 
 /** Нэвтрэх үед зөвхөн профайлыг татна. Бусад өгөгдлийг tab бүр өөрөө loadTeacherResource-оор татна. */
 export async function loadTeacherWorkspace(): Promise<LoadResult> {
-  const mockToken = window.localStorage.getItem('school-portal-mock-token');
+  const mockToken = getMockSessionToken();
   let session: Session | null = null;
   try {
     const result = await supabase.auth.getSession();
@@ -77,7 +78,7 @@ export async function loadTeacherWorkspace(): Promise<LoadResult> {
     }
   }
 
-  if (authUser && mockToken) window.localStorage.removeItem('school-portal-mock-token');
+  if (authUser && mockToken) clearMockSessionToken();
   if (authUser?.app_metadata?.role === 'admin' || authUser?.app_metadata?.role === 'manager' || authUser?.email?.toLowerCase() === 'admin@moes.edu.mn') {
     return { redirect: '/dashboard/admin' };
   }

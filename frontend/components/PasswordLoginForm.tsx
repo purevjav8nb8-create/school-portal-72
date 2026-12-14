@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import { Eye, EyeOff, LockKeyhole, UserRound } from 'lucide-react';
+import { clearMockSessionToken, setMockSessionToken } from '../lib/authSession';
 import { backendBaseUrl } from '../lib/backendApi';
 import { supabase } from '../lib/supabaseClient';
 
@@ -59,11 +60,11 @@ export default function PasswordLoginForm() {
         }
         const mockSession = await mockResponse.json() as { access_token: string };
         await supabase.auth.signOut();
-        window.localStorage.setItem('school-portal-mock-token', mockSession.access_token);
+        setMockSessionToken(mockSession.access_token);
         window.location.href = '/dashboard/teacher';
         return;
       }
-      window.localStorage.removeItem('school-portal-mock-token');
+      clearMockSessionToken();
       const isAdmin = data.user?.app_metadata?.role === 'admin' || data.user?.app_metadata?.role === 'manager'
         || data.user?.email?.toLowerCase() === 'admin@moes.edu.mn';
       window.location.href = isAdmin ? '/dashboard/admin' : '/dashboard/teacher';

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getMockSessionToken } from '../../../lib/authSession';
 import { supabase } from '../../../lib/supabaseClient';
 import { DASHBOARD_DATA_CHANGED_EVENT } from '../../../lib/dashboardDataCache';
 import { DashboardCategory } from '../types';
@@ -24,7 +25,7 @@ export function useNotifications(role: 'admin' | 'manager' | 'teacher', enabled 
     if (!notificationsEnabled) return;
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const mockToken = window.localStorage.getItem('school-portal-mock-token');
+      const mockToken = getMockSessionToken();
       const accessToken = session?.access_token ?? mockToken;
       if (!accessToken) return;
       const currentScope = session?.user.id ?? mockToken?.replace(/^mock:/, '') ?? 'unknown';
