@@ -6,6 +6,7 @@ from fastapi import BackgroundTasks, HTTPException
 from schemas.teacher_records import ActivityReview, ProgramPlanReturn, ProgramPlanReview
 from services.teacher_records import (
     list_teacher_records,
+    preview_program_plan_workbook,
     queue_existing_program_plan_review,
     return_program_plan,
     review_activity,
@@ -15,6 +16,58 @@ from services.teacher_portal_profile import get_my_program_plans
 
 
 class ProgramPlanReviewTests(unittest.TestCase):
+    def test_program_plan_workbook_preview_returns_requested_sheet_page(self):
+        teacher = SimpleNamespace(id="teacher-1")
+        plan = {
+            "id": "plan-1",
+            "documentUrl": "https://res.cloudinary.com/test/raw/upload/plan.xlsx",
+            "documentName": "plan.xlsx",
+            "grade": 7,
+        }
+        sheets = [
+            {"name": "Агуулга", "rows": [["гарчиг"], ["эхний мөр"], ["дараагийн мөр"]]},
+            {"name": "Төлөвлөгөө", "rows": [["хичээл"], ["математик"]]},
+        ]
+        with (
+            patch("services.teacher_records._get_teacher", return_value=teacher),
+            patch("services.teacher_records.get_portal_collection", return_value=[plan]),
+            patch("services.teacher_records._require_manager_plan_access") as check_access,
+            patch("services.teacher_records.read_xlsx", return_value=(sheets, "")) as read_workbook,
+        ):
+            result = preview_program_plan_workbook(
+                "teacher-1",
+                "plan-1",
+                SimpleNamespace(app_metadata={"role": "manager"}),
+                sheet=1,
+                offset=1,
+                limit=1,
+            )
+
+        self.assertEqual(result["sheet_index"], 1)
+        self.assertEqual(result["rows"], [["математик"]])
+        self.assertEqual(result["sheets"][0]["row_count"], 3)
+        read_workbook.assert_called_once_with(
+            "https://res.cloudinary.com/test/raw/upload/plan.xlsx",
+            include_layout=True,
+        )
+        check_access.assert_called_once()
+
+    def test_program_plan_workbook_preview_rejects_non_xlsx_documents(self):
+        teacher = SimpleNamespace(id="teacher-1")
+        with (
+            patch("services.teacher_records._get_teacher", return_value=teacher),
+            patch("services.teacher_records.get_portal_collection", return_value=[{
+                "id": "plan-1",
+                "documentName": "plan.pdf",
+            }]),
+            patch("services.teacher_records.read_xlsx") as read_workbook,
+        ):
+            with self.assertRaises(HTTPException) as error:
+                preview_program_plan_workbook("teacher-1", "plan-1", None)
+
+        self.assertEqual(error.exception.status_code, 422)
+        read_workbook.assert_not_called()
+
     def test_existing_plan_can_be_queued_for_gemini_without_uploading_it_again(self):
         teacher = SimpleNamespace(id="teacher-1")
         plan = {

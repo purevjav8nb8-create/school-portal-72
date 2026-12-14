@@ -5,6 +5,7 @@ import FileAttachmentActions from './FileAttachmentActions';
 import { formatTeacherName } from '../../utils/teacherName';
 import { AdminProgramPlan, SubmittedPlanRecord } from './adminReviewTypes';
 import { reviewPlanNotificationId } from '../../hooks/notificationData';
+import ProgramPlanWorkbookPreview, { ProgramPlanWorkbookThumbnail } from './ProgramPlanWorkbookPreview';
 
 interface Props {
   records: SubmittedPlanRecord[];
@@ -33,6 +34,7 @@ export default function PlanReviewList({
   const [returnReason, setReturnReason] = useState('');
   const [returnError, setReturnError] = useState('');
   const [submittingReturn, setSubmittingReturn] = useState(false);
+  const [workbookPreview, setWorkbookPreview] = useState<{ userId: string; planId: string } | null>(null);
 
   const submitReturn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -64,18 +66,27 @@ export default function PlanReviewList({
         const markViewed = () => onPlanViewed?.(record.user_id, plan.submittedAt);
         return (
           <article key={`${record.user_id}:${plan.id}`} className="xstyle-e3b89043e3 plan-review-card" style={{ fontWeight: isUnread ? 600 : 400 }}>
-            <div className="xstyle-e415577905">
-              <FileAttachmentActions attachment={{ name: plan.documentName || 'Хөтөлбөр, төлөвлөгөө.pdf', url: plan.documentUrl, file_type: 'document' }} inlinePreview previewWidth={112} previewHeight={104} onViewed={markViewed} />
+            <div className="xstyle-e415577905 plan-review-attachment">
+              <FileAttachmentActions
+                attachment={{ name: plan.documentName || 'Хөтөлбөр, төлөвлөгөө.pdf', url: plan.documentUrl, file_type: 'document' }}
+                inlinePreview
+                showName={false}
+                previewWidth={80}
+                previewHeight={56}
+                inlinePreviewContent={<ProgramPlanWorkbookThumbnail userId={record.user_id} planId={plan.id} />}
+                onViewed={markViewed}
+                onExcelPreview={() => setWorkbookPreview({
+                  userId: record.user_id,
+                  planId: plan.id,
+                })}
+              />
             </div>
             <div className="xstyle-7ea2042b69 plan-review-card-content">
               <div style={{ minWidth: 0 }}>
-                <small className="xstyle-5a57910299">Хөтөлбөр · Төлөвлөгөө</small>
-                <h3 className="xstyle-28dfe51835" style={{ fontWeight: isUnread ? 700 : 400 }}>{formatTeacherName(record.teacher.name)}</h3>
-                <small className="xstyle-9115531ad0">{record.teacher.email} · {record.teacher.unit} · {record.teacher.subject}</small>
-                {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5">{plan.grade}-р анги {plan.section} бүлэг · {plan.subject}</p>}
+                {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5 plan-review-grade-subject">{plan.grade}-р анги {plan.section} бүлэг · {plan.subject}</p>}
+                <h3 className="xstyle-28dfe51835 plan-review-teacher-name" style={{ fontWeight: isUnread ? 700 : 400 }}>{formatTeacherName(record.teacher.name)}</h3>
                 {plan.note && <p className="xstyle-7633d447d5">{plan.note}</p>}
                 {plan.returned || plan.review_status === 'returned' ? <strong className="xstyle-e1799de988">Засуулахаар буцаасан</strong> : null}
-                {plan.submittedAt && <small className="xstyle-7ba16b6bfa">{new Date(plan.submittedAt).toLocaleString('mn-MN')}</small>}
                 <PlanActions
                   approved={plan.approved}
                   returned={!!plan.returned}
@@ -108,6 +119,11 @@ export default function PlanReviewList({
           </article>
         );
       })}</div>}
+      {workbookPreview && <ProgramPlanWorkbookPreview
+        userId={workbookPreview.userId}
+        planId={workbookPreview.planId}
+        onClose={() => setWorkbookPreview(null)}
+      />}
       {returnTarget && <div
         role="presentation"
         onMouseDown={(event) => {
@@ -213,15 +229,19 @@ function GeminiReviewStatus({
   return (
     <>
       <section aria-label="AI нийцлийн шалгалт">
-        <strong style={{ display: 'block', marginBottom: 8 }}>AI нийцлийн шалгалт</strong>
-        <p style={{ color: status?.color ?? '#64748b', fontWeight: 700, margin: '0 0 8px' }}>
-          {status?.label ?? 'AI шалгалт хийгдээгүй'}
-        </p>
+        <div className="plan-review-ai-heading">
+          <strong>AI нийцлийн шалгалт</strong>
+          <p style={{ color: status?.color ?? '#64748b', fontWeight: 700 }}>
+            {status?.label ?? 'AI шалгалт хийгдээгүй'}
+          </p>
+        </div>
         {failureMessage && <small role="status" style={{ display: 'block', color: '#b91c1c', marginBottom: 6 }}>{failureMessage}</small>}
         {review?.error_detail && <small role="status" style={{ display: 'block', color: '#64748b', marginBottom: 6 }}>Gemini-н хариу: {review.error_detail}</small>}
-        {review?.summary && <p style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: '0 0 6px' }}>{review.summary}</p>}
-        {hasDetails && <button type="button" onClick={() => setDetailsOpen(true)} style={{ color: '#1d4ed8', textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>Дэлгэрэнгүй...</button>}
-        {typeof review?.confidence === 'number' && <small style={{ display: 'block', marginTop: 6 }}>AI үнэлгээ: {Math.round(review.confidence * 100)}% · Зөвлөмжийг менежер нягтална.</small>}
+        {review?.summary && <p className="plan-review-ai-summary">{review.summary}</p>}
+        {(hasDetails || typeof review?.confidence === 'number') && <div className="plan-review-ai-footer">
+          {hasDetails && <button type="button" onClick={() => setDetailsOpen(true)} style={{ color: '#1d4ed8', textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>Дэлгэрэнгүй...</button>}
+          {typeof review?.confidence === 'number' && <small>AI үнэлгээ: {Math.round(review.confidence * 100)}% · Зөвлөмжийг менежер нягтална.</small>}
+        </div>}
         {canRecheck && <button
           type="button"
           disabled={busy}

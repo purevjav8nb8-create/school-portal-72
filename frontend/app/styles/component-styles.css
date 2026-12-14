@@ -1402,9 +1402,9 @@
 
 .plan-review-card {
   display: grid !important;
-  grid-template-columns: 120px minmax(0, 1fr) !important;
+  grid-template-columns: 88px minmax(0, 1fr) !important;
   align-items: start !important;
-  gap: 16px !important;
+  gap: 10px !important;
 }
 
 .plan-review-card-content {
@@ -1417,6 +1417,38 @@
   min-width: 0 !important;
   padding-left: 18px !important;
   border-left: 1px solid #e2e8f0 !important;
+}
+
+.plan-review-ai-heading {
+  display: flex !important;
+  align-items: baseline !important;
+  flex-wrap: wrap !important;
+  gap: 4px 10px !important;
+  margin-bottom: 4px !important;
+}
+
+.plan-review-ai-heading p {
+  margin: 0 !important;
+}
+
+.plan-review-ai-summary {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  overflow: hidden !important;
+  margin: 0 0 4px !important;
+}
+
+.plan-review-ai-footer {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 4px 12px !important;
+}
+
+.plan-review-ai-footer small {
+  text-align: right !important;
 }
 
 @media (max-width: 1250px) {
@@ -2510,8 +2542,63 @@
 }
 
 .xstyle-e415577905 {
-  flex: 0 0 112px !important;
+  flex: 0 0 80px !important;
   min-width: 0 !important;
+}
+
+.plan-review-attachment {
+  position: relative !important;
+  width: 80px !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+
+.plan-review-workbook-thumbnail {
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  background: #fff !important;
+}
+
+.plan-review-workbook-thumbnail table {
+  width: 100% !important;
+  height: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: collapse !important;
+  color: #334155 !important;
+  font-size: 4px !important;
+}
+
+.plan-review-workbook-thumbnail td {
+  overflow: hidden !important;
+  border: 1px solid #cbd5e1 !important;
+  padding: 0 1px !important;
+  white-space: nowrap !important;
+  text-overflow: clip !important;
+}
+
+.plan-review-workbook-loading {
+  width: 100% !important;
+  height: 100% !important;
+  background: repeating-linear-gradient(0deg, #fff 0 7px, #dbe5e8 7px 8px), repeating-linear-gradient(90deg, transparent 0 15px, #dbe5e8 15px 16px) !important;
+}
+
+.plan-review-attachment .xstyle-ea33a49f6a {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto auto !important;
+  align-items: start !important;
+  max-width: 100% !important;
+}
+
+.plan-review-attachment .xstyle-ea33a49f6a > span {
+  min-width: 0 !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+
+.plan-review-attachment .xstyle-ea33a49f6a > a,
+.plan-review-attachment .xstyle-ea33a49f6a > button {
+  flex: 0 0 20px !important;
 }
 
 .xstyle-5a57910299 {
@@ -2524,8 +2611,19 @@
   font-size: 16px !important;
 }
 
+.plan-review-teacher-name {
+  margin: 0 0 2px !important;
+  font-size: 12px !important;
+}
+
+.plan-review-grade-subject {
+  margin: 0 0 3px !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
 .xstyle-87ae564bc5 {
-  margin: 7px 0 3px !important;
+  margin: 3px 0 !important;
   color: #475569 !important;
 }
 
@@ -2537,7 +2635,7 @@
 
 .xstyle-7ba16b6bfa {
   display: block !important;
-  margin-top: 6px !important;
+  margin-top: 2px !important;
   color: #64748b !important;
 }
 
@@ -2545,8 +2643,8 @@
   display: flex !important;
   align-items: center !important;
   flex-wrap: wrap !important;
-  gap: 8px !important;
-  margin-top: 8px !important;
+  gap: 6px !important;
+  margin-top: 5px !important;
 }
 
 .xstyle-d1803029a8 {

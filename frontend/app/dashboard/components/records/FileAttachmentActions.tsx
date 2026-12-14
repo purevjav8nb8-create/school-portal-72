@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Download, Eye, FileText, X } from 'lucide-react';
 import { AnnouncementAttachment, isPdfAttachment } from './AnnouncementAttachments';
 import { cloudinaryDownloadUrl, cloudinaryPdfPreview, normalizeCloudinaryUrl } from './cloudinaryUrls';
@@ -12,6 +13,8 @@ interface Props {
   previewWidth?: number;
   previewHeight?: number;
   onViewed?: () => void;
+  onExcelPreview?: () => void;
+  inlinePreviewContent?: ReactNode;
 }
 
 function fitPdfUrl(url: string) {
@@ -57,6 +60,8 @@ export default function FileAttachmentActions({
   previewWidth = 220,
   previewHeight = 110,
   onViewed,
+  onExcelPreview,
+  inlinePreviewContent,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
@@ -64,6 +69,7 @@ export default function FileAttachmentActions({
   const isPdf = !isExcel && (isPdfAttachment(attachment) || attachment.file_type === 'document');
   const isImage = attachment.file_type === 'image' && !isPdf;
   const canPreview = isImage || isPdf;
+  const canPreviewExcel = isExcel && !!onExcelPreview;
   const originalPreviewUrl = normalizeCloudinaryUrl(attachment.url);
   const cloudinaryPreviewUrl = isPdf ? cloudinaryPdfPreview(originalPreviewUrl) : originalPreviewUrl;
   const previewUrl = isPdf && previewFailed ? originalPreviewUrl : cloudinaryPreviewUrl;
@@ -77,6 +83,22 @@ export default function FileAttachmentActions({
     onPreviewError={() => setPreviewFailed(true)}
     onClose={() => setOpen(false)}
   />;
+
+  if (inlinePreview && isExcel && inlinePreviewContent !== undefined) {
+    return (
+      <div className="xstyle-f9092ed7bf" style={{ width: previewWidth, height: previewHeight }}>
+        <div className="plan-review-workbook-thumbnail">{inlinePreviewContent}</div>
+        <div className="xstyle-352db9d08c">
+          <button type="button" onClick={(event) => {
+            event.stopPropagation();
+            onViewed?.();
+            onExcelPreview?.();
+          }} aria-label={`${attachment.name} харах`} title="Файлыг харах" className="xstyle-70c6c589cf"><Eye size={14} /></button>
+          <a href={downloadUrl} onClick={(event) => { event.stopPropagation(); onViewed?.(); }} aria-label={`${attachment.name} татах`} title="Файл татах" className="xstyle-70c6c589cf"><Download size={14} /></a>
+        </div>
+      </div>
+    );
+  }
 
   if (inlinePreview && canPreview) {
     return (
@@ -106,8 +128,12 @@ export default function FileAttachmentActions({
     <>
       <div className="xstyle-ea33a49f6a">
         {showName && <span>{attachment.name}</span>}
-        {canPreview && (
-          <button type="button" title="Файлыг харах" aria-label={`${attachment.name} харах`} onClick={() => { onViewed?.(); setOpen(true); }} className="xstyle-70c6c589cf">
+        {(canPreview || canPreviewExcel) && (
+          <button type="button" title="Файлыг харах" aria-label={`${attachment.name} харах`} onClick={() => {
+            onViewed?.();
+            if (isExcel && onExcelPreview) onExcelPreview();
+            else setOpen(true);
+          }} className="xstyle-70c6c589cf">
             <Eye size={16} />
           </button>
         )}

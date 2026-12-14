@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Query
 from fastapi.responses import Response
 
 from routers.teachers_learning_objectives import router as learning_objectives_router
@@ -14,6 +14,7 @@ from services.teacher_records import (
     create_program_plan_approval_pdf,
     delete_program_plan,
     list_teacher_records,
+    preview_program_plan_workbook,
     queue_existing_program_plan_review,
     return_program_plan,
     review_activity,
@@ -33,6 +34,19 @@ def get_teacher_records_for_review(
     if view not in {"", "plans", "activities", "evaluations"}:
         raise HTTPException(status_code=422, detail="Материалын харагдац буруу байна.")
     return list_teacher_records(user, plans_only=view == "plans", view=view or "all")
+
+
+@router.get("/review/{user_id}/program-plans/{plan_id}/preview")
+def preview_teacher_program_plan_workbook(
+    user_id: str,
+    plan_id: str,
+    sheet: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=100),
+    authorization: str | None = Header(default=None),
+):
+    user = require_admin(authorization)
+    return preview_program_plan_workbook(user_id, plan_id, user, sheet, offset, limit)
 
 
 @router.get("/review/program-plan/approval-assets")

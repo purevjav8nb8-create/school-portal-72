@@ -13,6 +13,7 @@ from services.curriculum_alignment import (
     curriculum_ai_enabled,
     curriculum_alignment_enabled,
     normalize_subject,
+    read_xlsx,
 )
 from services.learning_objectives import list_learning_objectives
 from services.curriculum_gemini_review import (
@@ -264,6 +265,48 @@ def _selected_plan(plans: list[dict[str, Any]], plan_id: str | None) -> dict[str
     if plan is None:
         raise HTTPException(status_code=404, detail="Хөтөлбөр, төлөвлөгөө олдсонгүй.")
     return plan
+
+
+def preview_program_plan_workbook(
+    user_id: str,
+    plan_id: str,
+    reviewer: Any,
+    sheet: int = 0,
+    offset: int = 0,
+    limit: int = 100,
+) -> dict[str, Any]:
+    user = _get_teacher(user_id)
+    plan = _selected_plan(get_portal_collection(str(user.id), "program_plans") or [], plan_id)
+    _require_manager_plan_access(reviewer, user, plan)
+    document_name = str(plan.get("documentName") or "")
+    if not document_name.lower().endswith(".xlsx"):
+        raise HTTPException(status_code=422, detail="Зөвхөн XLSX файлыг хүснэгтээр харах боломжтой.")
+    sheets, _ = read_xlsx(str(plan.get("documentUrl") or ""), include_layout=True)
+    if sheet >= len(sheets):
+        raise HTTPException(status_code=404, detail="XLSX sheet олдсонгүй.")
+    workbook_sheet = sheets[sheet]
+    rows = workbook_sheet.get("rows", [])
+    return {
+        "document_name": document_name,
+        "sheets": [
+            {
+                "name": item.get("name", ""),
+                "row_count": len(item.get("rows", [])),
+                "column_count": max((len(row) for row in item.get("rows", [])), default=0),
+                "column_widths": item.get("column_widths", []),
+                "row_heights": item.get("row_heights", []),
+                "row_numbers": item.get("row_numbers", []),
+                "cell_style_ids": item.get("cell_style_ids", [])[offset:offset + limit],
+                "styles": item.get("styles", {}),
+                "merged_cells": item.get("merged_cells", []),
+            }
+            for item in sheets
+        ],
+        "sheet_index": sheet,
+        "offset": offset,
+        "limit": limit,
+        "rows": rows[offset:offset + limit],
+    }
 
 
 def review_program_plan(

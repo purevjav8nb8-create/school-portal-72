@@ -12,6 +12,7 @@ export default function useDashboardDataSync() {
     let syncing = false;
     let userId = '';
     let channel: ReturnType<typeof supabase.channel> | null = null;
+    const channelName = `school-portal-dashboard-cache-version-${crypto.randomUUID()}`;
 
     const applyVersion = async (version: string) => {
       if (!userId || !active) return;
@@ -27,7 +28,7 @@ export default function useDashboardDataSync() {
       try {
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         if (sessionError) throw sessionError;
-        if (!session) return;
+        if (!active || !session) return;
         userId = session.user.id;
 
         const { data, error } = await supabase
@@ -38,10 +39,11 @@ export default function useDashboardDataSync() {
         if (error) throw error;
         if (!data) throw new Error('Dashboard cache version row is missing.');
         await applyVersion(String(data.version));
+        if (!active) return;
 
         if (!channel) {
           channel = supabase
-            .channel('school-portal-dashboard-cache-version')
+            .channel(channelName)
             .on(
               'postgres_changes',
               {

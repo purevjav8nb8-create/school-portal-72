@@ -5,6 +5,7 @@ from unittest.mock import patch
 from unittest.mock import patch
 
 from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
 
 from services.curriculum_alignment import (
     assess_alignment,
@@ -92,6 +93,48 @@ class CurriculumAlignmentTests(unittest.TestCase):
         self.assertEqual(sheets[0]["name"], "7-р анги")
         self.assertEqual(sheets[0]["rows"][1][0], "Тэгшитгэл бодох бодлогыг шийдвэрлэх")
         self.assertIn("Тэгшитгэл бодох", text)
+
+    def test_xlsx_layout_preview_preserves_blank_rows_layout_and_cell_styles(self):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.merge_cells("A1:C1")
+        sheet.merge_cells("D4:D5")
+        sheet["A1"] = "Хөтөлбөр"
+        sheet["A3"] = "Нэгдүгээр мөр"
+        sheet["A3"].font = Font(bold=True, color="FFFF0000")
+        sheet["A3"].fill = PatternFill(fill_type="solid", fgColor="FFFFFF00")
+        sheet["A3"].alignment = Alignment(horizontal="center", wrap_text=True)
+        sheet.column_dimensions["A"].width = 24
+        sheet.row_dimensions[1].height = 30
+        output = BytesIO()
+        workbook.save(output)
+
+        with patch(
+            "services.curriculum_alignment._download_cloudinary_asset",
+            return_value=output.getvalue(),
+        ):
+            sheets, _ = read_xlsx(
+                "https://res.cloudinary.com/test/raw/upload/plan.xlsx",
+                include_layout=True,
+            )
+
+        self.assertEqual(len(sheets[0]["rows"]), 5)
+        self.assertEqual(sheets[0]["rows"][1], ["", "", "", ""])
+        self.assertEqual(sheets[0]["rows"][2][0], "Нэгдүгээр мөр")
+        self.assertEqual(sheets[0]["column_widths"][0], 24)
+        self.assertEqual(sheets[0]["row_heights"][0], 30)
+        self.assertEqual(sheets[0]["row_numbers"], [1, 2, 3, 4, 5])
+        style_id = sheets[0]["cell_style_ids"][2][0]
+        self.assertEqual(sheets[0]["styles"][str(style_id)]["font"]["color"], "#FF0000")
+        self.assertEqual(sheets[0]["styles"][str(style_id)]["fill"], "#FFFF00")
+        self.assertTrue(sheets[0]["styles"][str(style_id)]["alignment"]["wrap_text"])
+        self.assertEqual(
+            sheets[0]["merged_cells"],
+            [
+                {"min_row": 1, "max_row": 1, "min_col": 1, "max_col": 3},
+                {"min_row": 4, "max_row": 5, "min_col": 4, "max_col": 4},
+            ],
+        )
 
 
 if __name__ == "__main__":
