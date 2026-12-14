@@ -1413,6 +1413,54 @@
   gap: 20px !important;
 }
 
+.program-plan-approved-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)) !important;
+  gap: 8px !important;
+  margin-bottom: 8px !important;
+}
+
+.plan-review-card--approved {
+  grid-template-columns: 60px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 8px !important;
+  border-color: #86efac !important;
+  background: #f0fdf4 !important;
+}
+
+.plan-review-card--approved .plan-review-attachment {
+  flex-basis: 60px !important;
+  width: 60px !important;
+}
+
+.plan-review-card--approved .plan-review-card-content {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 6px !important;
+}
+
+.plan-review-card--approved .plan-review-curriculum-name {
+  font-size: 13px !important;
+}
+
+.plan-review-card--approved .xstyle-7633d447d5 {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  overflow: hidden !important;
+}
+
+.plan-review-card--approved .plan-review-ai-panel {
+  padding: 6px 0 0 !important;
+  border: 0 !important;
+  border-top: 1px solid #bbf7d0 !important;
+}
+
+.program-plan-unit-group--approved {
+  border-color: #86efac !important;
+  background: #f0fdf4 !important;
+}
+
 .program-plan-review-tabs {
   display: flex !important;
   gap: 8px !important;
@@ -1546,6 +1594,12 @@
     border-left: 0 !important;
     border-top: 1px solid #e2e8f0 !important;
     padding-top: 12px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .program-plan-approved-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 }
 

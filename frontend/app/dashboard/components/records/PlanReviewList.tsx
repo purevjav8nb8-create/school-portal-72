@@ -30,23 +30,40 @@ export default function PlanReviewList({
   unreadNotificationKeys = new Set(),
   onPlanViewed,
 }: Props) {
-  const [activeTab, setActiveTab] = useState<'plans' | 'curriculum'>('plans');
+  const [activeTab, setActiveTab] = useState<'plans' | 'curriculum' | 'approved'>('plans');
   const [returnTarget, setReturnTarget] = useState<{ userId: string; planId: string; title: string } | null>(null);
   const [returnReason, setReturnReason] = useState('');
   const [returnError, setReturnError] = useState('');
   const [submittingReturn, setSubmittingReturn] = useState(false);
   const [workbookPreview, setWorkbookPreview] = useState<{ userId: string; planId: string } | null>(null);
+  const submittedAt = (record: SubmittedPlanRecord) => {
+    const timestamp = Date.parse(record.program_plan.submittedAt);
+    return Number.isFinite(timestamp) ? timestamp : 0;
+  };
   const sortRecords = (items: SubmittedPlanRecord[]) => [...items].sort((left, right) =>
-    (left.program_plan.grade ?? 0) - (right.program_plan.grade ?? 0)
-    || (left.program_plan.subject ?? '').localeCompare(right.program_plan.subject ?? '', 'mn')
-    || (left.program_plan.curriculum_name ?? '').localeCompare(right.program_plan.curriculum_name ?? '', 'mn')
-    || left.teacher.name.localeCompare(right.teacher.name, 'mn'),
+    submittedAt(right) - submittedAt(left),
   );
-  const planRecords = sortRecords(records.filter(({ program_plan }) => program_plan.record_type !== 'curriculum'));
-  const curriculumRecords = sortRecords(records.filter(({ program_plan }) => program_plan.record_type === 'curriculum'));
-  const unitRecords = curriculumRecords.filter(({ program_plan }) => program_plan.curriculum_type === 'unit');
-  const lessonRecords = curriculumRecords.filter(({ program_plan }) => program_plan.curriculum_type === 'lesson');
-  const orphanLessons = lessonRecords.filter((lesson) => !unitRecords.some((unit) =>
+  const pendingPlanRecords = sortRecords(records.filter(({ program_plan }) =>
+    program_plan.record_type !== 'curriculum' && !program_plan.approved,
+  ));
+  const allCurriculumRecords = sortRecords(records.filter(({ program_plan }) => program_plan.record_type === 'curriculum'));
+  const pendingCurriculumRecords = allCurriculumRecords.filter(({ program_plan }) => !program_plan.approved);
+  const approvedRecords = sortRecords(records.filter(({ program_plan }) => program_plan.approved));
+  const unitRecords = allCurriculumRecords.filter(({ program_plan }) => program_plan.curriculum_type === 'unit');
+  const pendingLessonRecords = pendingCurriculumRecords.filter(({ program_plan }) => program_plan.curriculum_type === 'lesson');
+  const curriculumGroups = unitRecords.map((unit) => {
+    const children = pendingLessonRecords.filter((lesson) =>
+      lesson.user_id === unit.user_id && lesson.program_plan.unit_plan_id === unit.program_plan.id,
+    );
+    const pendingItems = [...(unit.program_plan.approved ? [] : [unit]), ...children];
+    return {
+      unit,
+      children,
+      latestPendingSubmission: Math.max(0, ...pendingItems.map(submittedAt)),
+    };
+  }).filter(({ unit, children }) => !unit.program_plan.approved || children.length > 0)
+    .sort((left, right) => right.latestPendingSubmission - left.latestPendingSubmission);
+  const orphanLessons = pendingLessonRecords.filter((lesson) => !unitRecords.some((unit) =>
     unit.user_id === lesson.user_id && unit.program_plan.id === lesson.program_plan.unit_plan_id,
   ));
 
@@ -76,14 +93,14 @@ export default function PlanReviewList({
     const isUnread = unreadNotificationKeys.has(`Хянах:${reviewPlanNotificationId(record.user_id, plan.submittedAt, plan.id)}`);
     const markViewed = () => onPlanViewed?.(record.user_id, plan.submittedAt);
     return (
-      <article key={`${record.user_id}:${plan.id}`} className="xstyle-e3b89043e3 plan-review-card" style={{ fontWeight: isUnread ? 600 : 400 }}>
+      <article key={`${record.user_id}:${plan.id}`} className={`xstyle-e3b89043e3 plan-review-card${plan.approved ? ' plan-review-card--approved' : ''}`} style={{ fontWeight: isUnread ? 600 : 400 }}>
         <div className="xstyle-e415577905 plan-review-attachment">
           {documents[0] && <FileAttachmentActions
             attachment={{ name: documents[0].documentName, url: documents[0].documentUrl, file_type: 'document' }}
             inlinePreview
             showName={false}
-            previewWidth={80}
-            previewHeight={56}
+            previewWidth={plan.approved ? 60 : 80}
+            previewHeight={plan.approved ? 42 : 56}
             inlinePreviewContent={<ProgramPlanWorkbookThumbnail userId={record.user_id} planId={plan.id} />}
             onViewed={markViewed}
             onExcelPreview={() => setWorkbookPreview({ userId: record.user_id, planId: plan.id })}
@@ -147,38 +164,47 @@ export default function PlanReviewList({
     <>
       <div className="program-plan-review-tabs" role="tablist" aria-label="Материалын төрөл">
         <button type="button" role="tab" aria-selected={activeTab === 'plans'} onClick={() => setActiveTab('plans')}>
-          Төлөвлөгөө <span>{planRecords.length}</span>
+          Төлөвлөгөө <span>{pendingPlanRecords.length}</span>
         </button>
         <button type="button" role="tab" aria-selected={activeTab === 'curriculum'} onClick={() => setActiveTab('curriculum')}>
-          Хөтөлбөр <span>{curriculumRecords.length}</span>
+          Хөтөлбөр <span>{pendingCurriculumRecords.length}</span>
+        </button>
+        <button type="button" role="tab" aria-selected={activeTab === 'approved'} onClick={() => setActiveTab('approved')}>
+          Батлагдсан <span>{approvedRecords.length}</span>
         </button>
       </div>
       {activeTab === 'plans'
-        ? planRecords.length
-          ? <div className="xstyle-527b1a1e27">{planRecords.map((record) => renderPlan(record))}</div>
-          : <p>Төлөвлөгөө ирээгүй байна.</p>
-        : unitRecords.length || orphanLessons.length
-          ? <div className="program-plan-curriculum-tree">
-            {unitRecords.map((unit) => {
-              const unitKey = `${unit.user_id}:${unit.program_plan.id}`;
-              const children = lessonRecords.filter((lesson) =>
-                lesson.user_id === unit.user_id && lesson.program_plan.unit_plan_id === unit.program_plan.id,
-              );
-              return <section key={unitKey} className="program-plan-unit-group">
-                <div className="program-plan-unit-heading">
-                  <strong>{unit.program_plan.curriculum_name || 'Нэргүй нэгж'}</strong>
-                  <span>{children.length} ээлжит</span>
-                </div>
-                {renderPlan(unit, false)}
-                {!!children.length && <div className="program-plan-unit-lessons">{children.map((record) => renderPlan(record))}</div>}
-              </section>;
-            })}
-            {!!orphanLessons.length && <section className="program-plan-unit-group">
-              <div className="program-plan-unit-heading"><strong>Нэгж сонгоогүй хуучин ээлжитүүд</strong></div>
-              <div className="program-plan-unit-lessons">{orphanLessons.map((record) => renderPlan(record))}</div>
-            </section>}
-          </div>
-          : <p>Хөтөлбөр ирээгүй байна.</p>}
+        ? pendingPlanRecords.length
+          ? <div className="xstyle-527b1a1e27">{pendingPlanRecords.map((record) => renderPlan(record))}</div>
+          : <p>Хянах төлөвлөгөө алга байна.</p>
+        : activeTab === 'curriculum'
+          ? curriculumGroups.length || orphanLessons.length
+            ? <div className="program-plan-curriculum-tree">
+              {curriculumGroups.map(({ unit, children }) => {
+                const unitKey = `${unit.user_id}:${unit.program_plan.id}`;
+                const allChildren = allCurriculumRecords.filter((lesson) =>
+                  lesson.user_id === unit.user_id
+                  && lesson.program_plan.curriculum_type === 'lesson'
+                  && lesson.program_plan.unit_plan_id === unit.program_plan.id,
+                );
+                return <section key={unitKey} className={`program-plan-unit-group${unit.program_plan.approved ? ' program-plan-unit-group--approved' : ''}`}>
+                  <div className="program-plan-unit-heading">
+                    <strong>{unit.program_plan.curriculum_name || 'Нэргүй нэгж'}</strong>
+                    <span>{allChildren.length} ээлжит{children.length ? ` · ${children.length} хянах` : ''}</span>
+                  </div>
+                  {!unit.program_plan.approved && renderPlan(unit, false)}
+                  {!!children.length && <div className="program-plan-unit-lessons">{children.map((record) => renderPlan(record))}</div>}
+                </section>;
+              })}
+              {!!orphanLessons.length && <section className="program-plan-unit-group">
+                <div className="program-plan-unit-heading"><strong>Нэгж сонгоогүй хуучин ээлжитүүд</strong></div>
+                <div className="program-plan-unit-lessons">{orphanLessons.map((record) => renderPlan(record))}</div>
+              </section>}
+            </div>
+            : <p>Хянах хөтөлбөр алга байна.</p>
+          : approvedRecords.length
+            ? <div className="program-plan-approved-grid">{approvedRecords.map((record) => renderPlan(record))}</div>
+            : <p>Батлагдсан материал алга байна.</p>}
       {workbookPreview && <ProgramPlanWorkbookPreview
         userId={workbookPreview.userId}
         planId={workbookPreview.planId}
