@@ -167,7 +167,6 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
                 "Ээлжит хичээлийн текст",
                 "curriculum",
                 "lesson",
-                "Зорилтот чадвар",
                 [
                     {"label": "Төлөвлөгөө", "text": "Жилийн төлөвлөгөөний текст"},
                     {"label": "Нэгж хөтөлбөр", "text": "Нэгжийн агуулга"},
@@ -188,10 +187,11 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
         prompt = kwargs["json"]["contents"][0]["parts"][0]["text"]
         self.assertIn("Анги: 7", prompt)
         self.assertIn("Хичээл: Математик", prompt)
-        self.assertIn("өгөгдсөн суралцахуйн зорилттой заавал харьцуул", prompt)
-        self.assertIn("албан ёсны нарийн зорилтод эргэлзэж байвал", prompt.lower())
+        self.assertIn("Монгол Улсын тухайн ангийн албан ёсны суралцахуйн зорилт", prompt)
+        self.assertIn("үндэсний сургалтын хөтөлбөртэй", prompt)
+        self.assertIn("Монгол Улсын албан ёсны зорилт эсвэл хөтөлбөрийн нарийн томьёололд эргэлзэж байвал", prompt)
         self.assertIn("Материалын төрөл: Ээлжит хөтөлбөр", prompt)
-        self.assertIn("Зорилтот чадвар", prompt)
+        self.assertNotIn("Зорилтот чадвар", prompt)
         self.assertIn("Жилийн төлөвлөгөөний текст", prompt)
         self.assertIn("Нэгжийн агуулга", prompt)
         self.assertIn("Ээлжит хичээлийн текст", prompt)
@@ -217,7 +217,6 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
                 "Ээлжит хичээлийн текст",
                 "curriculum",
                 "lesson",
-                "Зорилтот чадвар",
                 [],
                 ["Нэгж хөтөлбөр"],
             )
@@ -225,7 +224,40 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
         self.assertEqual(result.status, "needs_review")
         self.assertIn("Нэгж хөтөлбөр", result.summary)
 
-    def test_submitted_plan_review_receives_objective_and_related_material_context(self):
+    def test_plan_review_uses_gemini_national_curriculum_knowledge_without_uploaded_objectives(self):
+        response = SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: {
+                "candidates": [{
+                    "content": {
+                        "parts": [{
+                            "text": '{"status":"aligned","summary":"Төлөвлөгөөний бүтэц, агуулга нийцсэн","evidence":[],"confidence":0.8}'
+                        }]
+                    }
+                }]
+            },
+        )
+        with patch("services.curriculum_gemini_review.httpx.post", return_value=response) as post:
+            result = _request_assessment(
+                "secret-key",
+                7,
+                "Математик",
+                "Төлөвлөгөөний агуулга",
+                "plan",
+                None,
+                [],
+                [],
+            )
+
+        self.assertEqual(result.status, "aligned")
+        prompt = post.call_args.kwargs["json"]["contents"][0]["parts"][0]["text"]
+        self.assertIn("Төлөвлөгөөг Gemini-р шууд үнэлж", prompt)
+        self.assertIn("Монгол Улсын тухайн ангийн албан ёсны суралцахуйн зорилт", prompt)
+        self.assertIn("үндэсний сургалтын хөтөлбөртэй нийцлийг шалга", prompt)
+        self.assertNotIn("Суралцахуйн зорилтын текст", prompt)
+        self.assertIn("Төлөвлөгөөг дангаар нь үнэлнэ; өөрийн төлөвлөгөө, нэгж хөтөлбөр шаардахгүй.", prompt)
+
+    def test_submitted_curriculum_review_receives_reference_material_context(self):
         assessment = AlignmentAssessment(
             status="aligned",
             summary="Нийцсэн",
@@ -248,7 +280,6 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
                 "Нэгжийн текст",
                 "curriculum",
                 "unit",
-                "Зорилтын текст",
                 [{"label": "Төлөвлөгөө", "text": "Төлөвлөгөөний текст"}],
                 [],
             )
@@ -260,7 +291,6 @@ class CurriculumGeminiReviewTests(unittest.TestCase):
             "Нэгжийн текст",
             "curriculum",
             "unit",
-            "Зорилтын текст",
             [{"label": "Төлөвлөгөө", "text": "Төлөвлөгөөний текст"}],
             [],
         )

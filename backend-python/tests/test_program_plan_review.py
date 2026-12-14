@@ -83,11 +83,6 @@ class ProgramPlanReviewTests(unittest.TestCase):
             patch("services.teacher_records.curriculum_ai_enabled", return_value=True),
             patch("services.teacher_records._get_teacher", return_value=teacher),
             patch("services.teacher_records.get_portal_collection", return_value=[plan]),
-            patch("services.teacher_records.list_learning_objectives", return_value=[{
-                "grade": 7,
-                "subject": "Математик",
-                "objective_text": "Тэгшитгэл бодох",
-            }]),
             patch("services.teacher_records.read_plan_text", return_value="Төлөвлөгөөний текст"),
             patch("services.teacher_records.queue_curriculum_review") as queue,
         ):
@@ -107,7 +102,6 @@ class ProgramPlanReviewTests(unittest.TestCase):
             "Төлөвлөгөөний текст",
             record_type="plan",
             curriculum_type=None,
-            objective_text="Тэгшитгэл бодох",
             reference_materials=[],
             missing_materials=[],
         )
@@ -150,14 +144,6 @@ class ProgramPlanReviewTests(unittest.TestCase):
             patch("services.teacher_records._get_teacher", return_value=teacher),
             patch("services.teacher_records.get_portal_collection", return_value=plans),
             patch(
-                "services.teacher_records.list_learning_objectives",
-                return_value=[{
-                    "grade": 7,
-                    "subject": "Математик",
-                    "objective_text": "Зорилтот чадвар",
-                }],
-            ),
-            patch(
                 "services.teacher_records.read_plan_text",
                 side_effect=["Ээлжит текст", "Төлөвлөгөөний текст", "Нэгжийн текст"],
             ),
@@ -174,7 +160,6 @@ class ProgramPlanReviewTests(unittest.TestCase):
             "Ээлжит текст",
             record_type="curriculum",
             curriculum_type="lesson",
-            objective_text="Зорилтот чадвар",
             reference_materials=[
                 {"label": "Төлөвлөгөө", "text": "Төлөвлөгөөний текст"},
                 {"label": "Нэгж хөтөлбөр", "text": "Нэгжийн текст"},

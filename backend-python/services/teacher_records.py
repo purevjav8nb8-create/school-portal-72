@@ -305,17 +305,9 @@ def _program_plan_ai_context(
             for document in program_plan_source_documents(reference)
         )
         reference_materials.append({"label": label, "text": text})
-    objective = next((
-        item for item in list_learning_objectives()
-        if item.get("grade") == grade
-        and normalize_subject(str(item.get("subject", ""))) == subject
-    ), None)
-    if not objective:
-        missing_materials.insert(0, "Суралцахуйн зорилт")
     return {
         "record_type": program_plan.get("record_type", "plan"),
         "curriculum_type": program_plan.get("curriculum_type"),
-        "objective_text": str(objective.get("objective_text") or "") if objective else "",
         "reference_materials": reference_materials,
         "missing_materials": missing_materials,
     }

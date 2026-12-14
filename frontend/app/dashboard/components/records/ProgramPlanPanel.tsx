@@ -60,6 +60,7 @@ export default function ProgramPlanPanel({
   const [subject, setSubject] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [uploadSuccess, setUploadSuccess] = useState('');
   const [uploadResetKey, setUploadResetKey] = useState(0);
   const availableUnits = programPlans.filter((plan) =>
     plan.record_type === 'curriculum'
@@ -67,16 +68,16 @@ export default function ProgramPlanPanel({
     && plan.grade === grade
     && plan.subject === subject,
   );
-  const selectedUnit = availableUnits.find((plan) => plan.id === unitPlanId);
 
   const submit = async (event: FormEvent<HTMLFormElement>): Promise<boolean> => {
     event.preventDefault();
+    const isLesson = recordType === 'curriculum' && curriculumType === 'lesson';
     if (!documents.length) {
       setUploadError('PDF файл заавал хавсаргана.');
       return false;
     }
-    if (recordType === 'curriculum' && !curriculumNameForSubmit().trim()) {
-      setUploadError(curriculumType === 'unit' ? 'Нэгжийн нэр оруулна уу.' : 'Ээлжит хөтөлбөрийн нэр оруулна уу.');
+    if (recordType === 'curriculum' && curriculumType === 'unit' && !curriculumNameForSubmit().trim()) {
+      setUploadError('Нэгжийн нэр оруулна уу.');
       return false;
     }
     if (recordType === 'curriculum' && curriculumType === 'lesson' && !unitPlanId) {
@@ -84,14 +85,18 @@ export default function ProgramPlanPanel({
       return false;
     }
     setUploadError('');
+    setUploadSuccess('');
     setBusy(true);
     try {
+      const lessonName = isLesson
+        ? documents[0].documentName.replace(/\.pdf$/i, '').trim() || 'Ээлжит хөтөлбөр'
+        : '';
       await onSubmit(
         documents,
         recordType,
         recordType === 'curriculum' ? curriculumType : null,
-        recordType === 'curriculum' ? curriculumNameForSubmit() : '',
-        recordType === 'curriculum' && unitPlanId !== 'new' ? unitPlanId : null,
+        isLesson ? lessonName : recordType === 'curriculum' ? curriculumNameForSubmit() : '',
+        isLesson ? unitPlanId : null,
         note,
         grade,
         section,
@@ -100,6 +105,10 @@ export default function ProgramPlanPanel({
       setDocuments([]);
       setNote('');
       setUploadResetKey((current) => current + 1);
+      if (isLesson) {
+        setUploadSuccess(`"${lessonName}" ээлжит хөтөлбөр хадгалагдлаа. Энэ нэгжид дараагийн ээлжитийг нэмж болно.`);
+        return false;
+      }
       return true;
     } finally {
       setBusy(false);
@@ -107,9 +116,6 @@ export default function ProgramPlanPanel({
   };
 
   function curriculumNameForSubmit() {
-    if (curriculumType === 'unit' && unitPlanId !== 'new') {
-      return selectedUnit?.curriculum_name || getProgramPlanDocuments(selectedUnit ?? {})[0]?.documentName.replace(/\.pdf$/i, '') || '';
-    }
     return curriculumName;
   }
 
@@ -189,6 +195,7 @@ export default function ProgramPlanPanel({
                 setUnitPlanId('new');
                 setDocuments([]);
                 setUploadError('');
+                setUploadSuccess('');
                 setUploadResetKey((current) => current + 1);
               }}
               className="xstyle-e69792f673"
@@ -207,6 +214,7 @@ export default function ProgramPlanPanel({
                 setUnitPlanId(event.target.value === 'unit' ? 'new' : '');
                 setDocuments([]);
                 setUploadError('');
+                setUploadSuccess('');
                 setUploadResetKey((current) => current + 1);
               }}
               className="xstyle-e69792f673"
@@ -224,32 +232,19 @@ export default function ProgramPlanPanel({
             onGradeChange={(value) => {
               setGrade(value);
               setUnitPlanId(curriculumType === 'unit' ? 'new' : '');
+              setUploadSuccess('');
             }}
             onSectionChange={setSection}
             onSubjectChange={(value) => {
               setSubject(value);
               setUnitPlanId(curriculumType === 'unit' ? 'new' : '');
+              setUploadSuccess('');
             }}
             evaluationSubjects
             hideSection
           />
           {recordType === 'curriculum' && curriculumType === 'unit' && <>
             <label className="xstyle-6a8bdeef80">
-              Нэгж
-              <select
-                value={unitPlanId}
-                onChange={(event) => setUnitPlanId(event.target.value)}
-                className="xstyle-e69792f673"
-              >
-                <option value="new">Шинэ нэгж үүсгэх</option>
-                {availableUnits.map((unitPlan) => (
-                  <option key={unitPlan.id} value={unitPlan.id}>
-                    {unitPlan.curriculum_name || getProgramPlanDocuments(unitPlan)[0]?.documentName || 'Нэргүй нэгж'}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {unitPlanId === 'new' && <label className="xstyle-6a8bdeef80">
               Нэгжийн нэр
               <input
                 required
@@ -258,7 +253,7 @@ export default function ProgramPlanPanel({
                 placeholder="Жишээ: 1-р нэгж"
                 className="xstyle-e69792f673"
               />
-            </label>}
+            </label>
           </>}
           {recordType === 'curriculum' && curriculumType === 'lesson' && <>
             <label className="xstyle-6a8bdeef80">
@@ -278,23 +273,18 @@ export default function ProgramPlanPanel({
               </select>
             </label>
             {!availableUnits.length && <small>Эхлээд тухайн анги, хичээлийн нэгж хөтөлбөр оруулна уу.</small>}
-            <label className="xstyle-6a8bdeef80">
-              Ээлжит хөтөлбөрийн нэр
-              <input
-                required
-                value={curriculumName}
-                onChange={(event) => setCurriculumName(event.target.value)}
-                placeholder="Жишээ: 1-р хичээл"
-                className="xstyle-e69792f673"
-              />
-            </label>
+            <small>Нэг PDF файл бүр тусдаа ээлжит хөтөлбөр болно. Нэрийг файлын нэрээс авна. Нэгждээ олон ээлжит дараалан нэмж болно.</small>
           </>}
           <LosslessCloudinaryUpload
             key={recordType}
-            label={recordType === 'plan' ? 'Төлөвлөгөөний PDF (1 файл)' : 'Хөтөлбөрийн PDF (1–10 файл)'}
+            label={recordType === 'plan'
+              ? 'Төлөвлөгөөний PDF (1 файл)'
+              : curriculumType === 'lesson'
+                ? 'Ээлжит хөтөлбөрийн PDF (1 файл)'
+                : 'Нэгж хөтөлбөрийн PDF (1 файл)'}
             formats={['pdf']}
-            multiple={recordType === 'curriculum'}
-            maxFiles={recordType === 'curriculum' ? 10 : 1}
+            multiple={false}
+            maxFiles={1}
             showUploadedFiles
             required
             resetKey={uploadResetKey}
@@ -303,10 +293,11 @@ export default function ProgramPlanPanel({
                 ? current
                 : [...current, { documentUrl: file.url, documentName: file.name }]);
               setUploadError('');
+              setUploadSuccess('');
             }}
             onRemoved={(file) => setDocuments((current) => current.filter((item) => item.documentUrl !== file.url))}
           />
-          {recordType === 'curriculum' && <small>Нэг удаад 10 хүртэл PDF нэмнэ. Дараагийн багцаар үргэлжлүүлж болно; нийт файлын тоонд хязгааргүй.</small>}
+          {uploadSuccess && <small role="status">{uploadSuccess}</small>}
           {uploadError && <small role="alert" className="xstyle-e1799de988">{uploadError}</small>}
           <textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Тайлбар (заавал биш)" className="xstyle-9a23448ec5" />
           <button type="submit" disabled={busy} className="xstyle-bb7f257811" style={{ background: busy ? '#cbd5e1' : 'var(--school-teal)', cursor: busy ? 'not-allowed' : 'pointer' }}>
@@ -364,12 +355,12 @@ function ReplaceProgramPlanForm({
   return (
     <form onSubmit={(event) => void submitReplacement(event)} className="xstyle-3be3d706a0">
       <h3 className="xstyle-67b886d034">{plan.grade}-р анги · {plan.subject}</h3>
-      <p>{plan.record_type === 'curriculum' ? plan.curriculum_type === 'lesson' ? 'Ээлжит хөтөлбөр' : 'Нэгж хөтөлбөр' : 'Төлөвлөгөө'} · Шинэ PDF файл(ууд) илгээхэд одоогийн материал солигдоно.</p>
+      <p>{plan.record_type === 'curriculum' ? plan.curriculum_type === 'lesson' ? 'Ээлжит хөтөлбөр' : 'Нэгж хөтөлбөр' : 'Төлөвлөгөө'} · Шинэ PDF файл илгээхэд одоогийн материал солигдоно.</p>
       <LosslessCloudinaryUpload
-        label={plan.record_type === 'curriculum' ? 'Шинэ PDF файлууд (1–10)' : 'Шинэ төлөвлөгөөний PDF (1 файл)'}
+        label={plan.record_type === 'curriculum' ? 'Шинэ PDF файл (1 файл)' : 'Шинэ төлөвлөгөөний PDF (1 файл)'}
         formats={['pdf']}
-        multiple={plan.record_type === 'curriculum'}
-        maxFiles={plan.record_type === 'curriculum' ? 10 : 1}
+        multiple={false}
+        maxFiles={1}
         showUploadedFiles
         required
         onUploaded={(file) => {

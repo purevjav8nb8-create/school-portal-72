@@ -148,7 +148,6 @@ export default function PlanReviewList({
             <SubmittedCredentials record={record} onViewed={markViewed} />
           </div>
           <div className="plan-review-ai-panel">
-            <AlignmentStatus plan={plan} />
             <GeminiReviewStatus
               plan={plan}
               busy={busy}
@@ -249,29 +248,6 @@ export default function PlanReviewList({
   );
 }
 
-function AlignmentStatus({ plan }: { plan: AdminProgramPlan }) {
-  if (plan.alignment_status === 'disabled') return null;
-  const statuses = {
-    aligned: { label: 'Суралцахуйн зорилттой нийцсэн', color: '#15803d' },
-    misaligned: { label: 'Суралцахуйн зорилттой нийцээгүй', color: '#dc2626' },
-    no_objectives: { label: 'Суралцахуйн зорилт ороогүй', color: '#d97706' },
-    unreadable: { label: 'Автоматаар шалгаж чадсангүй', color: '#64748b' },
-    disabled: { label: 'Нийцлийн шалгалт түр идэвхгүй', color: '#64748b' },
-  } as const;
-  const status = statuses[plan.alignment_status ?? 'no_objectives'];
-  return (
-    <p style={{ color: status.color, fontWeight: 600 }} title={`Текстийн түлхүүр үгийн давхцлын оноо: ${plan.alignment_score ?? '—'}%`}>
-      {status.label}
-      {plan.alignment_score !== null && plan.alignment_score !== undefined
-        ? ` · ${plan.alignment_score}%`
-        : ''}
-      {plan.matched_terms?.length
-        ? <small style={{ display: 'block', fontWeight: 400 }}>Таарсан үг: {plan.matched_terms.join(', ')}</small>
-        : null}
-    </p>
-  );
-}
-
 function GeminiReviewStatus({
   plan,
   busy,
@@ -296,7 +272,7 @@ function GeminiReviewStatus({
   } as const;
   const status = review ? statuses[review.status] : null;
   const hasDetails = !!review?.summary || !!review?.evidence?.length;
-  const canRecheck = !review || ['failed', 'unconfigured', 'no_objectives', 'disabled'].includes(review.status);
+  const canRecheck = !review || ['needs_review', 'failed', 'unconfigured', 'no_objectives', 'disabled'].includes(review.status);
   const failureMessages: Record<string, string> = {
     document_unreadable: 'Файлаас унших текст олдсонгүй. Тексттэй PDF эсвэл XLSX эсэхийг шалгана уу.',
     provider_error: 'Gemini үйлчилгээтэй холбогдож чадсангүй. Дахин оролдоно уу.',

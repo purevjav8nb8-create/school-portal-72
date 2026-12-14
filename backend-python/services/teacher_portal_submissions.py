@@ -96,11 +96,13 @@ def submit_program_plan(
     existing_plan = next((
         plan for plan in plans if _same_program_plan_identity(plan, submission)
     ), None)
-    if existing_plan and submission.record_type == "plan":
-        raise HTTPException(
-            status_code=409,
-            detail="Энэ төрөл анги, хичээлд бүртгэлтэй байна. Өмнөх материалыг сольж оруулна уу.",
+    if existing_plan:
+        message = (
+            "Энэ төрөл анги, хичээлд бүртгэлтэй байна. Өмнөх материалыг сольж оруулна уу."
+            if submission.record_type == "plan"
+            else "Ийм нэртэй хөтөлбөр бүртгэлтэй байна. Өмнөх материалыг солих хэсгээс шинэчилнэ үү."
         )
+        raise HTTPException(status_code=409, detail=message)
     program_plan, plan_text, review_context = _build_program_plan(
         user,
         submission,
@@ -216,7 +218,7 @@ def _build_program_plan(
 ) -> tuple[dict[str, Any], str, dict[str, Any]]:
     alignment_enabled = curriculum_alignment_enabled()
     objective = None
-    if alignment_enabled or curriculum_ai_enabled():
+    if alignment_enabled:
         objective = next(
             (
                 item for item in list_learning_objectives()
@@ -233,23 +235,13 @@ def _build_program_plan(
         }
         for item in submission.documents
     ]
-    existing_documents = program_plan_source_documents(existing_plan) if existing_plan else []
-    existing_urls = {document["documentUrl"] for document in existing_documents}
-    documents = [
-        *existing_documents,
-        *(
-            item for item in uploaded_documents
-            if item["documentUrl"] not in existing_urls
-        ),
-    ]
+    documents = uploaded_documents
     plan_text = "\n\n".join(
         read_plan_text(item["documentUrl"], item["documentName"])
         for item in documents
     )
     reference_materials = []
     missing_materials = []
-    if curriculum_ai_enabled() and not objective_text:
-        missing_materials.append("Суралцахуйн зорилт")
     related_plans = [
         plan for plan in (existing_plans or [])
         if str(plan.get("id")) != str(plan_id or "")
@@ -314,7 +306,6 @@ def _build_program_plan(
         {
             "record_type": submission.record_type,
             "curriculum_type": submission.curriculum_type,
-            "objective_text": objective_text,
             "reference_materials": reference_materials,
             "missing_materials": missing_materials,
         },

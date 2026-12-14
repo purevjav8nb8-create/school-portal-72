@@ -161,8 +161,8 @@ class ProgramPlanSubmit(BaseModel):
             ]
         if not self.documents:
             raise ValueError("PDF файл хавсаргана уу.")
-        if len(self.documents) > 10:
-            raise ValueError("Нэг удаад хамгийн ихдээ 10 PDF файл хавсаргана.")
+        if len(self.documents) != 1:
+            raise ValueError("Төлөвлөгөө, нэгж эсвэл ээлжит хөтөлбөрт нэг PDF файл хавсаргана.")
         if len({item.documentUrl for item in self.documents}) != len(self.documents):
             raise ValueError("Ижил PDF файлыг давхар хавсаргаж болохгүй.")
         if self.record_type == "plan":
