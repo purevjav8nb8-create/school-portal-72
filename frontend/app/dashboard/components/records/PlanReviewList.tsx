@@ -10,6 +10,7 @@ import ProgramPlanWorkbookPreview, { ProgramPlanWorkbookThumbnail } from './Prog
 interface Props {
   records: SubmittedPlanRecord[];
   reviewingPlan: string;
+  geminiCheckingPlan: string;
   onReview: (userId: string, planId: string, approved: boolean) => void;
   onReturn: (userId: string, planId: string, reason: string) => Promise<boolean>;
   onGeminiReview: (userId: string, planId: string) => void;
@@ -22,6 +23,7 @@ interface Props {
 export default function PlanReviewList({
   records,
   reviewingPlan,
+  geminiCheckingPlan,
   onReview,
   onReturn,
   onGeminiReview,
@@ -113,7 +115,9 @@ export default function PlanReviewList({
   const renderPlan = (record: SubmittedPlanRecord, showCurriculumName = true) => {
     const plan = record.program_plan;
     const documents = getProgramPlanDocuments(plan);
-    const busy = reviewingPlan === `${record.user_id}:${plan.id}`;
+    const planKey = `${record.user_id}:${plan.id}`;
+    const busy = reviewingPlan === planKey || geminiCheckingPlan === planKey;
+    const checkingGemini = geminiCheckingPlan === planKey;
     const isCurriculum = plan.record_type === 'curriculum';
     const visibleNote = plan.note
       ?.split('\n')
@@ -125,6 +129,7 @@ export default function PlanReviewList({
     const geminiReviewStatus = <GeminiReviewStatus
       plan={plan}
       busy={busy}
+      checkingGemini={checkingGemini}
       compact={plan.approved}
       onRecheck={() => { markViewed(); onGeminiReview(record.user_id, plan.id); }}
     />;
@@ -318,11 +323,13 @@ export default function PlanReviewList({
 function GeminiReviewStatus({
   plan,
   busy,
+  checkingGemini,
   compact = false,
   onRecheck,
 }: {
   plan: AdminProgramPlan;
   busy: boolean;
+  checkingGemini: boolean;
   compact?: boolean;
   onRecheck: () => void;
 }) {
@@ -371,7 +378,7 @@ function GeminiReviewStatus({
           onClick={onRecheck}
           className="plan-review-ai-compact-recheck"
         >
-          {busy ? 'Gemini-д илгээж байна...' : 'Gemini-р шалгах'}
+          {checkingGemini ? 'Gemini-д илгээж байна...' : 'Gemini-р шалгах'}
         </button>}
         {hasDetails && <button
           type="button"
@@ -416,7 +423,7 @@ function GeminiReviewStatus({
             className="xstyle-d1803029a8 plan-review-ai-recheck"
             style={{ background: busy ? '#cbd5e1' : '#0f766e', cursor: busy ? 'not-allowed' : 'pointer' }}
           >
-            {busy ? 'Gemini-д илгээж байна...' : 'Gemini-р шалгах'}
+            {checkingGemini ? 'Gemini-д илгээж байна...' : 'Gemini-р шалгах'}
           </button>}
         </div>
         {failureMessage && <small role="status" style={{ display: 'block', color: '#b91c1c', marginBottom: 6 }}>{failureMessage}</small>}

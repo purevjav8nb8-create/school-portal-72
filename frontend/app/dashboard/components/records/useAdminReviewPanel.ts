@@ -22,6 +22,7 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
   const [approvalAssetsOpen, setApprovalAssetsOpen] = useState(false);
   const [savingApprovalAssets, setSavingApprovalAssets] = useState(false);
   const [reviewingPlan, setReviewingPlan] = useState('');
+  const [geminiCheckingPlan, setGeminiCheckingPlan] = useState('');
   const pendingReviewRefreshes = useRef(0);
 
   const loadRecords = async (showLoading = true, forceRefresh = false) => {
@@ -209,7 +210,7 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
   };
 
   const recheckPlanWithGemini = async (userId: string, planId: string) => {
-    setReviewingPlan(`${userId}:${planId}`);
+    setGeminiCheckingPlan(`${userId}:${planId}`);
     try {
       await adminReviewRequest(
         `/api/teachers/review/${userId}/program-plans/${planId}/gemini-review`,
@@ -234,7 +235,7 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Gemini шалгалтыг эхлүүлж чадсангүй.');
     } finally {
-      setReviewingPlan('');
+      setGeminiCheckingPlan('');
     }
   };
 
@@ -252,6 +253,6 @@ export default function useAdminReviewPanel({ summaryOnly, isPrimaryAdmin }: Opt
   return {
     records, loading, errorMessage, approvalAssets, approvalAssetsDraft, setApprovalAssetsDraft,
     managerApprovalAssets, approvalAssetsOpen, setApprovalAssetsOpen, savingApprovalAssets,
-    reviewingPlan, saveApprovalAssets, reviewPlan, deletePlan, returnPlan, recheckPlanWithGemini, submittedRecords,
+    reviewingPlan, geminiCheckingPlan, saveApprovalAssets, reviewPlan, deletePlan, returnPlan, recheckPlanWithGemini, submittedRecords,
   };
 }

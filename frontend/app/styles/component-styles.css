@@ -1590,6 +1590,7 @@
 
 .plan-review-card--approved .plan-review-curriculum-actions {
   width: fit-content !important;
+  justify-self: center !important;
   margin-top: 0 !important;
 }
 
@@ -3074,6 +3075,7 @@
 
 .plan-review-curriculum-actions .xstyle-eb67b66367 {
   margin-top: 0 !important;
+  justify-content: center !important;
   flex-wrap: nowrap !important;
   gap: 4px !important;
 }
