@@ -1729,9 +1729,9 @@
 .program-plan-unit-lessons {
   display: grid !important;
   gap: 8px !important;
-  margin: 10px 0 0 24px !important;
-  padding-left: 12px !important;
-  border-left: 2px solid #99c8c0 !important;
+  margin: 10px 0 0 !important;
+  padding-left: 0 !important;
+  border-left: 0 !important;
 }
 
 .plan-review-curriculum-name {
