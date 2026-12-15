@@ -1589,8 +1589,6 @@
 }
 
 .plan-review-card--approved .plan-review-card-actions {
-  width: fit-content !important;
-  justify-self: center !important;
   margin-top: 0 !important;
 }
 
@@ -3070,6 +3068,8 @@
 
 .plan-review-card-actions {
   grid-column: 1 / -1 !important;
+  display: flex !important;
+  justify-content: center !important;
   width: 100% !important;
 }
 
