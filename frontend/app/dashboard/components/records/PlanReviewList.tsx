@@ -162,12 +162,14 @@ export default function PlanReviewList({
             />}
             {documents.length > 1 && <details className="plan-review-extra-documents">
               <summary>+{documents.length - 1} PDF файл</summary>
-              {documents.slice(1).map((document) => <div key={document.documentUrl}>
-                <FileAttachmentActions
-                  attachment={{ name: document.documentName, url: document.documentUrl, file_type: 'document' }}
-                  onViewed={markViewed}
-                />
-              </div>)}
+              <div className="plan-review-extra-documents-list">
+                {documents.slice(1).map((document) => <div key={document.documentUrl}>
+                  <FileAttachmentActions
+                    attachment={{ name: document.documentName, url: document.documentUrl, file_type: 'document' }}
+                    onViewed={markViewed}
+                  />
+                </div>)}
+              </div>
             </details>}
           </div>
         </div>
