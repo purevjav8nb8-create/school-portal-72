@@ -2186,6 +2186,10 @@
 .xstyle-92f8808899 {
   margin: 2px 0 4px !important;
   font-size: 16px !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
 }
 
 .xstyle-8f3d19697f {

@@ -62,7 +62,7 @@ export default function RecordFeedCard({
       </div>
       <div className="xstyle-7ea2042b69">
         <small className="xstyle-5a57910299">{label}</small>
-        <h3 className="xstyle-92f8808899" style={{ "fontWeight": (unread ? 700 : 400) }}>{title}</h3>
+        <h3 className="xstyle-92f8808899" title={title} style={{ "fontWeight": (unread ? 700 : 400) }}>{title}</h3>
         {description && <p className="xstyle-8f3d19697f">{description}</p>}
         {metadata && <p className="xstyle-f49b99f170">{metadata}</p>}
         {status && <span className="xstyle-6a9e63d981" style={{ "fontWeight": (unread ? 700 : 400) }}>{status}</span>}
