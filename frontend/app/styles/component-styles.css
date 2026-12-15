@@ -1410,7 +1410,112 @@
 .plan-review-card-content {
   display: grid !important;
   grid-template-columns: fit-content(320px) minmax(0, 1fr) !important;
-  gap: 20px !important;
+  gap: 10px !important;
+}
+
+.plan-review-ai-compact {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  flex-wrap: wrap !important;
+  gap: 4px 8px !important;
+  min-width: 0 !important;
+}
+
+.plan-review-ai-compact-title {
+  color: #0f172a !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+}
+
+.plan-review-ai-compact-status {
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+}
+
+.plan-review-ai-compact-details {
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  color: #1d4ed8 !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  text-decoration: underline !important;
+  cursor: pointer !important;
+}
+
+.plan-review-ai-modal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1000 !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 16px !important;
+  background: rgba(15, 23, 42, .55) !important;
+}
+
+.plan-review-ai-dialog {
+  width: min(720px, 100%) !important;
+  max-height: 85vh !important;
+  overflow-y: auto !important;
+  padding: 24px !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .25) !important;
+}
+
+.plan-review-ai-dialog-header {
+  display: flex !important;
+  align-items: start !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+}
+
+.plan-review-ai-dialog-header h3 {
+  margin: 0 0 8px !important;
+}
+
+.plan-review-ai-summary-text {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+}
+
+.plan-review-name-row {
+  display: flex !important;
+  align-items: baseline !important;
+  flex-wrap: wrap !important;
+  gap: 6px 10px !important;
+}
+
+.plan-review-ai-compact-label {
+  color: #15803d !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+.plan-review-card .plan-review-type-label {
+  margin-bottom: 0 !important;
+  line-height: 1.1 !important;
+}
+
+.plan-review-card .plan-review-grade-subject {
+  margin: 0 0 1px !important;
+  line-height: 1.2 !important;
+}
+
+.plan-review-card .plan-review-teacher-name {
+  margin: 0 !important;
+  line-height: 1.2 !important;
+}
+
+.plan-review-card .xstyle-eb67b66367 {
+  margin-top: 2px !important;
+  gap: 4px !important;
+}
+
+.plan-review-card .xstyle-d1803029a8 {
+  padding: 6px 10px !important;
+  line-height: 1.1 !important;
 }
 
 .program-plan-approved-grid {
@@ -1431,6 +1536,18 @@
 
 .plan-review-card--approved .plan-review-attachment {
   flex-basis: 60px !important;
+  width: 60px !important;
+}
+
+.plan-review-file-column {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  width: 88px !important;
+}
+
+.plan-review-card--approved .plan-review-file-column {
   width: 60px !important;
 }
 
@@ -1531,7 +1648,7 @@
 }
 
 .plan-review-curriculum-name {
-  margin: 4px 0 !important;
+  margin: 2px 0 !important;
   color: #0f172a !important;
 }
 
@@ -1546,7 +1663,7 @@
   align-items: baseline !important;
   flex-wrap: wrap !important;
   gap: 4px 10px !important;
-  margin-bottom: 4px !important;
+  margin-bottom: 2px !important;
 }
 
 .plan-review-ai-heading p {
@@ -2798,9 +2915,38 @@
 .xstyle-eb67b66367 {
   display: flex !important;
   align-items: center !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
   gap: 6px !important;
   margin-top: 5px !important;
+}
+
+.plan-review-card--curriculum {
+  display: grid !important;
+  grid-template-columns: 88px minmax(0, 1fr) !important;
+  align-items: start !important;
+  gap: 10px !important;
+}
+
+.plan-review-card--curriculum.plan-review-card--approved {
+  grid-template-columns: 60px minmax(0, 1fr) !important;
+  align-items: center !important;
+}
+
+.plan-review-curriculum-actions {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+}
+
+.plan-review-curriculum-actions .xstyle-eb67b66367 {
+  margin-top: 4px !important;
+  flex-wrap: nowrap !important;
+  justify-content: center !important;
+}
+
+.xstyle-eb67b66367 .xstyle-d1803029a8 {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  text-align: center !important;
 }
 
 .xstyle-d1803029a8 {

@@ -15,7 +15,16 @@ const apiUrl = backendBaseUrl;
 
 export default function DashboardPage() {
   useDashboardDataSync();
-  const [activeCategory, setActiveCategory] = useState<DashboardCategory>('Ирц');
+  const [activeCategory, setActiveCategory] = useState<DashboardCategory>(() => {
+    if (typeof window === 'undefined') return 'Ирц';
+    const category = new URLSearchParams(window.location.search).get('category') ?? window.sessionStorage.getItem('dashboard-active-category');
+    const validCategories: DashboardCategory[] = [
+      'Ирц', 'Сургалт', 'Үнэлгээ', 'Хөтөлбөр', 'Суралцахуйн зорилт',
+      'Оролцоо', 'Судалгаа', 'Мэдээлэл', 'Шагнал', 'Зэрэг', 'Хянах',
+      'Зар', 'Чат', 'Хуваарь', 'Data ашиглалт',
+    ];
+    return validCategories.includes(category as DashboardCategory) ? category as DashboardCategory : 'Ирц';
+  });
   const [activeUnit, setActiveUnit] = useState<'НИЙТ' | 'БАЗАН' | 'БУЗАН' | 'НУЗАН'>('НИЙТ');
   const [selectedMonth, setSelectedMonth] = useState(schoolMonth);
   const [selectedWeekStart, setSelectedWeekStart] = useState(() => schoolWeekStart());
@@ -39,6 +48,16 @@ export default function DashboardPage() {
     user?.role ?? 'admin',
     !loading && !!user,
   );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.sessionStorage.setItem('dashboard-active-category', activeCategory);
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('category') !== activeCategory) {
+      url.searchParams.set('category', activeCategory);
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, [activeCategory]);
 
   useEffect(() => {
     const checkAuth = async () => {

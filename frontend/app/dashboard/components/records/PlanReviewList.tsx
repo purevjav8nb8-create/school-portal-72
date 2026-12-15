@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import FileAttachmentActions from './FileAttachmentActions';
 import { formatTeacherName } from '../../utils/teacherName';
 import { AdminProgramPlan, getProgramPlanDocuments, SubmittedPlanRecord } from './adminReviewTypes';
@@ -30,7 +30,22 @@ export default function PlanReviewList({
   unreadNotificationKeys = new Set(),
   onPlanViewed,
 }: Props) {
-  const [activeTab, setActiveTab] = useState<'plans' | 'curriculum' | 'approved'>('plans');
+  const [activeTab, setActiveTab] = useState<'plans' | 'curriculum' | 'approved'>(() => {
+    if (typeof window === 'undefined') return 'plans';
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    const savedTab = window.sessionStorage.getItem('plan-review-active-tab');
+    const initialTab = tab || savedTab;
+    return initialTab === 'curriculum' || initialTab === 'approved' ? initialTab : 'plans';
+  });
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('tab') !== activeTab) {
+      url.searchParams.set('tab', activeTab);
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+    window.sessionStorage.setItem('plan-review-active-tab', activeTab);
+  }, [activeTab]);
   const [returnTarget, setReturnTarget] = useState<{ userId: string; planId: string; title: string } | null>(null);
   const [returnReason, setReturnReason] = useState('');
   const [returnError, setReturnError] = useState('');
@@ -90,35 +105,62 @@ export default function PlanReviewList({
     const plan = record.program_plan;
     const documents = getProgramPlanDocuments(plan);
     const busy = reviewingPlan === `${record.user_id}:${plan.id}`;
+    const isCurriculum = plan.record_type === 'curriculum';
+    const visibleNote = plan.note
+      ?.split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line && !/шинэчилсэн/iu.test(line))
+      .join('\n');
     const isUnread = unreadNotificationKeys.has(`Хянах:${reviewPlanNotificationId(record.user_id, plan.submittedAt, plan.id)}`);
     const markViewed = () => onPlanViewed?.(record.user_id, plan.submittedAt);
     const geminiReviewStatus = <GeminiReviewStatus
       plan={plan}
       busy={busy}
+      compact={plan.approved}
       onRecheck={() => { markViewed(); onGeminiReview(record.user_id, plan.id); }}
     />;
+    const planActions = <PlanActions
+      approved={plan.approved}
+      returned={!!plan.returned}
+      busy={busy}
+      allowDelete={allowDelete}
+      onReview={() => { markViewed(); onReview(record.user_id, plan.id, !plan.approved); }}
+      onReturn={() => {
+        markViewed();
+        setReturnReason('');
+        setReturnError('');
+        setReturnTarget({
+          userId: record.user_id,
+          planId: plan.id,
+          title: `${plan.curriculum_name ? `${plan.curriculum_name} · ` : ''}${plan.grade}-р анги · ${plan.subject}`,
+        });
+      }}
+      onDelete={() => { markViewed(); onDelete(record.user_id, plan.id); }}
+    />;
     return (
-      <article key={`${record.user_id}:${plan.id}`} className={`xstyle-e3b89043e3 plan-review-card${plan.approved ? ' plan-review-card--approved' : ''}`} style={{ fontWeight: isUnread ? 600 : 400 }}>
-        <div className="xstyle-e415577905 plan-review-attachment">
-          {documents[0] && <FileAttachmentActions
-            attachment={{ name: documents[0].documentName, url: documents[0].documentUrl, file_type: 'document' }}
-            inlinePreview
-            showName={false}
-            previewWidth={plan.approved ? 60 : 80}
-            previewHeight={plan.approved ? 42 : 56}
-            inlinePreviewContent={<ProgramPlanWorkbookThumbnail userId={record.user_id} planId={plan.id} />}
-            onViewed={markViewed}
-            onExcelPreview={() => setWorkbookPreview({ userId: record.user_id, planId: plan.id })}
-          />}
-          {documents.length > 1 && <details className="plan-review-extra-documents">
-            <summary>+{documents.length - 1} PDF файл</summary>
-            {documents.slice(1).map((document) => <div key={document.documentUrl}>
-              <FileAttachmentActions
-                attachment={{ name: document.documentName, url: document.documentUrl, file_type: 'document' }}
-                onViewed={markViewed}
-              />
-            </div>)}
-          </details>}
+      <article key={`${record.user_id}:${plan.id}`} className={`xstyle-e3b89043e3 plan-review-card${plan.approved ? ' plan-review-card--approved' : ''}${isCurriculum ? ' plan-review-card--curriculum' : ''}`} style={{ fontWeight: isUnread ? 600 : 400 }}>
+        <div className="plan-review-file-column">
+          <div className="xstyle-e415577905 plan-review-attachment">
+            {documents[0] && <FileAttachmentActions
+              attachment={{ name: documents[0].documentName, url: documents[0].documentUrl, file_type: 'document' }}
+              inlinePreview
+              showName={false}
+              previewWidth={plan.approved ? 60 : 80}
+              previewHeight={plan.approved ? 42 : 56}
+              inlinePreviewContent={<ProgramPlanWorkbookThumbnail userId={record.user_id} planId={plan.id} />}
+              onViewed={markViewed}
+              onExcelPreview={() => setWorkbookPreview({ userId: record.user_id, planId: plan.id })}
+            />}
+            {documents.length > 1 && <details className="plan-review-extra-documents">
+              <summary>+{documents.length - 1} PDF файл</summary>
+              {documents.slice(1).map((document) => <div key={document.documentUrl}>
+                <FileAttachmentActions
+                  attachment={{ name: document.documentName, url: document.documentUrl, file_type: 'document' }}
+                  onViewed={markViewed}
+                />
+              </div>)}
+            </details>}
+          </div>
         </div>
         <div className="xstyle-7ea2042b69 plan-review-card-content">
           <div style={{ minWidth: 0 }}>
@@ -129,32 +171,18 @@ export default function PlanReviewList({
             </small>
             {showCurriculumName && plan.curriculum_name && <h4 className="plan-review-curriculum-name">{plan.curriculum_name}</h4>}
             {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5 plan-review-grade-subject">{plan.grade}-р анги {plan.section} бүлэг · {plan.subject}</p>}
-            <h3 className="xstyle-28dfe51835 plan-review-teacher-name" style={{ fontWeight: isUnread ? 700 : 400 }}>{formatTeacherName(record.teacher.name)}</h3>
-            {plan.approved && <div className="plan-review-ai-panel plan-review-ai-panel--compact">{geminiReviewStatus}</div>}
-            {plan.note && <p className="xstyle-7633d447d5">{plan.note}</p>}
+            <div className="plan-review-name-row">
+              <h3 className="xstyle-28dfe51835 plan-review-teacher-name" style={{ fontWeight: isUnread ? 700 : 400 }}>{formatTeacherName(record.teacher.name)}</h3>
+              {plan.approved && geminiReviewStatus}
+            </div>
+            {visibleNote && <p className="xstyle-7633d447d5">{visibleNote}</p>}
             {plan.returned || plan.review_status === 'returned' ? <strong className="xstyle-e1799de988">Засуулахаар буцаасан</strong> : null}
-            <PlanActions
-              approved={plan.approved}
-              returned={!!plan.returned}
-              busy={busy}
-              allowDelete={allowDelete}
-              onReview={() => { markViewed(); onReview(record.user_id, plan.id, !plan.approved); }}
-              onReturn={() => {
-                markViewed();
-                setReturnReason('');
-                setReturnError('');
-                setReturnTarget({
-                  userId: record.user_id,
-                  planId: plan.id,
-                  title: `${plan.curriculum_name ? `${plan.curriculum_name} · ` : ''}${plan.grade}-р анги · ${plan.subject}`,
-                });
-              }}
-              onDelete={() => { markViewed(); onDelete(record.user_id, plan.id); }}
-            />
+            {!isCurriculum && planActions}
             <SubmittedCredentials record={record} onViewed={markViewed} />
           </div>
           {!plan.approved && <div className="plan-review-ai-panel">{geminiReviewStatus}</div>}
         </div>
+        {isCurriculum && <div className="plan-review-curriculum-actions">{planActions}</div>}
       </article>
     );
   };
@@ -251,10 +279,12 @@ export default function PlanReviewList({
 function GeminiReviewStatus({
   plan,
   busy,
+  compact = false,
   onRecheck,
 }: {
   plan: AdminProgramPlan;
   busy: boolean;
+  compact?: boolean;
   onRecheck: () => void;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -288,6 +318,38 @@ function GeminiReviewStatus({
   const failureMessage = review?.status === 'failed'
     ? failureMessages[review.error_code ?? ''] ?? (review.error_code ? `Алдааны код: ${review.error_code}` : 'Алдааны дэлгэрэнгүй мэдээлэл хадгалагдаагүй.')
     : '';
+  if (compact) {
+    return (
+      <div className="plan-review-ai-compact">
+        {status && <strong className="plan-review-ai-compact-status" style={{ color: status.color }}>{status.label}</strong>}
+        {hasDetails && <button
+          type="button"
+          className="plan-review-ai-compact-details"
+          onClick={() => setDetailsOpen(true)}
+        >
+          Дэлгэрэнгүй...
+        </button>}
+        {review && detailsOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsOpen(false); }} className="plan-review-ai-modal">
+          <section role="dialog" aria-modal="true" aria-labelledby={`ai-review-${plan.id}`} className="plan-review-ai-dialog">
+            <header className="plan-review-ai-dialog-header">
+              <div>
+                <h3 id={`ai-review-${plan.id}`}>AI нийцлийн дэлгэрэнгүй</h3>
+                <strong style={{ color: status?.color ?? '#64748b' }}>{status?.label}</strong>
+              </div>
+              <button type="button" aria-label="Хаах" onClick={() => setDetailsOpen(false)}>Хаах</button>
+            </header>
+            {review.summary && <p className="plan-review-ai-summary-text">{review.summary}</p>}
+            {!!review.evidence?.length && <div>
+              <h4>Үндэслэл, нотолгоо</h4>
+              <ul>{review.evidence.map((item, index) => <li key={`${index}:${item}`}>{item}</li>)}</ul>
+            </div>}
+            {typeof review.confidence === 'number' && <small>AI үнэлгээ: {Math.round(review.confidence * 100)}% · Баталгаатай үнэн зөвийн магадлал биш.</small>}
+            <p><small>AI-ийн дүгнэлт нь зөвлөмж; эцсийн шийдвэрийг сургалтын менежер гаргана.</small></p>
+          </section>
+        </div>}
+      </div>
+    );
+  }
   return (
     <>
       <section aria-label="AI нийцлийн шалгалт">

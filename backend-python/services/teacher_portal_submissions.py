@@ -150,6 +150,7 @@ def replace_my_program_plan(
         submission,
         plan_id,
         plans,
+        existing_plan=current_plan,
     )
     upsert_portal_record(user, "program_plans", program_plan)
     if background_tasks is not None:
