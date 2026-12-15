@@ -1734,8 +1734,9 @@
   max-width: 100% !important;
   margin: 2px 0 !important;
   color: #0f172a !important;
-  overflow-wrap: anywhere !important;
-  word-break: break-word !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
 }
 
 .plan-review-ai-panel {

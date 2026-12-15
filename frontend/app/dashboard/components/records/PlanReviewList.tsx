@@ -178,7 +178,7 @@ export default function PlanReviewList({
                 ? plan.curriculum_type === 'lesson' ? 'Ээлжит хөтөлбөр' : 'Нэгж хөтөлбөр'
                 : 'Төлөвлөгөө'}
             </small>
-            {showCurriculumName && plan.curriculum_name && <h4 className="plan-review-curriculum-name">{plan.curriculum_name}</h4>}
+            {showCurriculumName && plan.curriculum_name && <h4 className="plan-review-curriculum-name" title={plan.curriculum_name}>{plan.curriculum_name}</h4>}
           </div>}
           <div style={{ minWidth: 0 }}>
             {!plan.approved && <>
@@ -187,7 +187,7 @@ export default function PlanReviewList({
                   ? plan.curriculum_type === 'lesson' ? 'Ээлжит хөтөлбөр' : 'Нэгж хөтөлбөр'
                   : 'Төлөвлөгөө'}
               </small>
-              {showCurriculumName && plan.curriculum_name && <h4 className="plan-review-curriculum-name">{plan.curriculum_name}</h4>}
+              {showCurriculumName && plan.curriculum_name && <h4 className="plan-review-curriculum-name" title={plan.curriculum_name}>{plan.curriculum_name}</h4>}
             </>}
             {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5 plan-review-grade-subject">{plan.grade}-р анги {plan.section} · {plan.subject}</p>}
             <div className="plan-review-name-row">
