@@ -386,7 +386,7 @@ function GeminiReviewStatus({
           <p style={{ color: status?.color ?? '#64748b', fontWeight: 700 }}>
             {status?.label ?? 'AI шалгалт хийгдээгүй'}
           </p>
-          <button
+          {!plan.approved && <button
             type="button"
             disabled={busy}
             onClick={onRecheck}
@@ -394,7 +394,7 @@ function GeminiReviewStatus({
             style={{ background: busy ? '#cbd5e1' : '#0f766e', cursor: busy ? 'not-allowed' : 'pointer' }}
           >
             {busy ? 'Gemini-д илгээж байна...' : 'Gemini-р шалгах'}
-          </button>
+          </button>}
         </div>
         {failureMessage && <small role="status" style={{ display: 'block', color: '#b91c1c', marginBottom: 6 }}>{failureMessage}</small>}
         {review?.error_detail && <small role="status" style={{ display: 'block', color: '#64748b', marginBottom: 6 }}>Gemini-н хариу: {review.error_detail}</small>}
