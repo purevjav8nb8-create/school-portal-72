@@ -3058,12 +3058,28 @@
 
 .plan-review-card--approved:not(.plan-review-card--curriculum) {
   display: grid !important;
+  grid-template-columns: 60px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  gap: 2px 4px !important;
+}
+
+.plan-review-card--approved:not(.plan-review-card--curriculum) .plan-review-card-content {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+}
+
+.plan-review-card--approved:not(.plan-review-card--curriculum) .plan-review-file-column {
+  grid-column: 1 !important;
+  grid-row: 1 / span 2 !important;
 }
 
 .plan-review-card--approved:not(.plan-review-card--curriculum) .plan-review-curriculum-actions {
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
   display: flex !important;
   justify-content: center !important;
   width: 100% !important;
+  margin-top: 0 !important;
 }
 
 .plan-review-card--curriculum:not(.plan-review-card--approved) {

@@ -155,14 +155,7 @@ export default function PlanReviewList({
       <article
         key={`${record.user_id}:${plan.id}`}
         className={`xstyle-e3b89043e3 plan-review-card${plan.approved ? ' plan-review-card--approved' : ''}${isCurriculum ? ' plan-review-card--curriculum' : ''}`}
-        style={{
-          fontWeight: isUnread ? 600 : 400,
-          ...(plan.approved && !isCurriculum ? {
-            display: 'grid',
-            gridTemplateColumns: '60px minmax(0, 1fr)',
-            gridTemplateRows: 'auto auto',
-          } : {}),
-        }}
+        style={{ fontWeight: isUnread ? 600 : 400 }}
       >
         <div className="plan-review-file-column">
           <div className="xstyle-e415577905 plan-review-attachment">
@@ -189,10 +182,7 @@ export default function PlanReviewList({
             </details>}
           </div>
         </div>
-        <div
-          className="xstyle-7ea2042b69 plan-review-card-content"
-          style={plan.approved && !isCurriculum ? { gridColumn: 2, gridRow: 1 } : undefined}
-        >
+        <div className="xstyle-7ea2042b69 plan-review-card-content">
           {plan.approved && <div className="plan-review-card-heading">
             <small className="plan-review-type-label">
               {plan.record_type === 'curriculum'
@@ -233,16 +223,7 @@ export default function PlanReviewList({
           </div>
           {!plan.approved && geminiReviewStatus && <div className="plan-review-ai-panel">{geminiReviewStatus}</div>}
         </div>
-        {(isCurriculum || plan.approved) && <div
-          className="plan-review-curriculum-actions"
-          style={plan.approved && !isCurriculum ? {
-            gridColumn: '1 / -1',
-            gridRow: 2,
-            display: 'flex',
-            justifyContent: 'center',
-            width: '100%',
-          } : undefined}
-        >
+        {(isCurriculum || plan.approved) && <div className="plan-review-curriculum-actions">
           {planActions}
         </div>}
       </article>
