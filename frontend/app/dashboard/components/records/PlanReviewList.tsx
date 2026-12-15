@@ -342,14 +342,14 @@ function GeminiReviewStatus({
         >
           {status?.label ?? 'AI шалгалт хийгдээгүй'}
         </strong>
-        <button
+        {!plan.approved && <button
           type="button"
           disabled={busy}
           onClick={onRecheck}
           className="plan-review-ai-compact-recheck"
         >
           {busy ? 'Gemini-д илгээж байна...' : 'Gemini-р шалгах'}
-        </button>
+        </button>}
         {hasDetails && <button
           type="button"
           className="plan-review-ai-compact-details"
