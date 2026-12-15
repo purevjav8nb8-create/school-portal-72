@@ -136,7 +136,7 @@ export default function ProgramPlanPanel({
                 : 'Төлөвлөгөө'}
               title={`${plan.record_type === 'curriculum' && plan.curriculum_type === 'lesson'
                 ? `${programPlans.find((unitPlan) => unitPlan.id === plan.unit_plan_id)?.curriculum_name || 'Нэгж'} / `
-                : ''}${plan.curriculum_name ? `${plan.curriculum_name} · ` : ''}${plan.grade}-р анги${plan.section ? ` ${plan.section} бүлэг` : ''} · ${plan.subject}`}
+                : ''}${plan.curriculum_name ? `${plan.curriculum_name} · ` : ''}${plan.grade}-р анги${plan.section ? ` ${plan.section}` : ''} · ${plan.subject}`}
               description={[
                 plan.note,
                 plan.returned || plan.review_status === 'returned'
