@@ -1617,6 +1617,13 @@
   line-height: 1.15 !important;
 }
 
+.plan-review-card--approved .plan-review-grade-subject {
+  overflow: visible !important;
+  white-space: normal !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere !important;
+}
+
 .plan-review-card--approved .xstyle-7633d447d5 {
   display: -webkit-box !important;
   -webkit-box-orient: vertical !important;
