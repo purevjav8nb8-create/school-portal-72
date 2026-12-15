@@ -191,7 +191,7 @@ export default function PlanReviewList({
         </div>
         <div
           className="xstyle-7ea2042b69 plan-review-card-content"
-          style={plan.approved && !isCurriculum ? { gridRow: 1 } : undefined}
+          style={plan.approved && !isCurriculum ? { gridColumn: 2, gridRow: 1 } : undefined}
         >
           {plan.approved && <div className="plan-review-card-heading">
             <small className="plan-review-type-label">

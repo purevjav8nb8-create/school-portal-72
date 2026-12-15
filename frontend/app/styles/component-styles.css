@@ -3056,6 +3056,16 @@
   gap: 10px !important;
 }
 
+.plan-review-card--approved:not(.plan-review-card--curriculum) {
+  display: grid !important;
+}
+
+.plan-review-card--approved:not(.plan-review-card--curriculum) .plan-review-curriculum-actions {
+  display: flex !important;
+  justify-content: center !important;
+  width: 100% !important;
+}
+
 .plan-review-card--curriculum:not(.plan-review-card--approved) {
   display: grid !important;
   align-items: start !important;
