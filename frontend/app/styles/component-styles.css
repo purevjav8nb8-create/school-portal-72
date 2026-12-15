@@ -1618,10 +1618,9 @@
 }
 
 .plan-review-card--approved .plan-review-grade-subject {
-  overflow: visible !important;
-  white-space: normal !important;
-  text-overflow: clip !important;
-  overflow-wrap: anywhere !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
 }
 
 .plan-review-card--approved .xstyle-7633d447d5 {
