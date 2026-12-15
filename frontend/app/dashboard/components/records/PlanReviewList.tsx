@@ -189,7 +189,7 @@ export default function PlanReviewList({
               </small>
               {showCurriculumName && plan.curriculum_name && <h4 className="plan-review-curriculum-name">{plan.curriculum_name}</h4>}
             </>}
-            {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5 plan-review-grade-subject">{plan.grade}-р анги {plan.section} бүлэг · {plan.subject}</p>}
+            {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5 plan-review-grade-subject">{plan.grade}-р анги {plan.section} · {plan.subject}</p>}
             <div className="plan-review-name-row">
               <h3 className="xstyle-28dfe51835 plan-review-teacher-name" style={{ fontWeight: isUnread ? 700 : 400 }}>{formatTeacherName(record.teacher.name)}</h3>
               {plan.approved && geminiReviewStatus}

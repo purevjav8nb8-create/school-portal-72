@@ -2982,9 +2982,12 @@
 }
 
 .plan-review-grade-subject {
+  max-width: 100% !important;
   margin: 0 0 3px !important;
   font-size: 15px !important;
   font-weight: 600 !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
 }
 
 .xstyle-87ae564bc5 {
