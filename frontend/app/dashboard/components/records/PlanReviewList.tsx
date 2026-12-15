@@ -182,13 +182,14 @@ export default function PlanReviewList({
             {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5 plan-review-grade-subject">{plan.grade}-р анги {plan.section} бүлэг · {plan.subject}</p>}
             <div className="plan-review-name-row">
               <h3 className="xstyle-28dfe51835 plan-review-teacher-name" style={{ fontWeight: isUnread ? 700 : 400 }}>{formatTeacherName(record.teacher.name)}</h3>
+              {plan.approved && geminiReviewStatus}
             </div>
             {visibleNote && <p className="xstyle-7633d447d5">{visibleNote}</p>}
             {plan.returned || plan.review_status === 'returned' ? <strong className="xstyle-e1799de988">Засуулахаар буцаасан</strong> : null}
             {!isCurriculum && planActions}
             <SubmittedCredentials record={record} onViewed={markViewed} />
           </div>
-          {geminiReviewStatus && <div className={`plan-review-ai-panel${plan.approved ? ' plan-review-ai-panel--compact' : ''}`}>{geminiReviewStatus}</div>}
+          {!plan.approved && geminiReviewStatus && <div className="plan-review-ai-panel">{geminiReviewStatus}</div>}
         </div>
         {isCurriculum && <div className="plan-review-curriculum-actions">{planActions}</div>}
       </article>
@@ -335,7 +336,6 @@ function GeminiReviewStatus({
   if (compact) {
     return (
       <div className="plan-review-ai-compact">
-        <strong className="plan-review-ai-compact-title">AI нийцлийн шалгалт</strong>
         <strong
           className="plan-review-ai-compact-status"
           style={{ color: status?.color ?? '#64748b' }}
