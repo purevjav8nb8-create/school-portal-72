@@ -219,7 +219,12 @@ export default function PlanReviewList({
           </div>
           {!plan.approved && geminiReviewStatus && <div className="plan-review-ai-panel">{geminiReviewStatus}</div>}
         </div>
-        {(isCurriculum || plan.approved) && <div className="plan-review-curriculum-actions">{planActions}</div>}
+        {(isCurriculum || plan.approved) && <div
+          className="plan-review-curriculum-actions"
+          style={{ gridColumn: '1 / -1', gridRow: 2, width: '100%' }}
+        >
+          {planActions}
+        </div>}
       </article>
     );
   };
