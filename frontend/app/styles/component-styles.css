@@ -2909,11 +2909,12 @@
   position: relative !important;
   width: 80px !important;
   max-width: 100% !important;
-  overflow: hidden !important;
+  overflow: visible !important;
 }
 
 .plan-review-extra-documents {
   position: relative !important;
+  z-index: 60 !important;
   margin-top: 4px !important;
   font-size: 10px !important;
 }
