@@ -1553,13 +1553,8 @@
 }
 
 .plan-review-card--approved .plan-review-card-content {
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 2px !important;
-}
-
-.plan-review-card--approved .xstyle-eb67b66367 {
-  justify-content: center !important;
-  width: 100% !important;
+  grid-template-columns: 120px minmax(0, 1fr) !important;
+  gap: 8px !important;
 }
 
 .plan-review-card--approved .plan-review-curriculum-actions {
@@ -1592,7 +1587,32 @@
 .plan-review-card--approved .plan-review-ai-panel {
   padding: 0 !important;
   border: 0 !important;
-  margin: 4px 0 !important;
+  margin: 0 !important;
+}
+
+.plan-review-card--approved .plan-review-ai-heading {
+  gap: 4px 6px !important;
+  margin-bottom: 2px !important;
+}
+
+.plan-review-card--approved .plan-review-ai-heading strong,
+.plan-review-card--approved .plan-review-ai-heading p {
+  font-size: 12px !important;
+  line-height: 1.15 !important;
+}
+
+.plan-review-card--approved .plan-review-ai-summary {
+  margin: 0 0 2px !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+}
+
+.plan-review-card--approved .plan-review-ai-footer {
+  gap: 2px 6px !important;
+}
+
+.plan-review-card--approved .plan-review-ai-footer small {
+  font-size: 10px !important;
 }
 
 .program-plan-unit-group--approved {
