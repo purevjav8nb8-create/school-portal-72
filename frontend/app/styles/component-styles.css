@@ -2979,6 +2979,22 @@
   gap: 10px !important;
 }
 
+.plan-review-card--curriculum:not(.plan-review-card--approved) {
+  position: relative !important;
+}
+
+.plan-review-card--curriculum:not(.plan-review-card--approved) .plan-review-card-content {
+  padding-bottom: 32px !important;
+}
+
+.plan-review-card--curriculum:not(.plan-review-card--approved) .plan-review-curriculum-actions {
+  position: absolute !important;
+  right: 9px !important;
+  bottom: 9px !important;
+  left: 9px !important;
+  width: auto !important;
+}
+
 .plan-review-card--curriculum.plan-review-card--approved {
   grid-template-columns: 60px minmax(0, 1fr) !important;
   align-items: center !important;
