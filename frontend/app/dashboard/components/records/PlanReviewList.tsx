@@ -122,7 +122,7 @@ export default function PlanReviewList({
       .join('\n');
     const isUnread = unreadNotificationKeys.has(`Хянах:${reviewPlanNotificationId(record.user_id, plan.submittedAt, plan.id)}`);
     const markViewed = () => onPlanViewed?.(record.user_id, plan.submittedAt);
-    const geminiReviewStatus = <GeminiReviewStatus
+    const geminiReviewStatus = plan.approved ? null : <GeminiReviewStatus
       plan={plan}
       busy={busy}
       onRecheck={() => { markViewed(); onGeminiReview(record.user_id, plan.id); }}
@@ -187,7 +187,7 @@ export default function PlanReviewList({
             {!isCurriculum && planActions}
             <SubmittedCredentials record={record} onViewed={markViewed} />
           </div>
-          {!plan.approved && <div className="plan-review-ai-panel">{geminiReviewStatus}</div>}
+          {geminiReviewStatus && <div className="plan-review-ai-panel">{geminiReviewStatus}</div>}
         </div>
         {isCurriculum && <div className="plan-review-curriculum-actions">{planActions}</div>}
       </article>
@@ -383,7 +383,6 @@ function GeminiReviewStatus({
         {review?.summary && <p className="plan-review-ai-summary">{review.summary}</p>}
         {hasDetails && <div className="plan-review-ai-footer">
           <button type="button" onClick={() => setDetailsOpen(true)} style={{ color: '#1d4ed8', textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>Дэлгэрэнгүй...</button>
-          {typeof review?.confidence === 'number' && <small>AI үнэлгээ: {Math.round(review.confidence * 100)}% · Зөвлөөгдсөн менежер нягтална.</small>}
         </div>}
         <button
           type="button"
