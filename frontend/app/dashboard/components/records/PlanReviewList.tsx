@@ -30,12 +30,16 @@ export default function PlanReviewList({
   unreadNotificationKeys = new Set(),
   onPlanViewed,
 }: Props) {
-  const [activeTab, setActiveTab] = useState<'plans' | 'curriculum' | 'approved'>(() => {
+  const [activeTab, setActiveTab] = useState<'plans' | 'curriculum' | 'approved-plans' | 'approved-curriculum'>(() => {
     if (typeof window === 'undefined') return 'plans';
     const tab = new URLSearchParams(window.location.search).get('tab');
     const savedTab = window.sessionStorage.getItem('plan-review-active-tab');
     const initialTab = tab || savedTab;
-    return initialTab === 'curriculum' || initialTab === 'approved' ? initialTab : 'plans';
+    return initialTab === 'curriculum'
+      || initialTab === 'approved-plans'
+      || initialTab === 'approved-curriculum'
+      ? initialTab
+      : initialTab === 'approved' ? 'approved-plans' : 'plans';
   });
 
   useEffect(() => {
@@ -63,7 +67,12 @@ export default function PlanReviewList({
   ));
   const allCurriculumRecords = sortRecords(records.filter(({ program_plan }) => program_plan.record_type === 'curriculum'));
   const pendingCurriculumRecords = allCurriculumRecords.filter(({ program_plan }) => !program_plan.approved);
-  const approvedRecords = sortRecords(records.filter(({ program_plan }) => program_plan.approved));
+  const approvedPlanRecords = sortRecords(records.filter(({ program_plan }) =>
+    program_plan.record_type !== 'curriculum' && program_plan.approved,
+  ));
+  const approvedCurriculumRecords = sortRecords(records.filter(({ program_plan }) =>
+    program_plan.record_type === 'curriculum' && program_plan.approved,
+  ));
   const unitRecords = allCurriculumRecords.filter(({ program_plan }) => program_plan.curriculum_type === 'unit');
   const pendingLessonRecords = pendingCurriculumRecords.filter(({ program_plan }) => program_plan.curriculum_type === 'lesson');
   const curriculumGroups = unitRecords.map((unit) => {
@@ -195,8 +204,11 @@ export default function PlanReviewList({
         <button type="button" role="tab" aria-selected={activeTab === 'curriculum'} onClick={() => setActiveTab('curriculum')}>
           Хөтөлбөр <span>{pendingCurriculumRecords.length}</span>
         </button>
-        <button type="button" role="tab" aria-selected={activeTab === 'approved'} onClick={() => setActiveTab('approved')}>
-          Батлагдсан <span>{approvedRecords.length}</span>
+        <button type="button" role="tab" aria-selected={activeTab === 'approved-plans'} onClick={() => setActiveTab('approved-plans')}>
+          Батлагдсан төлөвлөгөө <span>{approvedPlanRecords.length}</span>
+        </button>
+        <button type="button" role="tab" aria-selected={activeTab === 'approved-curriculum'} onClick={() => setActiveTab('approved-curriculum')}>
+          Батлагдсан хөтөлбөр <span>{approvedCurriculumRecords.length}</span>
         </button>
       </div>
       {activeTab === 'plans'
@@ -228,9 +240,13 @@ export default function PlanReviewList({
               </section>}
             </div>
             : <p>Хянах хөтөлбөр алга байна.</p>
-          : approvedRecords.length
-            ? <div className="program-plan-approved-grid">{approvedRecords.map((record) => renderPlan(record))}</div>
-            : <p>Батлагдсан материал алга байна.</p>}
+          : activeTab === 'approved-plans'
+            ? approvedPlanRecords.length
+              ? <div className="program-plan-approved-grid">{approvedPlanRecords.map((record) => renderPlan(record))}</div>
+              : <p>Батлагдсан төлөвлөгөө алга байна.</p>
+            : approvedCurriculumRecords.length
+              ? <div className="program-plan-approved-grid">{approvedCurriculumRecords.map((record) => renderPlan(record))}</div>
+              : <p>Батлагдсан хөтөлбөр алга байна.</p>}
       {workbookPreview && <ProgramPlanWorkbookPreview
         userId={workbookPreview.userId}
         planId={workbookPreview.planId}
