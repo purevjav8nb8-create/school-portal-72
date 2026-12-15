@@ -2984,10 +2984,11 @@
 .plan-review-grade-subject {
   max-width: 100% !important;
   margin: 0 0 3px !important;
-  font-size: 15px !important;
+  overflow: hidden !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
-  overflow-wrap: anywhere !important;
-  word-break: break-word !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
 }
 
 .xstyle-87ae564bc5 {
