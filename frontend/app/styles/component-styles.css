@@ -1434,7 +1434,6 @@
 }
 
 .plan-review-ai-compact-details {
-  flex-basis: 100% !important;
   width: fit-content !important;
   padding: 0 !important;
   border: 0 !important;
@@ -1445,6 +1444,12 @@
   text-decoration: underline !important;
   cursor: pointer !important;
   text-align: left !important;
+}
+
+.plan-review-card--approved .plan-review-name-row,
+.plan-review-card--approved .plan-review-ai-compact {
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
 }
 
 .plan-review-ai-compact-recheck {
