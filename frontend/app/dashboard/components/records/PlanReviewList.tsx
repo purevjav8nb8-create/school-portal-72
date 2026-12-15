@@ -137,6 +137,7 @@ export default function PlanReviewList({
       approved={plan.approved}
       returned={!!plan.returned}
       busy={busy}
+      checkingGemini={checkingGemini}
       allowDelete={allowDelete}
       onReview={() => { markViewed(); onReview(record.user_id, plan.id, !plan.approved); }}
       onReturn={() => {
@@ -150,6 +151,7 @@ export default function PlanReviewList({
         });
       }}
       onDelete={() => { markViewed(); onDelete(record.user_id, plan.id); }}
+      onGeminiReview={() => { markViewed(); onGeminiReview(record.user_id, plan.id); }}
     />;
     return (
       <article
@@ -416,15 +418,6 @@ function GeminiReviewStatus({
           <p style={{ color: status?.color ?? '#64748b', fontWeight: 700 }}>
             {status?.label ?? 'AI шалгалт хийгдээгүй'}
           </p>
-          {!plan.approved && <button
-            type="button"
-            disabled={busy}
-            onClick={onRecheck}
-            className="xstyle-d1803029a8 plan-review-ai-recheck"
-            style={{ background: busy ? '#cbd5e1' : '#0f766e', cursor: busy ? 'not-allowed' : 'pointer' }}
-          >
-            {checkingGemini ? 'Gemini-д илгээж байна...' : 'Gemini-р шалгах'}
-          </button>}
         </div>
         {failureMessage && <small role="status" style={{ display: 'block', color: '#b91c1c', marginBottom: 6 }}>{failureMessage}</small>}
         {review?.error_detail && <small role="status" style={{ display: 'block', color: '#64748b', marginBottom: 6 }}>Gemini-н хариу: {review.error_detail}</small>}
@@ -459,18 +452,22 @@ function PlanActions({
   approved,
   returned,
   busy,
+  checkingGemini,
   allowDelete,
   onReview,
   onReturn,
   onDelete,
+  onGeminiReview,
 }: {
   approved: boolean;
   returned: boolean;
   busy: boolean;
+  checkingGemini: boolean;
   allowDelete: boolean;
   onReview: () => void;
   onReturn: () => void;
   onDelete: () => void;
+  onGeminiReview: () => void;
 }) {
   return (
     <div className="xstyle-eb67b66367">
@@ -480,6 +477,9 @@ function PlanActions({
       </button>
       {!approved && !returned && <button type="button" disabled={busy} onClick={onReturn} className="xstyle-d1803029a8" style={{ "background": (busy ? '#cbd5e1' : '#d97706'), "cursor": (busy ? 'not-allowed' : 'pointer') }}>Багшид буцаах</button>}
       {allowDelete && <button type="button" disabled={busy} onClick={onDelete} className="xstyle-d1803029a8" style={{ "background": (busy ? '#cbd5e1' : '#dc2626'), "cursor": (busy ? 'not-allowed' : 'pointer') }}>Устгах</button>}
+      {!approved && <button type="button" disabled={busy} onClick={onGeminiReview} className="xstyle-d1803029a8 plan-review-ai-recheck" style={{ "background": (busy ? '#cbd5e1' : '#0f766e'), "cursor": (busy ? 'not-allowed' : 'pointer') }}>
+        {checkingGemini ? 'Gemini-д илгээж байна...' : 'Gemini-р шалгах'}
+      </button>}
     </div>
   );
 }

@@ -1765,6 +1765,7 @@
   padding: 4px 8px !important;
   font-size: 11px !important;
   line-height: 1.1 !important;
+  white-space: nowrap !important;
 }
 
 .plan-review-ai-summary {
