@@ -1588,13 +1588,13 @@
   max-width: 100% !important;
 }
 
-.plan-review-card--approved .plan-review-curriculum-actions {
+.plan-review-card--approved .plan-review-card-actions {
   width: fit-content !important;
   justify-self: center !important;
   margin-top: 0 !important;
 }
 
-.plan-review-card--approved .plan-review-curriculum-actions .xstyle-eb67b66367 {
+.plan-review-card--approved .plan-review-card-actions .xstyle-eb67b66367 {
   margin-top: 0 !important;
   gap: 4px !important;
 }
@@ -3068,12 +3068,12 @@
   align-items: center !important;
 }
 
-.plan-review-curriculum-actions {
+.plan-review-card-actions {
   grid-column: 1 / -1 !important;
   width: 100% !important;
 }
 
-.plan-review-curriculum-actions .xstyle-eb67b66367 {
+.plan-review-card-actions .xstyle-eb67b66367 {
   margin-top: 0 !important;
   justify-content: center !important;
   flex-wrap: nowrap !important;

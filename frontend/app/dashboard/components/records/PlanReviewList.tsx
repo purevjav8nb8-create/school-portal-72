@@ -214,12 +214,12 @@ export default function PlanReviewList({
             </div>
             {visibleNote && <p className="xstyle-7633d447d5">{visibleNote}</p>}
             {plan.returned || plan.review_status === 'returned' ? <strong className="xstyle-e1799de988">Засуулахаар буцаасан</strong> : null}
-            {!isCurriculum && planActions}
+            {!isCurriculum && !plan.approved && planActions}
             <SubmittedCredentials record={record} onViewed={markViewed} />
           </div>
           {!plan.approved && geminiReviewStatus && <div className="plan-review-ai-panel">{geminiReviewStatus}</div>}
         </div>
-        {isCurriculum && <div className="plan-review-curriculum-actions">{planActions}</div>}
+        {(isCurriculum || plan.approved) && <div className="plan-review-card-actions">{planActions}</div>}
       </article>
     );
   };
