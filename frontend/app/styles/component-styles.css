@@ -1554,8 +1554,6 @@
 .plan-review-card--approved {
   grid-template-columns: 60px minmax(0, 1fr) !important;
   align-items: start !important;
-  gap: 2px 4px !important;
-  padding: 4px !important;
   border-color: #86efac !important;
   background: #f0fdf4 !important;
 }
@@ -3058,9 +3056,46 @@
 
 .plan-review-card--approved {
   display: grid !important;
-  grid-template-columns: 60px minmax(0, 1fr) !important;
   grid-template-rows: auto auto !important;
   gap: 2px 4px !important;
+  padding: 4px !important;
+}
+
+.plan-review-card:not(.plan-review-card--approved) {
+  display: grid !important;
+  grid-template-columns: 60px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  width: 360px !important;
+  max-width: 100% !important;
+  gap: 2px 4px !important;
+  padding: 4px !important;
+}
+
+.plan-review-card:not(.plan-review-card--approved) .plan-review-card-content {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  grid-template-columns: 120px minmax(0, 1fr) !important;
+  gap: 6px !important;
+}
+
+.plan-review-card:not(.plan-review-card--approved) .plan-review-file-column {
+  grid-column: 1 !important;
+  grid-row: 1 / span 2 !important;
+  width: 60px !important;
+}
+
+.plan-review-card:not(.plan-review-card--approved) .plan-review-attachment {
+  flex-basis: 60px !important;
+  width: 60px !important;
+}
+
+.plan-review-card:not(.plan-review-card--approved) .plan-review-curriculum-actions {
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  display: flex !important;
+  justify-content: center !important;
+  width: 100% !important;
+  margin-top: 0 !important;
 }
 
 .plan-review-card--approved .plan-review-card-content {

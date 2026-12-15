@@ -163,8 +163,8 @@ export default function PlanReviewList({
               attachment={{ name: documents[0].documentName, url: documents[0].documentUrl, file_type: 'document' }}
               inlinePreview
               showName={false}
-              previewWidth={plan.approved ? 60 : 80}
-              previewHeight={plan.approved ? 42 : 56}
+              previewWidth={60}
+              previewHeight={42}
               inlinePreviewContent={<ProgramPlanWorkbookThumbnail userId={record.user_id} planId={plan.id} />}
               onViewed={markViewed}
               onExcelPreview={() => setWorkbookPreview({ userId: record.user_id, planId: plan.id })}
@@ -184,11 +184,6 @@ export default function PlanReviewList({
         </div>
         <div className="xstyle-7ea2042b69 plan-review-card-content">
           {plan.approved && <div className="plan-review-card-heading">
-            <small className="plan-review-type-label">
-              {plan.record_type === 'curriculum'
-                ? plan.curriculum_type === 'lesson' ? 'Ээлжит хөтөлбөр' : 'Нэгж хөтөлбөр'
-                : 'Төлөвлөгөө'}
-            </small>
             {showCurriculumName && plan.curriculum_name && <h4 className="plan-review-curriculum-name" title={plan.curriculum_name}>{plan.curriculum_name}</h4>}
             {(plan.grade || plan.section || plan.subject) && <p
               className="xstyle-87ae564bc5 plan-review-grade-subject"
@@ -218,14 +213,13 @@ export default function PlanReviewList({
             </div>
             {visibleNote && <p className="xstyle-7633d447d5">{visibleNote}</p>}
             {plan.returned || plan.review_status === 'returned' ? <strong className="xstyle-e1799de988">Засуулахаар буцаасан</strong> : null}
-            {!isCurriculum && !plan.approved && planActions}
             <SubmittedCredentials record={record} onViewed={markViewed} />
           </div>
           {!plan.approved && geminiReviewStatus && <div className="plan-review-ai-panel">{geminiReviewStatus}</div>}
         </div>
-        {(isCurriculum || plan.approved) && <div className="plan-review-curriculum-actions">
+        <div className="plan-review-curriculum-actions">
           {planActions}
-        </div>}
+        </div>
       </article>
     );
   };
