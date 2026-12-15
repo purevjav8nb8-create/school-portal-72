@@ -152,7 +152,14 @@ export default function PlanReviewList({
       onDelete={() => { markViewed(); onDelete(record.user_id, plan.id); }}
     />;
     return (
-      <article key={`${record.user_id}:${plan.id}`} className={`xstyle-e3b89043e3 plan-review-card${plan.approved ? ' plan-review-card--approved' : ''}${isCurriculum ? ' plan-review-card--curriculum' : ''}`} style={{ fontWeight: isUnread ? 600 : 400 }}>
+      <article
+        key={`${record.user_id}:${plan.id}`}
+        className={`xstyle-e3b89043e3 plan-review-card${plan.approved ? ' plan-review-card--approved' : ''}${isCurriculum ? ' plan-review-card--curriculum' : ''}`}
+        style={{
+          fontWeight: isUnread ? 600 : 400,
+          ...(plan.approved && !isCurriculum ? { gridTemplateRows: 'auto auto' } : {}),
+        }}
+      >
         <div className="plan-review-file-column">
           <div className="xstyle-e415577905 plan-review-attachment">
             {documents[0] && <FileAttachmentActions
