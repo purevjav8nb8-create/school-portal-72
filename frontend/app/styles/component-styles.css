@@ -1414,11 +1414,12 @@
 }
 
 .plan-review-ai-compact {
-  display: inline-flex !important;
+  display: flex !important;
   align-items: baseline !important;
   flex-wrap: wrap !important;
   gap: 4px 8px !important;
   min-width: 0 !important;
+  max-width: 100% !important;
 }
 
 .plan-review-ai-compact-title {
@@ -1527,9 +1528,9 @@
 
 .plan-review-card--approved {
   grid-template-columns: 60px minmax(0, 1fr) !important;
-  align-items: center !important;
-  gap: 8px !important;
-  padding: 8px !important;
+  align-items: start !important;
+  gap: 4px 6px !important;
+  padding: 6px !important;
   border-color: #86efac !important;
   background: #f0fdf4 !important;
 }
@@ -1553,11 +1554,27 @@
 
 .plan-review-card--approved .plan-review-card-content {
   grid-template-columns: minmax(0, 1fr) !important;
-  gap: 6px !important;
+  gap: 2px !important;
+}
+
+.plan-review-card--approved .plan-review-curriculum-actions {
+  width: fit-content !important;
+  margin-top: 0 !important;
+}
+
+.plan-review-card--approved .plan-review-curriculum-actions .xstyle-eb67b66367 {
+  margin-top: 0 !important;
+  gap: 4px !important;
+}
+
+.plan-review-card--approved .xstyle-d1803029a8 {
+  padding: 5px 8px !important;
+  font-size: 12px !important;
+  line-height: 1.1 !important;
 }
 
 .plan-review-card--approved .plan-review-curriculum-name {
-  font-size: 13px !important;
+  font-size: 12px !important;
 }
 
 .plan-review-card--approved .xstyle-7633d447d5 {

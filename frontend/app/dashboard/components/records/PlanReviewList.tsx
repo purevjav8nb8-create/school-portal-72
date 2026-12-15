@@ -321,6 +321,7 @@ function GeminiReviewStatus({
   if (compact) {
     return (
       <div className="plan-review-ai-compact">
+        <strong className="plan-review-ai-compact-title">AI нийцлийн шалгалт</strong>
         {status && <strong className="plan-review-ai-compact-status" style={{ color: status.color }}>{status.label}</strong>}
         {hasDetails && <button
           type="button"
