@@ -1434,6 +1434,8 @@
 }
 
 .plan-review-ai-compact-details {
+  flex-basis: 100% !important;
+  width: fit-content !important;
   padding: 0 !important;
   border: 0 !important;
   background: none !important;
@@ -1442,6 +1444,7 @@
   line-height: 1.2 !important;
   text-decoration: underline !important;
   cursor: pointer !important;
+  text-align: left !important;
 }
 
 .plan-review-ai-compact-recheck {
