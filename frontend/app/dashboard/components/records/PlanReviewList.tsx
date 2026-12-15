@@ -178,7 +178,10 @@ export default function PlanReviewList({
             </details>}
           </div>
         </div>
-        <div className="xstyle-7ea2042b69 plan-review-card-content" style={{ gridRow: 1 }}>
+        <div
+          className="xstyle-7ea2042b69 plan-review-card-content"
+          style={plan.approved && !isCurriculum ? { gridRow: 1 } : undefined}
+        >
           {plan.approved && <div className="plan-review-card-heading">
             <small className="plan-review-type-label">
               {plan.record_type === 'curriculum'
@@ -221,13 +224,13 @@ export default function PlanReviewList({
         </div>
         {(isCurriculum || plan.approved) && <div
           className="plan-review-curriculum-actions"
-          style={{
+          style={plan.approved && !isCurriculum ? {
             gridColumn: '1 / -1',
             gridRow: 2,
             display: 'flex',
             justifyContent: 'center',
             width: '100%',
-          }}
+          } : undefined}
         >
           {planActions}
         </div>}
