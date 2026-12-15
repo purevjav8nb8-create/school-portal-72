@@ -3074,7 +3074,10 @@
 }
 
 .plan-review-card-actions .xstyle-eb67b66367 {
+  width: fit-content !important;
   margin-top: 0 !important;
+  margin-right: auto !important;
+  margin-left: auto !important;
   justify-content: center !important;
   flex-wrap: nowrap !important;
   gap: 4px !important;
