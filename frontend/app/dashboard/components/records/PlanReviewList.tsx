@@ -386,6 +386,15 @@ function GeminiReviewStatus({
           <p style={{ color: status?.color ?? '#64748b', fontWeight: 700 }}>
             {status?.label ?? 'AI шалгалт хийгдээгүй'}
           </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onRecheck}
+            className="xstyle-d1803029a8 plan-review-ai-recheck"
+            style={{ background: busy ? '#cbd5e1' : '#0f766e', cursor: busy ? 'not-allowed' : 'pointer' }}
+          >
+            {busy ? 'Gemini-д илгээж байна...' : 'Gemini-р шалгах'}
+          </button>
         </div>
         {failureMessage && <small role="status" style={{ display: 'block', color: '#b91c1c', marginBottom: 6 }}>{failureMessage}</small>}
         {review?.error_detail && <small role="status" style={{ display: 'block', color: '#64748b', marginBottom: 6 }}>Gemini-н хариу: {review.error_detail}</small>}
@@ -393,15 +402,6 @@ function GeminiReviewStatus({
         {hasDetails && <div className="plan-review-ai-footer">
           <button type="button" onClick={() => setDetailsOpen(true)} style={{ color: '#1d4ed8', textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>Дэлгэрэнгүй...</button>
         </div>}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onRecheck}
-          className="xstyle-d1803029a8"
-          style={{ marginTop: 8, background: busy ? '#cbd5e1' : '#0f766e', cursor: busy ? 'not-allowed' : 'pointer' }}
-        >
-          {busy ? 'Gemini-д илгээж байна...' : 'Gemini-р шалгах'}
-        </button>
       </section>
       {review && detailsOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(15, 23, 42, .55)', display: 'grid', placeItems: 'center', padding: 16 }}>
         <section role="dialog" aria-modal="true" aria-labelledby={`ai-review-${plan.id}`} style={{ background: '#fff', borderRadius: 12, padding: 24, width: 'min(720px, 100%)', maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 20px 50px rgba(0,0,0,.25)' }}>

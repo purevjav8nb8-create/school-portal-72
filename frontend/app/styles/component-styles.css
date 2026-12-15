@@ -1739,6 +1739,12 @@
   margin: 0 !important;
 }
 
+.plan-review-ai-recheck {
+  padding: 4px 8px !important;
+  font-size: 11px !important;
+  line-height: 1.1 !important;
+}
+
 .plan-review-ai-summary {
   display: -webkit-box !important;
   -webkit-box-orient: vertical !important;
