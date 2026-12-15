@@ -187,7 +187,6 @@ export default function PlanReviewList({
             {!isCurriculum && planActions}
             <SubmittedCredentials record={record} onViewed={markViewed} />
           </div>
-          {plan.approved && <div className="plan-review-ai-panel plan-review-ai-panel--compact">{geminiReviewStatus}</div>}
           {!plan.approved && <div className="plan-review-ai-panel">{geminiReviewStatus}</div>}
         </div>
         {isCurriculum && <div className="plan-review-curriculum-actions">{planActions}</div>}
@@ -317,7 +316,6 @@ function GeminiReviewStatus({
   } as const;
   const status = review ? statuses[review.status] : null;
   const hasDetails = !!review?.summary || !!review?.evidence?.length;
-  const canRecheck = !review || ['needs_review', 'failed', 'unconfigured', 'no_objectives', 'disabled'].includes(review.status);
   const failureMessages: Record<string, string> = {
     document_unreadable: 'Файлаас унших текст олдсонгүй. Тексттэй PDF эсвэл XLSX эсэхийг шалгана уу.',
     provider_error: 'Gemini үйлчилгээтэй холбогдож чадсангүй. Дахин оролдоно уу.',
@@ -387,7 +385,7 @@ function GeminiReviewStatus({
           <button type="button" onClick={() => setDetailsOpen(true)} style={{ color: '#1d4ed8', textDecoration: 'underline', background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>Дэлгэрэнгүй...</button>
           {typeof review?.confidence === 'number' && <small>AI үнэлгээ: {Math.round(review.confidence * 100)}% · Зөвлөөгдсөн менежер нягтална.</small>}
         </div>}
-        {canRecheck && <button
+        <button
           type="button"
           disabled={busy}
           onClick={onRecheck}
@@ -395,7 +393,7 @@ function GeminiReviewStatus({
           style={{ marginTop: 8, background: busy ? '#cbd5e1' : '#0f766e', cursor: busy ? 'not-allowed' : 'pointer' }}
         >
           {busy ? 'Gemini-д илгээж байна...' : review ? 'Gemini-р дахин шалгах' : 'Gemini-р шалгах'}
-        </button>}
+        </button>
       </section>
       {review && detailsOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(15, 23, 42, .55)', display: 'grid', placeItems: 'center', padding: 16 }}>
         <section role="dialog" aria-modal="true" aria-labelledby={`ai-review-${plan.id}`} style={{ background: '#fff', borderRadius: 12, padding: 24, width: 'min(720px, 100%)', maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 20px 50px rgba(0,0,0,.25)' }}>
