@@ -157,7 +157,11 @@ export default function PlanReviewList({
         className={`xstyle-e3b89043e3 plan-review-card${plan.approved ? ' plan-review-card--approved' : ''}${isCurriculum ? ' plan-review-card--curriculum' : ''}`}
         style={{
           fontWeight: isUnread ? 600 : 400,
-          ...(plan.approved && !isCurriculum ? { gridTemplateRows: 'auto auto' } : {}),
+          ...(plan.approved && !isCurriculum ? {
+            display: 'grid',
+            gridTemplateColumns: '60px minmax(0, 1fr)',
+            gridTemplateRows: 'auto auto',
+          } : {}),
         }}
       >
         <div className="plan-review-file-column">
