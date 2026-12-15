@@ -2938,8 +2938,9 @@
 }
 
 .plan-review-curriculum-actions .xstyle-eb67b66367 {
-  margin-top: 4px !important;
+  margin-top: 0 !important;
   flex-wrap: nowrap !important;
+  gap: 4px !important;
 }
 
 .xstyle-eb67b66367 .xstyle-d1803029a8 {
