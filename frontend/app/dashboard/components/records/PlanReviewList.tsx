@@ -322,7 +322,12 @@ function GeminiReviewStatus({
     return (
       <div className="plan-review-ai-compact">
         <strong className="plan-review-ai-compact-title">AI нийцлийн шалгалт</strong>
-        {status && <strong className="plan-review-ai-compact-status" style={{ color: status.color }}>{status.label}</strong>}
+        <strong
+          className="plan-review-ai-compact-status"
+          style={{ color: status?.color ?? '#64748b' }}
+        >
+          {status?.label ?? 'AI шалгалт хийгдээгүй'}
+        </strong>
         {hasDetails && <button
           type="button"
           className="plan-review-ai-compact-details"
