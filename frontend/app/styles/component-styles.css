@@ -3065,10 +3065,34 @@
   display: grid !important;
   grid-template-columns: 60px minmax(0, 1fr) !important;
   grid-template-rows: auto auto !important;
-  width: 360px !important;
+  width: 480px !important;
   max-width: 100% !important;
   gap: 2px 4px !important;
   padding: 4px !important;
+}
+
+.plan-review-card:not(.plan-review-card--approved) .plan-review-ai-heading {
+  display: grid !important;
+  grid-template-columns: max-content max-content !important;
+  align-items: baseline !important;
+  flex-wrap: nowrap !important;
+  gap: 4px 10px !important;
+}
+
+.plan-review-card:not(.plan-review-card--approved) .plan-review-ai-heading > strong {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+}
+
+.plan-review-card:not(.plan-review-card--approved) .plan-review-ai-heading > p {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+}
+
+.plan-review-card:not(.plan-review-card--approved) .plan-review-ai-heading > button {
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  justify-self: start !important;
 }
 
 .plan-review-card:not(.plan-review-card--approved) .plan-review-card-content {
