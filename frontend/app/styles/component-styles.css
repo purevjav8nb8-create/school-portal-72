@@ -1582,6 +1582,12 @@
   gap: 6px !important;
 }
 
+.plan-review-card--approved .plan-review-card-heading {
+  grid-column: 1 / -1 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
 .plan-review-card--approved .plan-review-curriculum-actions {
   width: fit-content !important;
   margin-top: 0 !important;

@@ -172,13 +172,23 @@ export default function PlanReviewList({
           </div>
         </div>
         <div className="xstyle-7ea2042b69 plan-review-card-content">
-          <div style={{ minWidth: 0 }}>
+          {plan.approved && <div className="plan-review-card-heading">
             <small className="plan-review-type-label">
               {plan.record_type === 'curriculum'
                 ? plan.curriculum_type === 'lesson' ? 'Ээлжит хөтөлбөр' : 'Нэгж хөтөлбөр'
                 : 'Төлөвлөгөө'}
             </small>
             {showCurriculumName && plan.curriculum_name && <h4 className="plan-review-curriculum-name">{plan.curriculum_name}</h4>}
+          </div>}
+          <div style={{ minWidth: 0 }}>
+            {!plan.approved && <>
+              <small className="plan-review-type-label">
+                {plan.record_type === 'curriculum'
+                  ? plan.curriculum_type === 'lesson' ? 'Ээлжит хөтөлбөр' : 'Нэгж хөтөлбөр'
+                  : 'Төлөвлөгөө'}
+              </small>
+              {showCurriculumName && plan.curriculum_name && <h4 className="plan-review-curriculum-name">{plan.curriculum_name}</h4>}
+            </>}
             {(plan.grade || plan.section || plan.subject) && <p className="xstyle-87ae564bc5 plan-review-grade-subject">{plan.grade}-р анги {plan.section} бүлэг · {plan.subject}</p>}
             <div className="plan-review-name-row">
               <h3 className="xstyle-28dfe51835 plan-review-teacher-name" style={{ fontWeight: isUnread ? 700 : 400 }}>{formatTeacherName(record.teacher.name)}</h3>
