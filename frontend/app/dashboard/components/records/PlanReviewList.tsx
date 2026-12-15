@@ -122,9 +122,10 @@ export default function PlanReviewList({
       .join('\n');
     const isUnread = unreadNotificationKeys.has(`Хянах:${reviewPlanNotificationId(record.user_id, plan.submittedAt, plan.id)}`);
     const markViewed = () => onPlanViewed?.(record.user_id, plan.submittedAt);
-    const geminiReviewStatus = plan.approved ? null : <GeminiReviewStatus
+    const geminiReviewStatus = <GeminiReviewStatus
       plan={plan}
       busy={busy}
+      compact={plan.approved}
       onRecheck={() => { markViewed(); onGeminiReview(record.user_id, plan.id); }}
     />;
     const planActions = <PlanActions
@@ -187,7 +188,7 @@ export default function PlanReviewList({
             {!isCurriculum && planActions}
             <SubmittedCredentials record={record} onViewed={markViewed} />
           </div>
-          {geminiReviewStatus && <div className="plan-review-ai-panel">{geminiReviewStatus}</div>}
+          {geminiReviewStatus && <div className={`plan-review-ai-panel${plan.approved ? ' plan-review-ai-panel--compact' : ''}`}>{geminiReviewStatus}</div>}
         </div>
         {isCurriculum && <div className="plan-review-curriculum-actions">{planActions}</div>}
       </article>
@@ -341,6 +342,14 @@ function GeminiReviewStatus({
         >
           {status?.label ?? 'AI шалгалт хийгдээгүй'}
         </strong>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onRecheck}
+          className="plan-review-ai-compact-recheck"
+        >
+          {busy ? 'Gemini-д илгээж байна...' : 'Gemini-р шалгах'}
+        </button>
         {hasDetails && <button
           type="button"
           className="plan-review-ai-compact-details"
@@ -391,7 +400,7 @@ function GeminiReviewStatus({
           className="xstyle-d1803029a8"
           style={{ marginTop: 8, background: busy ? '#cbd5e1' : '#0f766e', cursor: busy ? 'not-allowed' : 'pointer' }}
         >
-          {busy ? 'Gemini-д илгээж байна...' : review ? 'Gemini-р дахин шалгах' : 'Gemini-р шалгах'}
+          {busy ? 'Gemini-д илгээж байна...' : 'Gemini-р шалгах'}
         </button>
       </section>
       {review && detailsOpen && <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsOpen(false); }} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(15, 23, 42, .55)', display: 'grid', placeItems: 'center', padding: 16 }}>

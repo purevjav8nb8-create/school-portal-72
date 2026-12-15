@@ -1444,6 +1444,23 @@
   cursor: pointer !important;
 }
 
+.plan-review-ai-compact-recheck {
+  padding: 4px 8px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: #0f766e !important;
+  color: #fff !important;
+  font-size: 11px !important;
+  line-height: 1.1 !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+.plan-review-ai-compact-recheck:disabled {
+  background: #cbd5e1 !important;
+  cursor: not-allowed !important;
+}
+
 .plan-review-ai-modal {
   position: fixed !important;
   inset: 0 !important;
