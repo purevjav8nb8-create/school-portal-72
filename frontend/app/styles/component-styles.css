@@ -2980,6 +2980,8 @@
 }
 
 .plan-review-card--curriculum:not(.plan-review-card--approved) {
+  display: flex !important;
+  align-items: flex-start !important;
   position: relative !important;
 }
 
