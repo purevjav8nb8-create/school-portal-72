@@ -1557,6 +1557,11 @@
   gap: 2px !important;
 }
 
+.plan-review-card--approved .xstyle-eb67b66367 {
+  justify-content: center !important;
+  width: 100% !important;
+}
+
 .plan-review-card--approved .plan-review-curriculum-actions {
   width: fit-content !important;
   margin-top: 0 !important;
